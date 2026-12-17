@@ -1,476 +1,188 @@
-import { createClient } from '@/lib/supabase/server'
-import { DollarSign, TrendingUp, TrendingDown, Users, AlertCircle, Stethoscope, Wallet } from 'lucide-react'
-import { format, subMonths, endOfMonth } from 'date-fns'
-import { ptBR } from 'date-fns/locale'
-import RankingCard from '@/components/dashboard/ranking-card'
-import { AttendanceRanking } from '@/components/dashboard/attendance-ranking'
-import AnnouncementsCard from '@/components/dashboard/announcements-card'
-import FinancialCharts from '@/components/dashboard/financial-charts'
-import type { MonthlyFinancialData, ExpenseCategoryData, BalanceEvolutionData } from '@/components/dashboard/financial-charts'
-import { DashboardNav } from '@/components/dashboard/dashboard-nav'
-import ActivityFeed from '@/components/dashboard/activity-feed'
-import { WhatsAppNotifier } from '@/components/dashboard/whatsapp-notifier'
+'use client'
 
-const EXPENSE_CATEGORY_LABELS: Record<string, string> = {
-  court_rental: 'Quadra',
-  goalkeeper: 'Goleiro',
-  equipment: 'Equipamento',
-  drinks: 'Bebidas',
-  other: 'Outros',
-}
+import Link from 'next/link'
+import { ArrowRight, FileText, Repeat } from 'lucide-react'
+import { useFinance } from '@/components/fin/finance-provider'
+import { Amount, Chip, LoadingPage, Panel } from '@/components/fin/ui'
+import { balanceUntil, buildReport, formatDateBR, monthName, money, priceAt, expenseCategoryLabel } from '@/lib/finance/core'
+import { missingFees, pendingRecurring } from '@/lib/finance/actions'
 
-const EXPENSE_CATEGORY_COLORS: Record<string, string> = {
-  court_rental: '#6366f1',
-  goalkeeper: '#f59e0b',
-  equipment: '#8b5cf6',
-  drinks: '#ec4899',
-  other: '#64748b',
-}
+export default function ResumoPage() {
+  const { data, ledger, thisMonth, groupId, error } = useFinance()
+  if (error) return <p className="txt-debito">Erro ao carregar: {error}</p>
+  if (!data || !ledger) return <LoadingPage />
 
-export default async function GroupDashboard({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ groupId: string }>
-  searchParams: Promise<{ mes?: string; visao?: string }>
-}) {
-  const { groupId } = await params
-  const { mes, visao } = await searchParams
-  const supabase = await createClient()
-  const now = new Date()
-  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
-  const selectedDate = mes ? new Date(mes + '-15T12:00:00') : now
-  const viewMode = visao === 'ano' ? 'year' : 'month'
-  const currentMonth = format(selectedDate, 'yyyy-MM')
-  const year = selectedDate.getFullYear()
-  const firstDay = viewMode === 'year' ? `${year}-01-01` : `${currentMonth}-01`
-  const lastDay = viewMode === 'year' ? `${year}-12-31` : format(endOfMonth(selectedDate), 'yyyy-MM-dd')
-  const priorMonthLimit = viewMode === 'year' ? `${year}-01` : currentMonth
+  const base = `/dashboard/${groupId}`
+  const report = buildReport(ledger, thisMonth)
+  const c = report.current
+  const saldo = balanceUntil(ledger, thisMonth)
+  const byId = new Map(data.members.map(m => [m.id, m]))
+  const openFees = data.fees
+    .filter(f => (f.status === 'pending' || f.status === 'overdue') && f.reference_month <= thisMonth)
+    .sort((a, b) => (a.reference_month < b.reference_month ? -1 : 1))
+  const openTotal = openFees.reduce((s, f) => s + f.amount, 0)
+  const toGenerate = missingFees(data, thisMonth)
+  const fixas = pendingRecurring(data, thisMonth)
+  const mens = priceAt(data.prices, 'mensalidade', thisMonth)
+  const pct = c.paidCount + c.openCount ? Math.round((c.paidCount / (c.paidCount + c.openCount)) * 100) : 0
+  const catName = new Map(data.categories.map(x => [x.id, x.name]))
 
-  // Greeting based on time of day
-  const hour = now.getHours()
-  const greeting = hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite'
-
-  const [
-    { data: { user } },
-    { data: group },
-    { data: members },
-    { data: fees },
-    { data: guests },
-    { data: expenses },
-    // Prior balance queries (before the selected period)
-    { data: priorFees },
-    { data: priorGuests },
-    { data: priorExpenses },
-    // All-time balance
-    { data: allFees },
-    { data: allGuests },
-    { data: allExpenses },
-    // Chart data
-    { data: chartFees },
-    { data: chartGuests },
-    { data: chartExpenses },
-    // All overdue fees (where due_date has passed)
-    { data: overdueFeesFull },
-    // Current month DM
-    { data: currentDmFees },
-  ] = await Promise.all([
-    supabase.auth.getUser(),
-    supabase.from('groups').select('*').eq('id', groupId).single(),
-    supabase.from('group_members').select('*').eq('group_id', groupId).eq('status', 'active'),
-    viewMode === 'year'
-      ? supabase.from('monthly_fees').select('*, member:group_members(name)').eq('group_id', groupId).gte('reference_month', `${year}-01`).lte('reference_month', `${year}-12`)
-      : supabase.from('monthly_fees').select('*, member:group_members(name)').eq('group_id', groupId).eq('reference_month', currentMonth),
-    supabase.from('guest_players').select('*').eq('group_id', groupId).gte('match_date', firstDay).lte('match_date', lastDay),
-    supabase.from('expenses').select('*').eq('group_id', groupId).gte('expense_date', firstDay).lte('expense_date', lastDay),
-    // Prior fees paid (before selected period)
-    supabase.from('monthly_fees').select('amount').eq('group_id', groupId).eq('status', 'paid').lt('reference_month', priorMonthLimit),
-    // Prior guests paid (before selected period)
-    supabase.from('guest_players').select('amount').eq('group_id', groupId).eq('paid', true).lt('match_date', firstDay),
-    // Prior expenses (before selected period)
-    supabase.from('expenses').select('amount').eq('group_id', groupId).lt('expense_date', firstDay),
-    // All-time for accumulated balance
-    supabase.from('monthly_fees').select('amount').eq('group_id', groupId).eq('status', 'paid'),
-    supabase.from('guest_players').select('amount').eq('group_id', groupId).eq('paid', true),
-    supabase.from('expenses').select('amount').eq('group_id', groupId),
-    // Chart data (bounded by view mode)
-    viewMode === 'year'
-      ? supabase.from('monthly_fees').select('amount, reference_month, status').eq('group_id', groupId).eq('status', 'paid').gte('reference_month', `${year}-01`).lte('reference_month', `${year}-12`)
-      : supabase.from('monthly_fees').select('amount, reference_month, status').eq('group_id', groupId).eq('status', 'paid').gte('reference_month', format(subMonths(selectedDate, 5), 'yyyy-MM')),
-    viewMode === 'year'
-      ? supabase.from('guest_players').select('amount, match_date, paid').eq('group_id', groupId).eq('paid', true).gte('match_date', `${year}-01-01`).lte('match_date', `${year}-12-31`)
-      : supabase.from('guest_players').select('amount, match_date, paid').eq('group_id', groupId).eq('paid', true).gte('match_date', format(subMonths(selectedDate, 5), 'yyyy-MM') + '-01'),
-    viewMode === 'year'
-      ? supabase.from('expenses').select('amount, expense_date, category').eq('group_id', groupId).gte('expense_date', `${year}-01-01`).lte('expense_date', `${year}-12-31`)
-      : supabase.from('expenses').select('amount, expense_date, category').eq('group_id', groupId).gte('expense_date', format(subMonths(selectedDate, 5), 'yyyy-MM') + '-01'),
-    // All overdue fees with member names (due_date has passed, not paid)
-    supabase.from('monthly_fees').select('*, member:group_members(name)').eq('group_id', groupId).in('status', ['pending', 'overdue']).lte('due_date', todayStr),
-    // Current month DM fees (only currently active)
-    supabase.from('monthly_fees').select('*, member:group_members(name)').eq('group_id', groupId).eq('status', 'dm_leave').eq('reference_month', format(now, 'yyyy-MM')),
-  ])
-
-  // Get user profile for greeting
-  let userName = 'Peladeiro'
-  if (user) {
-    const { data: profile } = await supabase.from('profiles').select('full_name').eq('id', user.id).single()
-    if (profile?.full_name) {
-      userName = profile.full_name.split(' ')[0]
-    }
-  }
-
-  // ---- Filter out goalkeeper fees if setting is off ----
-  const goalkeeperPaysFee = group?.goalkeeper_pays_fee ?? true
-  const goalkeeperMemberIds = new Set(
-    !goalkeeperPaysFee ? (members || []).filter((m: any) => m.position === 'goleiro').map((m: any) => m.id) : []
-  )
-  const filteredFees = !goalkeeperPaysFee
-    ? (fees || []).filter((f: any) => !goalkeeperMemberIds.has(f.member_id))
-    : fees
-
-  // ---- Accumulated balance (all-time) ----
-  const totalAllFeesPaid = allFees?.reduce((acc, f) => acc + Number(f.amount), 0) || 0
-  const totalAllGuestsPaid = allGuests?.reduce((acc, g) => acc + Number(g.amount), 0) || 0
-  const totalAllExpenses = allExpenses?.reduce((acc, e) => acc + Number(e.amount), 0) || 0
-  const groupInitialBalance = Number(group?.initial_balance ?? 0)
-  const accumulatedBalance = groupInitialBalance + totalAllFeesPaid + totalAllGuestsPaid - totalAllExpenses
-
-  // ---- Prior balance (saldo inicial do periodo) ----
-  const totalPriorFees = priorFees?.reduce((acc, f) => acc + Number(f.amount), 0) || 0
-  const totalPriorGuests = priorGuests?.reduce((acc, g) => acc + Number(g.amount), 0) || 0
-  const totalPriorExpenses = priorExpenses?.reduce((acc, e) => acc + Number(e.amount), 0) || 0
-  const saldoInicial = groupInitialBalance + totalPriorFees + totalPriorGuests - totalPriorExpenses
-
-  // ---- Current period calculations ----
-  const totalFeesPaid = filteredFees?.filter(f => f.status === 'paid').reduce((acc, f) => acc + Number(f.amount), 0) || 0
-  const totalFeesPending = filteredFees?.filter(f => f.status !== 'paid' && f.status !== 'waived' && f.status !== 'dm_leave').reduce((acc, f) => acc + Number(f.amount), 0) || 0
-  const totalGuests = guests?.filter(g => g.paid).reduce((acc, g) => acc + Number(g.amount), 0) || 0
-  const totalGuestsPending = guests?.filter(g => !g.paid).reduce((acc, g) => acc + Number(g.amount), 0) || 0
-  const totalExpenses = expenses?.reduce((acc, e) => acc + Number(e.amount), 0) || 0
-  const receitas = totalFeesPaid + totalGuests
-  const despesas = totalExpenses
-  const saldoFinal = saldoInicial + receitas - despesas
-
-  const paidCount = filteredFees?.filter(f => f.status === 'paid').length || 0
-  const dmCount = filteredFees?.filter(f => f.status === 'dm_leave').length || 0
-  const totalFeesCount = filteredFees?.length || 0
-
-  // ---- Overdue fees grouped by member ----
-  const overdueByMember: Record<string, { name: string; months: string[]; totalAmount: number }> = {}
-  for (const fee of overdueFeesFull || []) {
-    if (!goalkeeperPaysFee && goalkeeperMemberIds.has(fee.member_id)) continue
-    const memberName = fee.member?.name || 'Desconhecido'
-    if (!overdueByMember[fee.member_id]) {
-      overdueByMember[fee.member_id] = { name: memberName, months: [], totalAmount: 0 }
-    }
-    const monthLabel = format(new Date(fee.reference_month + '-15T12:00:00'), 'MMM/yyyy', { locale: ptBR })
-    overdueByMember[fee.member_id].months.push(monthLabel)
-    overdueByMember[fee.member_id].totalAmount += Number(fee.amount)
-  }
-  const overdueMembers = Object.values(overdueByMember).sort((a, b) => b.totalAmount - a.totalAmount)
-  const totalOverdueAmount = overdueMembers.reduce((acc, m) => acc + m.totalAmount, 0)
-
-  // ---- Inadimplentes count (overdue fees in period + unpaid guests) ----
-  const overdueFeesPeriod = filteredFees?.filter(f =>
-    (f.status === 'overdue' || (f.status === 'pending' && new Date(f.due_date) < now))
-  ) || []
-  const unpaidGuestsCount = guests?.filter(g => !g.paid).length || 0
-  const inadimplentesCount = overdueFeesPeriod.length + unpaidGuestsCount
-  const inadimplentesAmount = overdueFeesPeriod.reduce((acc, f) => acc + Number(f.amount), 0) + (guests?.filter(g => !g.paid).reduce((acc, g) => acc + Number(g.amount), 0) || 0)
-
-  // ---- Chart data ----
-  const monthlyData: MonthlyFinancialData[] = []
-
-  if (viewMode === 'year') {
-    for (let m = 0; m < 12; m++) {
-      const monthKey = `${year}-${String(m + 1).padStart(2, '0')}`
-      const label = format(new Date(year, m, 15), 'MMM', { locale: ptBR })
-
-      const monthIncome =
-        (chartFees?.filter(f => f.reference_month === monthKey).reduce((acc, f) => acc + Number(f.amount), 0) || 0) +
-        (chartGuests?.filter(g => g.match_date?.startsWith(monthKey)).reduce((acc, g) => acc + Number(g.amount), 0) || 0)
-
-      const monthExpenses =
-        chartExpenses?.filter(e => e.expense_date?.startsWith(monthKey)).reduce((acc, e) => acc + Number(e.amount), 0) || 0
-
-      monthlyData.push({
-        month: monthKey,
-        label: label.charAt(0).toUpperCase() + label.slice(1),
-        income: monthIncome,
-        expenses: monthExpenses,
-      })
-    }
-  } else {
-    for (let i = 5; i >= 0; i--) {
-      const d = subMonths(selectedDate, i)
-      const monthKey = format(d, 'yyyy-MM')
-      const label = format(d, 'MMM', { locale: ptBR })
-
-      const monthIncome =
-        (chartFees?.filter(f => f.reference_month === monthKey).reduce((acc, f) => acc + Number(f.amount), 0) || 0) +
-        (chartGuests?.filter(g => g.match_date?.startsWith(monthKey)).reduce((acc, g) => acc + Number(g.amount), 0) || 0)
-
-      const monthExpenses =
-        chartExpenses?.filter(e => e.expense_date?.startsWith(monthKey)).reduce((acc, e) => acc + Number(e.amount), 0) || 0
-
-      monthlyData.push({
-        month: monthKey,
-        label: label.charAt(0).toUpperCase() + label.slice(1),
-        income: monthIncome,
-        expenses: monthExpenses,
-      })
-    }
-  }
-
-  // ---- Balance evolution for line chart (annual view) ----
-  const balanceEvolution: BalanceEvolutionData[] = []
-  if (viewMode === 'year') {
-    let runningBalance = saldoInicial
-    for (let m = 0; m < 12; m++) {
-      const monthKey = `${year}-${String(m + 1).padStart(2, '0')}`
-      const label = format(new Date(year, m, 15), 'MMM', { locale: ptBR })
-
-      const monthIncome = monthlyData[m]?.income || 0
-      const monthExp = monthlyData[m]?.expenses || 0
-      runningBalance += monthIncome - monthExp
-
-      balanceEvolution.push({
-        month: monthKey,
-        label: label.charAt(0).toUpperCase() + label.slice(1),
-        saldo: runningBalance,
-      })
-    }
-  }
-
-  // ---- Expense breakdown by category ----
-  const categoryTotals: Record<string, number> = {}
-  expenses?.forEach((e: any) => {
-    const cat = e.category || 'other'
-    categoryTotals[cat] = (categoryTotals[cat] || 0) + Number(e.amount)
-  })
-  const expenseBreakdown: ExpenseCategoryData[] = Object.entries(categoryTotals).map(([cat, value]) => ({
-    name: EXPENSE_CATEGORY_LABELS[cat] || cat,
-    value,
-    color: EXPENSE_CATEGORY_COLORS[cat] || '#64748b',
-  }))
+  // Últimos lançamentos (pagamentos, avulsos, despesas)
+  const recent = [
+    ...data.fees.filter(f => f.status === 'paid' && f.paid_at).map(f => ({ date: f.paid_at!.slice(0, 10), label: `${byId.get(f.member_id)?.name || 'Jogador'} · ${monthName(f.reference_month, { year: false })}`, value: f.amount, tone: 'in' as const })),
+    ...data.guests.filter(g => g.paid).map(g => ({ date: g.match_date, label: `${g.name} · avulso`, value: g.amount, tone: 'in' as const })),
+    ...data.expenses.map(e => ({ date: e.expense_date, label: (() => { const cat = expenseCategoryLabel({ category: e.category, custom_category: e.custom_category_id ? catName.get(e.custom_category_id) : null }); return e.description === cat ? cat : `${e.description} · ${cat}` })(), value: e.amount, tone: 'out' as const })),
+  ]
+    .sort((a, b) => (a.date < b.date ? 1 : -1))
+    .slice(0, 6)
 
   return (
-    <div>
-      {/* Greeting + Cash Balance */}
-      <div className="mb-6">
-        <h1 className="text-2xl font-extrabold text-brand-navy tracking-tight">{greeting}, {userName}!</h1>
-        <p className="text-muted-foreground text-sm mt-1">Aqui está o resumo do seu grupo.</p>
-      </div>
+    <div className="grid gap-4">
+      <h1 className="sr-only">Resumo</h1>
 
-      <div className="card-modern-elevated mb-8 p-6 border border-emerald-100 bg-gradient-to-br from-emerald-50/80 to-green-50/50">
-        <div className="flex items-center gap-3 mb-3">
-          <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-emerald-500 to-green-600 flex items-center justify-center shadow-sm">
-            <Wallet className="h-5 w-5 text-white" />
-          </div>
-          <div>
-            <h2 className="font-bold text-brand-navy text-lg">Caixa do Grupo</h2>
-            <p className="text-xs text-muted-foreground">Saldo acumulado de todos os meses</p>
-          </div>
+      {/* Cartão-placar */}
+      <section className="gradient-brand relative overflow-hidden rounded-2xl p-5 text-white shadow-lg sm:p-6">
+        <p className="text-sm font-medium text-white/75">Saldo em caixa</p>
+        <p className="mt-1 font-heading text-[2.5rem] font-extrabold leading-none tabular-nums">{money(saldo)}</p>
+        <p className="mt-2 flex flex-wrap gap-x-3 gap-y-0.5 text-base text-white/80">
+          <span>Em {monthName(thisMonth, { year: false })}:</span>
+          <span className="font-semibold tabular-nums text-brand-green-light">+ {money(c.income)}</span>
+          <span className="font-semibold tabular-nums text-[#FF8FA3]">− {money(c.expenses)}</span>
+        </p>
+        <div className="mt-5 flex flex-wrap gap-2">
+          <Link href={`${base}/prestacao`} className="inline-flex h-11 items-center gap-2 rounded-xl bg-white/15 px-4 text-base font-semibold hover:bg-white/25">
+            <FileText className="size-5" /> Prestação de contas
+          </Link>
         </div>
-        <div className={`text-4xl font-extrabold tracking-tight ${accumulatedBalance >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
-          R$ {accumulatedBalance.toFixed(2)}
-        </div>
-        <div className="flex flex-wrap gap-4 sm:gap-6 mt-3 text-xs text-muted-foreground">
-          <span>Receitas totais: <span className="font-semibold text-emerald-600">R$ {(totalAllFeesPaid + totalAllGuestsPaid).toFixed(2)}</span></span>
-          <span>Despesas totais: <span className="font-semibold text-red-500">R$ {totalAllExpenses.toFixed(2)}</span></span>
-        </div>
-      </div>
+      </section>
 
-      {/* Announcements */}
-      <div className="mb-8">
-        <AnnouncementsCard groupId={groupId} />
-      </div>
-
-      {/* Navigation */}
-      <DashboardNav currentMonth={currentMonth} viewMode={viewMode} />
-
-      {/* Row 1: Saldo Inicial, Receitas, Despesas, Saldo Final */}
-      <div className="grid gap-4 grid-cols-2 lg:grid-cols-4 mb-4">
-        <div className="card-modern-elevated p-5">
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-sm font-medium text-muted-foreground">Saldo Inicial</span>
-            <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-slate-500 to-gray-600 flex items-center justify-center shadow-sm">
-              <Wallet className="h-4 w-4 text-white" />
-            </div>
-          </div>
-          <div className={`text-xl sm:text-2xl font-extrabold tracking-tight ${saldoInicial >= 0 ? 'text-brand-navy' : 'text-red-500'}`}>
-            R$ {saldoInicial.toFixed(2)}
-          </div>
-          <p className="text-xs text-muted-foreground mt-1">Saldo antes do periodo</p>
-        </div>
-
-        <div className="card-modern-elevated p-5">
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-sm font-medium text-muted-foreground">Receitas</span>
-            <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-emerald-500 to-green-600 flex items-center justify-center shadow-sm">
-              <TrendingUp className="h-4 w-4 text-white" />
-            </div>
-          </div>
-          <div className="text-xl sm:text-2xl font-extrabold text-brand-green tracking-tight">
-            R$ {receitas.toFixed(2)}
-          </div>
-          <p className="text-xs text-muted-foreground mt-1">Mensalidades + avulsos</p>
-        </div>
-
-        <div className="card-modern-elevated p-5">
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-sm font-medium text-muted-foreground">Despesas</span>
-            <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-red-500 to-rose-600 flex items-center justify-center shadow-sm">
-              <TrendingDown className="h-4 w-4 text-white" />
-            </div>
-          </div>
-          <div className="text-xl sm:text-2xl font-extrabold text-red-500 tracking-tight">
-            R$ {despesas.toFixed(2)}
-          </div>
-          <p className="text-xs text-muted-foreground mt-1">{expenses?.length || 0} despesas no {viewMode === 'year' ? 'ano' : 'mes'}</p>
-        </div>
-
-        <div className="card-modern-elevated p-5">
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-sm font-medium text-muted-foreground">Saldo Final</span>
-            <div className={`h-8 w-8 rounded-lg bg-gradient-to-br ${saldoFinal >= 0 ? 'from-blue-500 to-indigo-600' : 'from-red-500 to-rose-600'} flex items-center justify-center shadow-sm`}>
-              <DollarSign className="h-4 w-4 text-white" />
-            </div>
-          </div>
-          <div className={`text-xl sm:text-2xl font-extrabold tracking-tight ${saldoFinal >= 0 ? 'text-brand-green' : 'text-red-500'}`}>
-            R$ {saldoFinal.toFixed(2)}
-          </div>
-          <p className="text-xs text-muted-foreground mt-1">Saldo ao final do periodo</p>
-        </div>
-      </div>
-
-      {/* Row 2: Mensalidades, Avulsos, Inadimplentes */}
-      <div className="grid gap-4 grid-cols-3 mb-8">
-        <div className="card-modern-elevated p-4 sm:p-5">
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-xs sm:text-sm font-medium text-muted-foreground">Mensalidades</span>
-            <div className="h-7 w-7 sm:h-8 sm:w-8 rounded-lg bg-gradient-to-br from-emerald-500 to-green-600 flex items-center justify-center shadow-sm">
-              <DollarSign className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-white" />
-            </div>
-          </div>
-          <div className="text-lg sm:text-2xl font-extrabold text-brand-navy tracking-tight">
-            R$ {totalFeesPaid.toFixed(2)}
-          </div>
-          <p className="text-[10px] sm:text-xs text-muted-foreground mt-1">
-            {paidCount}/{totalFeesCount} pagas{dmCount > 0 ? ` | ${dmCount} DM` : ''}
-          </p>
-          <p className="text-[10px] sm:text-xs text-muted-foreground">
-            R$ {totalFeesPending.toFixed(2)} pendente
-          </p>
-        </div>
-
-        <div className="card-modern-elevated p-4 sm:p-5">
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-xs sm:text-sm font-medium text-muted-foreground">Avulsos</span>
-            <div className="h-7 w-7 sm:h-8 sm:w-8 rounded-lg bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center shadow-sm">
-              <Users className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-white" />
-            </div>
-          </div>
-          <div className="text-lg sm:text-2xl font-extrabold text-brand-navy tracking-tight">
-            R$ {totalGuests.toFixed(2)}
-          </div>
-          <p className="text-[10px] sm:text-xs text-muted-foreground mt-1">{guests?.length || 0} jogadores</p>
-          <p className="text-[10px] sm:text-xs text-muted-foreground">R$ {totalGuestsPending.toFixed(2)} pendente</p>
-        </div>
-
-        <div className="card-modern-elevated p-4 sm:p-5">
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-xs sm:text-sm font-medium text-muted-foreground">Inadimplentes</span>
-            <div className="h-7 w-7 sm:h-8 sm:w-8 rounded-lg bg-gradient-to-br from-orange-500 to-amber-600 flex items-center justify-center shadow-sm">
-              <AlertCircle className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-white" />
-            </div>
-          </div>
-          <div className="text-lg sm:text-2xl font-extrabold text-orange-600 tracking-tight">
-            {inadimplentesCount}
-          </div>
-          <p className="text-[10px] sm:text-xs text-muted-foreground mt-1">R$ {inadimplentesAmount.toFixed(2)} em atraso</p>
-        </div>
-      </div>
-
-      {/* Financial Charts */}
-      <FinancialCharts
-        monthlyData={monthlyData}
-        expenseBreakdown={expenseBreakdown}
-        viewMode={viewMode}
-        balanceEvolution={balanceEvolution}
-      />
-
-      {/* Overdue Section (enhanced with member names + months) */}
-      {overdueMembers.length > 0 && (
-        <div className="card-modern-elevated mb-8 p-5 border border-red-100 bg-gradient-to-br from-red-50 to-rose-50/50">
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2">
-              <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-red-500 to-rose-600 flex items-center justify-center shadow-sm">
-                <AlertCircle className="h-4 w-4 text-white" />
-              </div>
-              <h2 className="font-bold text-red-600">Mensalidades Atrasadas</h2>
-            </div>
-            <span className="text-sm font-bold text-red-600">Total: R$ {totalOverdueAmount.toFixed(2)}</span>
-          </div>
-          <div className="space-y-3">
-            {overdueMembers.map((member, idx) => (
-              <div key={idx} className="flex items-center justify-between text-sm py-2 border-b border-red-100 last:border-0">
-                <div>
-                  <span className="font-semibold text-red-800">{member.name}</span>
-                  <div className="flex flex-wrap gap-1.5 mt-1">
-                    {member.months.map((month, i) => (
-                      <span key={i} className="inline-block px-2 py-0.5 rounded-full bg-red-100 text-red-700 text-xs font-medium">
-                        {month}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-                <span className="font-bold text-red-600 whitespace-nowrap ml-4">R$ {member.totalAmount.toFixed(2)}</span>
-              </div>
-            ))}
-          </div>
+      {(toGenerate.length > 0 || fixas.length > 0) && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {toGenerate.length > 0 && (
+            <Link href={`${base}/cobrancas`} className="card-modern lift flex items-center gap-3 p-4">
+              <span className="chip chip-agendado">A fazer</span>
+              <span className="flex-1 text-base">
+                Gerar {toGenerate.length} cobrança{toGenerate.length > 1 ? 's' : ''} de {monthName(thisMonth, { year: false })}
+                {mens !== null && <span className="text-muted-foreground"> · {money(mens)}</span>}
+              </span>
+              <ArrowRight className="size-5 text-muted-foreground" />
+            </Link>
+          )}
+          {fixas.length > 0 && (
+            <Link href={`${base}/caixa`} className="card-modern lift flex items-center gap-3 p-4">
+              <Repeat className="size-5 text-alerta" />
+              <span className="flex-1 text-base">
+                {fixas.length} despesa{fixas.length > 1 ? 's' : ''} fixa{fixas.length > 1 ? 's' : ''} a lançar em {monthName(thisMonth, { year: false })}
+              </span>
+              <ArrowRight className="size-5 text-muted-foreground" />
+            </Link>
+          )}
         </div>
       )}
 
-      {/* DM Leave section - only currently active */}
-      {currentDmFees && currentDmFees.length > 0 && (
-        <div className="card-modern-elevated mb-8 p-5 border border-blue-100 bg-gradient-to-br from-blue-50 to-indigo-50/50">
-          <div className="flex items-center gap-2 mb-4">
-            <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-sm">
-              <Stethoscope className="h-4 w-4 text-white" />
+      <div className="grid gap-4 md:grid-cols-2">
+        <Panel title={`Mensalidades de ${monthName(thisMonth, { year: false })}`} action={<Link href={`${base}/cobrancas`} className="text-sm font-semibold txt-gramado hover:underline">Ver todas</Link>}>
+          <div className="flex items-end justify-between gap-3">
+            <p className="font-heading text-[1.75rem] font-bold tabular-nums">
+              {c.paidCount}<span className="text-lg text-muted-foreground"> de {c.paidCount + c.openCount} pagas</span>
+            </p>
+            <span className="text-base font-semibold tabular-nums">{pct}%</span>
+          </div>
+          <div className="mt-2 h-3 rounded-full bg-[#FFE5EA] dark:bg-debito/20" role="img" aria-label={`${pct}% pagas`}>
+            <div className="h-3 rounded-full bg-brand-green" style={{ width: `${pct}%` }} />
+          </div>
+          <dl className="mt-4 grid grid-cols-2 gap-3 text-base">
+            <div>
+              <dt className="text-sm text-muted-foreground">Recebido</dt>
+              <dd className="font-semibold txt-gramado tabular-nums">{money(c.fees)}</dd>
             </div>
-            <h2 className="font-bold text-blue-600">Afastados pelo DM ({currentDmFees.length})</h2>
-          </div>
-          <div className="space-y-2.5">
-            {currentDmFees.map((fee: any) => (
-              <div key={fee.id} className="flex items-center justify-between text-sm py-1">
-                <span className="font-medium text-blue-800">{fee.member?.name}</span>
-                <span className="text-xs text-blue-500">Sem cobranca</span>
+            <div>
+              <dt className="text-sm text-muted-foreground">Em aberto no mês</dt>
+              <dd className="font-semibold txt-debito tabular-nums">{money(c.openAmount)}</dd>
+            </div>
+            {c.waivedCount > 0 && (
+              <div className="col-span-2">
+                <dt className="text-sm text-muted-foreground">Dispensados</dt>
+                <dd className="text-base">{c.waivedByReason.map(w => `${w.count} ${w.label}`).join(' · ')}</dd>
               </div>
+            )}
+          </dl>
+        </Panel>
+
+        <Panel title="Quem está devendo" action={openFees.length > 0 && <span className="text-base font-bold txt-debito tabular-nums">{money(openTotal)}</span>}>
+          {openFees.length === 0 ? (
+            <p className="text-base text-muted-foreground">Ninguém em aberto. Tudo em dia! ⚽</p>
+          ) : (
+            <ul className="divide-y">
+              {Object.entries(
+                openFees.reduce<Record<string, typeof openFees>>((acc, f) => {
+                  ;(acc[f.member_id] ||= []).push(f)
+                  return acc
+                }, {}),
+              )
+                .slice(0, 6)
+                .map(([mid, fs]) => (
+                  <li key={mid} className="flex items-center justify-between gap-3 py-2.5">
+                    <span className="min-w-0">
+                      <span className="block truncate text-base font-medium">{byId.get(mid)?.name || 'Jogador'}</span>
+                      <span className="text-sm text-muted-foreground">{fs.map(f => monthName(f.reference_month, { year: false }).slice(0, 3)).join(', ')}</span>
+                    </span>
+                    <Amount value={fs.reduce((s, f) => s + f.amount, 0)} className="text-base font-semibold txt-debito" />
+                  </li>
+                ))}
+            </ul>
+          )}
+          {new Set(openFees.map(f => f.member_id)).size > 6 && (
+            <Link href={`${base}/cobrancas`} className="mt-2 inline-block text-sm font-semibold txt-gramado hover:underline">
+              Ver todos os {new Set(openFees.map(f => f.member_id)).size}
+            </Link>
+          )}
+        </Panel>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <Panel title="Últimos 3 meses">
+          <ul className="divide-y">
+            {report.lastMonths.map(s => (
+              <li key={s.month} className="grid grid-cols-[1fr_auto_auto] items-center gap-3 py-2.5 text-base">
+                <span className="capitalize">{monthName(s.month, { year: false })}</span>
+                <Amount value={s.income} tone="in" />
+                <Amount value={s.expenses} tone="out" />
+              </li>
             ))}
-          </div>
-        </div>
+            <li className="grid grid-cols-[1fr_auto_auto] items-center gap-3 py-2.5 text-base font-semibold">
+              <span>Média mensal</span>
+              <Amount value={report.avgIncome} tone="in" />
+              <Amount value={report.avgExpenses} tone="out" />
+            </li>
+          </ul>
+        </Panel>
+
+        <Panel title="Últimos lançamentos">
+          {recent.length === 0 ? (
+            <p className="text-base text-muted-foreground">Nada lançado ainda. Use o copiloto para começar.</p>
+          ) : (
+            <ul className="divide-y">
+              {recent.map((r, i) => (
+                <li key={i} className="flex items-center justify-between gap-3 py-2.5">
+                  <span className="min-w-0">
+                    <span className="block truncate text-base">{r.label}</span>
+                    <span className="text-sm text-muted-foreground">{formatDateBR(r.date)}</span>
+                  </span>
+                  <Amount value={r.value} tone={r.tone} className="text-base font-semibold" />
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+      </div>
+
+      {c.guestOpenCount > 0 && (
+        <p className="text-sm text-muted-foreground">
+          <Chip kind="aberto">{c.guestOpenCount} avulso{c.guestOpenCount > 1 ? 's' : ''} em aberto</Chip> em {monthName(thisMonth, { year: false })}, somando {money(c.guestOpenAmount)}.
+          {' '}<Link href={`${base}/cobrancas?aba=avulsos`} className="font-semibold txt-gramado hover:underline">Ver avulsos</Link>
+        </p>
       )}
-
-      {/* WhatsApp Notifier for overdue fees */}
-      <div className="mb-8">
-        <WhatsAppNotifier groupId={groupId} />
-      </div>
-
-      {/* Rankings side by side */}
-      <div className="grid gap-4 md:grid-cols-2 mb-8">
-        <RankingCard groupId={groupId} />
-        <AttendanceRanking groupId={groupId} />
-      </div>
-
-      {/* Activity Feed */}
-      <div className="mb-8">
-        <ActivityFeed groupId={groupId} />
-      </div>
-
-      {/* Footer */}
-      <div className="mt-8 text-center text-xs text-muted-foreground py-4 border-t border-gray-100 dark:border-gray-800">
-        Agora o seu grupo de futebol é uma SAF
-      </div>
     </div>
   )
 }

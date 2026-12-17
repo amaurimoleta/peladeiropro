@@ -1,0 +1,353 @@
+{
+  "schemaVersion": 2,
+  "name": "PeladeiroPro",
+  "generatedFrom": "scan",
+  "sourceFiles": [
+    "src/app/globals.css",
+    "src/components/ui/button.tsx",
+    "src/components/ui/card.tsx",
+    "src/components/ui/input.tsx",
+    "src/components/dashboard/sidebar.tsx",
+    "public/logo.svg"
+  ],
+  "extensions": {
+    "colorMeta": {
+      "camisa-10": {
+        "role": "primary",
+        "canonical": "oklch(26% 0.081 275)",
+        "tonalRamp": [
+          "#06032C",
+          "#1A1E4A",
+          "#343B6A",
+          "#51598B",
+          "#727CB0",
+          "#96A1D7",
+          "#BCC7FB",
+          "#EAEEFE"
+        ]
+      },
+      "camisa-10-claro": {
+        "role": "primary",
+        "canonical": "oklch(36% 0.118 276)",
+        "tonalRamp": [
+          "#070034",
+          "#18175B",
+          "#30367C",
+          "#4C559F",
+          "#6D79C6",
+          "#909EEE",
+          "#BCC7FE",
+          "#EAEEFE"
+        ]
+      },
+      "gramado": {
+        "role": "secondary",
+        "canonical": "oklch(73% 0.208 148)",
+        "tonalRamp": [
+          "#001101",
+          "#002D0C",
+          "#004E1B",
+          "#01712C",
+          "#1C9943",
+          "#2CC45A",
+          "#4EEE78",
+          "#C9FFD0"
+        ]
+      },
+      "gramado-escuro": {
+        "role": "secondary",
+        "canonical": "oklch(64% 0.184 148)",
+        "tonalRamp": [
+          "#001101",
+          "#012D0D",
+          "#064E1D",
+          "#0F712E",
+          "#0E9A3F",
+          "#38C25D",
+          "#67EA82",
+          "#CBFED1"
+        ]
+      },
+      "gramado-vivo": {
+        "role": "secondary",
+        "canonical": "oklch(81% 0.214 152)",
+        "tonalRamp": [
+          "#001102",
+          "#002D11",
+          "#084D25",
+          "#127039",
+          "#13994F",
+          "#23C368",
+          "#27F080",
+          "#C8FED5"
+        ]
+      },
+      "debito": {
+        "role": "tertiary",
+        "canonical": "oklch(63% 0.255 22)",
+        "tonalRamp": [
+          "#220001",
+          "#4A020A",
+          "#7A0919",
+          "#AD1529",
+          "#EC1638",
+          "#FC7373",
+          "#FEB5B1",
+          "#FFE8E7"
+        ]
+      },
+      "debito-texto": {
+        "role": "tertiary",
+        "canonical": "oklch(55% 0.223 22)",
+        "tonalRamp": [
+          "#210001",
+          "#4B000A",
+          "#7B0318",
+          "#AF0A27",
+          "#E7263D",
+          "#FF7171",
+          "#FCB6B2",
+          "#FEE9E7"
+        ]
+      },
+      "alerta": {
+        "role": "tertiary",
+        "canonical": "oklch(67% 0.157 58)",
+        "tonalRamp": [
+          "#1A0400",
+          "#3A1B00",
+          "#613201",
+          "#8B4B04",
+          "#BA691A",
+          "#EC8829",
+          "#FEBA86",
+          "#FFEADB"
+        ]
+      },
+      "campo-claro": {
+        "role": "neutral",
+        "canonical": "#F9FAFB",
+        "tonalRamp": [
+          "#0A0B0C",
+          "#232425",
+          "#3F4041",
+          "#5D5E5F",
+          "#7F8081",
+          "#A3A5A6",
+          "#C9CBCC",
+          "#EDEEF0"
+        ]
+      },
+      "tinta": {
+        "role": "neutral",
+        "canonical": "#091123",
+        "tonalRamp": [
+          "#040A1C",
+          "#1A2438",
+          "#354055",
+          "#535E75",
+          "#758099",
+          "#98A5BE",
+          "#BECBE5",
+          "#E7EFFE"
+        ]
+      },
+      "tinta-suave": {
+        "role": "neutral",
+        "canonical": "#5E636F",
+        "tonalRamp": [
+          "#070B14",
+          "#1F242E",
+          "#3B404B",
+          "#585E69",
+          "#7A808D",
+          "#9EA5B2",
+          "#C4CBD8",
+          "#E8EFFC"
+        ]
+      },
+      "linha": {
+        "role": "neutral",
+        "canonical": "#E3E4E8",
+        "tonalRamp": [
+          "#0A0B0D",
+          "#232426",
+          "#3E4042",
+          "#5C5E60",
+          "#7F8083",
+          "#A3A4A8",
+          "#C9CACE",
+          "#EDEEF2"
+        ]
+      },
+      "campo-noite": {
+        "role": "neutral",
+        "canonical": "#090D16",
+        "tonalRamp": [
+          "#070B14",
+          "#1F242E",
+          "#3B404B",
+          "#585E69",
+          "#7A808D",
+          "#9EA5B2",
+          "#C4CBD8",
+          "#E8EFFC"
+        ]
+      },
+      "cartao-noite": {
+        "role": "neutral",
+        "canonical": "#12161F",
+        "tonalRamp": [
+          "#070B14",
+          "#1F242E",
+          "#3B404B",
+          "#585E69",
+          "#7A808D",
+          "#9EA5B2",
+          "#C4CBD8",
+          "#E8EFFC"
+        ]
+      },
+      "ui-verde": {
+        "role": "secondary",
+        "canonical": "#178841",
+        "tonalRamp": [
+          "#001101",
+          "#002D0F",
+          "#004E20",
+          "#017132",
+          "#1C994A",
+          "#2CC362",
+          "#4EED80",
+          "#C9FED3"
+        ]
+      },
+      "previsto": {
+        "role": "tertiary",
+        "canonical": "#2D3278",
+        "tonalRamp": [
+          "#070034",
+          "#18175B",
+          "#30367C",
+          "#4C559F",
+          "#6D79C6",
+          "#909EEE",
+          "#BCC7FE",
+          "#EAEEFE"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "fonts": {
+        "display": "Plus Jakarta Sans",
+        "body": "Inter"
+      },
+      "loading": "next/font/google",
+      "numericFeature": "tabular-nums",
+      "mobileInputSize": "16px",
+      "minSize": "14px",
+      "scale": {
+        "display": "44px",
+        "numero": "40px",
+        "headline": "28px",
+        "title": "20px",
+        "body": "16px",
+        "label": "14px"
+      }
+    },
+    "shadows": {
+      "card-rest": "0 1px 2px 0 rgba(0,0,0,0.05)",
+      "card-elevated": "0 4px 6px -1px rgba(0,0,0,0.07), 0 2px 4px -2px rgba(0,0,0,0.05)",
+      "card-hover": "0 10px 15px -3px rgba(0,0,0,0.08), 0 4px 6px -4px rgba(0,0,0,0.05)",
+      "btn-green": "0 4px 15px rgba(0,200,83,0.3)",
+      "btn-green-hover": "0 6px 20px rgba(0,200,83,0.4)",
+      "glow-green": "0 0 20px rgba(0,200,83,0.15), 0 0 60px rgba(0,200,83,0.05)"
+    },
+    "gradients": {
+      "brand": "linear-gradient(135deg,#1B1F4B 0%,#2D3278 50%,#1a2563 100%)",
+      "green": "linear-gradient(135deg,#00C853,#00E676)"
+    },
+    "glass": {
+      "light": "rgba(255,255,255,0.8) + blur(16px)",
+      "dark": "rgba(27,31,75,0.8) + blur(16px)"
+    },
+    "motion": {
+      "hoverLift": "translateY(-2px)",
+      "duration": "200ms",
+      "easing": "ease",
+      "entrances": [
+        "fade-in",
+        "fade-in-up",
+        "slide-in-right"
+      ],
+      "reducedMotion": "só sombra muda; sem deslocamento"
+    },
+    "breakpoints": {
+      "sm": "640px",
+      "md": "768px",
+      "lg": "1024px (menu lateral aparece)",
+      "xl": "1280px"
+    },
+    "components": [
+      {
+        "id": "button-primary",
+        "name": "Botão principal verde",
+        "html": "<button class=\"ds-btn-primary\">Confirmar pagamento</button>",
+        "css": ".ds-btn-primary{min-height:44px;padding:12px 24px;border:0;border-radius:.75rem;background:linear-gradient(135deg,#00E676,#00C853);color:#1B1F4B;font:700 1rem \"Plus Jakarta Sans\",Inter,sans-serif;box-shadow:0 4px 15px rgba(0,200,83,.3);transition:transform .2s,box-shadow .2s;cursor:pointer}.ds-btn-primary:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(0,200,83,.4);background:linear-gradient(135deg,#00C853,#00A843)}"
+      },
+      {
+        "id": "button-navy",
+        "name": "Botão azul Camisa 10",
+        "html": "<button class=\"ds-btn-navy\">+ Lançar despesa</button>",
+        "css": ".ds-btn-navy{min-height:44px;padding:12px 20px;border:0;border-radius:.75rem;background:#1B1F4B;color:#fff;font:600 .95rem Inter,sans-serif;cursor:pointer;transition:background .2s,transform .2s}.ds-btn-navy:hover{background:#2D3278;transform:translateY(-2px)}"
+      },
+      {
+        "id": "card-placar",
+        "name": "Cartão-placar com saldo",
+        "html": "<div class=\"ds-placar\"><span>Saldo em caixa</span><strong>R$ 1.240,00</strong><small>+ R$ 85,00 hoje</small></div>",
+        "css": ".ds-placar{background:linear-gradient(135deg,#1B1F4B,#2D3278);color:#fff;border-radius:1rem;padding:24px;display:grid;gap:4px;box-shadow:0 4px 6px -1px rgba(0,0,0,.07)}.ds-placar span{font:500 .875rem Inter,sans-serif;opacity:.75}.ds-placar strong{font:800 2.5rem/1.1 \"Plus Jakarta Sans\",sans-serif;font-variant-numeric:tabular-nums}.ds-placar small{color:#00E676;font:600 .8rem Inter,sans-serif}"
+      },
+      {
+        "id": "card",
+        "name": "Cartão padrão",
+        "html": "<div class=\"ds-card\"><h3>Mensalidades de dezembro</h3><p>18 de 24 pagas</p></div>",
+        "css": ".ds-card{background:#fff;border:1px solid #f3f4f6;border-radius:1rem;padding:20px;box-shadow:0 1px 2px rgba(0,0,0,.05);transition:box-shadow .2s,transform .2s}.ds-card:hover{transform:translateY(-2px);box-shadow:0 10px 15px -3px rgba(0,0,0,.08)}.ds-card h3{margin:0 0 4px;font:700 1.125rem \"Plus Jakarta Sans\",sans-serif;color:#1B1F4B}.ds-card p{margin:0;font:400 1rem Inter,sans-serif;color:#5E636F}"
+      },
+      {
+        "id": "chips-status",
+        "name": "Chips de status",
+        "html": "<span class=\"ds-chip ds-pago\">Pago</span> <span class=\"ds-chip ds-aberto\">Em aberto</span> <span class=\"ds-chip ds-disp\">DM</span>",
+        "css": ".ds-chip{display:inline-block;padding:4px 10px;border-radius:9999px;font:700 .875rem Inter,sans-serif}.ds-pago{background:#E3F8EA;color:#00843A}.ds-aberto{background:#FFE5EA;color:#D6002F}.ds-disp{background:#E8ECFF;color:#2D3278}"
+      },
+      {
+        "id": "input",
+        "name": "Campo de texto",
+        "html": "<input class=\"ds-input\" placeholder=\"Valor (R$)\">",
+        "css": ".ds-input{height:44px;padding:0 14px;border:1px solid #E3E4E8;border-radius:.75rem;font:400 1rem Inter,sans-serif;color:#091123;background:#fff;outline:none}.ds-input:focus{border-color:#178841;box-shadow:0 0 0 3px rgba(23,136,65,.5)}"
+      },
+      {
+        "id": "linha-movimento",
+        "name": "Linha de movimento do caixa",
+        "html": "<div class=\"ds-mov\"><span>Aluguel do campo</span><b>− R$ 480,00</b></div>",
+        "css": ".ds-mov{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #E3E4E8;font:400 1rem Inter,sans-serif;color:#091123}.ds-mov b{color:#D6002F;font-variant-numeric:tabular-nums}"
+      }
+    ],
+    "narrative": {
+      "northStar": "O Placar da Tesouraria",
+      "summary": "Números grandes e claros como um placar de estádio: azul Camisa 10 de fundo, Verde Gramado para o que entrou, Débito (#FF0039) para o que falta ou saiu.",
+      "divergences": [
+        "Botões e campos shadcn com 32px de altura (h-8) abaixo do alvo de 44px.",
+        "Débitos hoje em red-500 (#EF4444) em ~80 lugares; o sistema pede Débito.",
+        "Texto branco sobre #00C853 em alguns botões verdes (contraste 2,24:1)."
+      ]
+    },
+    "charts": {
+      "previstoRealizado": {
+        "previsto": "#2D3278",
+        "realizadoAcima": "#FF0039",
+        "realizadoAbaixo": "#00C853"
+      },
+      "mediaMensal": "sempre ao lado dos totais do período"
+    }
+  }
+}

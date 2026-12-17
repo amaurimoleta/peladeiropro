@@ -1,0 +1,445 @@
+'use client'
+
+import { useState } from 'react'
+import { Copy, Plus } from 'lucide-react'
+import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { useFinance, type FinMember, type FinRecurring } from '@/components/fin/finance-provider'
+import { Chip, Field, FilterChips, LoadingPage, Modal, NativeSelect, PageTitle, Panel, parseAmount } from '@/components/fin/ui'
+import { EXPENSE_CATEGORY_LABELS, MEMBER_TYPE_LABELS, type Month, type PriceKind, addMonths, monthName, money, pricePeriods, toMonth } from '@/lib/finance/core'
+import * as A from '@/lib/finance/actions'
+
+export default function GrupoPage() {
+  const { data, error } = useFinance()
+  if (error) return <p className="txt-debito">Erro ao carregar: {error}</p>
+  if (!data) return <LoadingPage />
+  return (
+    <div className="grid gap-4">
+      <PageTitle title="Grupo" subtitle={data.group.name.trim()} />
+      <Valores />
+      <Jogadores />
+      <div className="grid gap-4 md:grid-cols-2">
+        <Fixas />
+        <Categorias />
+      </div>
+      <Dados />
+    </div>
+  )
+}
+
+function useRun() {
+  const { reload } = useFinance()
+  const [busy, setBusy] = useState(false)
+  async function run(fn: () => Promise<unknown>, ok: string, after?: () => void) {
+    setBusy(true)
+    try {
+      await fn()
+      await reload()
+      toast.success(ok)
+      after?.()
+    } catch (e) {
+      toast.error('Não consegui salvar', { description: (e as Error).message })
+    } finally {
+      setBusy(false)
+    }
+  }
+  return { busy, run }
+}
+
+// ── Histórico de valores ──
+function Valores() {
+  const { data, supabase, thisMonth } = useFinance()
+  const d = data!
+  const [open, setOpen] = useState<PriceKind | null>(null)
+  const { busy, run } = useRun()
+
+  return (
+    <Panel title="Valores" action={<Button variant="outline" size="sm" onClick={() => setOpen('mensalidade')}>Alterar valor</Button>}>
+      <div className="grid gap-5 sm:grid-cols-2">
+        {(['mensalidade', 'avulso'] as const).map(kind => {
+          const periods = pricePeriods(d.prices, kind, thisMonth)
+          return (
+            <div key={kind}>
+              <h3 className="mb-2 text-base font-semibold">{kind === 'mensalidade' ? 'Mensalidade' : 'Avulso (por jogo)'}</h3>
+              {periods.length === 0 ? (
+                <p className="text-base text-muted-foreground">Sem valor definido.</p>
+              ) : (
+                <ol className="grid gap-2">
+                  {periods.map(p => (
+                    <li key={p.valid_from} className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 rounded-xl bg-muted/50 px-3 py-2.5">
+                      <span className="text-sm">
+                        {p.valid_from <= '2000-12' ? 'Desde o início' : `A partir de ${monthName(p.valid_from)}`}
+                        {p.until && <span className="text-muted-foreground"> até {monthName(p.until)}</span>}
+                      </span>
+                      <span className="text-right text-base font-bold tabular-nums">{money(p.amount)}</span>
+                      {(p.status === 'vigente' || p.status === 'agendado') && (
+                        <span className="col-span-2 flex items-center gap-3">
+                          {p.status === 'vigente' ? <Chip kind="pago">Vigente</Chip> : <Chip kind="agendado">Agendado</Chip>}
+                          {p.status === 'agendado' && (
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => {
+                                const row = d.prices.find(x => x.kind === kind && x.valid_from === p.valid_from)
+                                if (row && window.confirm('Cancelar este valor agendado?')) run(() => A.deletePrice(supabase, row.id), 'Valor agendado cancelado')
+                              }}
+                              className="min-h-9 text-sm font-semibold text-muted-foreground hover:txt-debito"
+                            >
+                              Cancelar
+                            </button>
+                          )}
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </div>
+          )
+        })}
+      </div>
+      {open && <PriceForm initialKind={open} onClose={() => setOpen(null)} />}
+    </Panel>
+  )
+}
+
+function PriceForm({ initialKind, onClose }: { initialKind: PriceKind; onClose: () => void }) {
+  const { data, supabase, thisMonth } = useFinance()
+  const [kind, setKind] = useState<PriceKind>(initialKind)
+  const [amount, setAmount] = useState('')
+  const [from, setFrom] = useState<Month>(addMonths(thisMonth, 1))
+  const { busy, run } = useRun()
+
+  return (
+    <Modal open onOpenChange={o => !o && onClose()} title="Alterar valor" description="O novo valor vale do mês escolhido em diante. Os meses anteriores continuam com o valor antigo.">
+      <form
+        className="grid gap-4"
+        onSubmit={e => {
+          e.preventDefault()
+          const v = parseAmount(amount)
+          if (v === null) return toast.error('Valor inválido')
+          run(() => A.setPrice(supabase, data!, { kind, amount: v, from }), `Novo valor a partir de ${monthName(from)}`, onClose)
+        }}
+      >
+        <Field label="Valor de">
+          <NativeSelect value={kind} onChange={e => setKind(e.target.value as PriceKind)}>
+            <option value="mensalidade">Mensalidade</option>
+            <option value="avulso">Avulso (por jogo)</option>
+          </NativeSelect>
+        </Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Novo valor (R$)"><Input inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} required /></Field>
+          <Field label="A partir de"><Input type="month" value={from} onChange={e => setFrom(e.target.value)} required /></Field>
+        </div>
+        {kind === 'mensalidade' && <p className="text-sm text-muted-foreground">Mensalidades em aberto a partir desse mês passam a ter o valor novo. As pagas não mudam.</p>}
+        <Button type="submit" disabled={busy} className="btn-modern-green h-12 text-base text-brand-navy">Salvar valor</Button>
+      </form>
+    </Modal>
+  )
+}
+
+// ── Jogadores ──
+type TypeFilter = 'ativos' | 'mensalista' | 'avulso' | 'isento' | 'inativos'
+
+function Jogadores() {
+  const { data } = useFinance()
+  const d = data!
+  const [filter, setFilter] = useState<TypeFilter>('ativos')
+  const [edit, setEdit] = useState<FinMember | 'novo' | null>(null)
+  const active = d.members.filter(m => m.status === 'active')
+  const list =
+    filter === 'ativos' ? active : filter === 'inativos' ? d.members.filter(m => m.status !== 'active') : active.filter(m => m.member_type === filter)
+
+  return (
+    <Panel title={`Jogadores (${active.length})`} action={<Button size="sm" onClick={() => setEdit('novo')} className="bg-brand-navy text-white hover:bg-brand-navy-light"><Plus className="size-4" /> Adicionar</Button>}>
+      <FilterChips
+        value={filter}
+        onChange={setFilter}
+        options={[
+          { value: 'ativos', label: 'Ativos', count: active.length },
+          { value: 'mensalista', label: 'Mensalistas', count: active.filter(m => m.member_type === 'mensalista').length },
+          { value: 'avulso', label: 'Avulsos', count: active.filter(m => m.member_type === 'avulso').length },
+          { value: 'isento', label: 'Isentos', count: active.filter(m => m.member_type === 'isento').length },
+          { value: 'inativos', label: 'Inativos', count: d.members.length - active.length },
+        ]}
+      />
+      <ul className="mt-3 divide-y">
+        {list.map(m => (
+          <li key={m.id}>
+            <button type="button" onClick={() => setEdit(m)} className="flex w-full items-center gap-3 py-2.5 text-left hover:bg-muted/50">
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-base font-medium">{m.name}</span>
+                <span className="text-sm text-muted-foreground">
+                  {m.member_type === 'mensalista' ? `Desde ${monthName(toMonth(new Date(m.joined_at)))}` : m.member_type === 'isento' ? 'Não paga mensalidade' : 'Paga por jogo'}
+                  {(m.role === 'admin' || m.role === 'treasurer') && ' · administra o grupo'}
+                </span>
+              </span>
+              <Chip kind={m.member_type === 'mensalista' ? 'pago' : m.member_type === 'isento' ? 'isento' : 'disp'}>{MEMBER_TYPE_LABELS[m.member_type] || m.member_type}</Chip>
+            </button>
+          </li>
+        ))}
+        {list.length === 0 && <li className="py-4 text-base text-muted-foreground">Ninguém aqui.</li>}
+      </ul>
+      {edit && <MemberForm member={edit === 'novo' ? null : edit} onClose={() => setEdit(null)} />}
+    </Panel>
+  )
+}
+
+function MemberForm({ member, onClose }: { member: FinMember | null; onClose: () => void }) {
+  const { data, supabase, thisMonth } = useFinance()
+  const d = data!
+  const [name, setName] = useState(member?.name || '')
+  const [phone, setPhone] = useState(member?.phone || '')
+  const [type, setType] = useState<FinMember['member_type']>(member?.member_type || 'mensalista')
+  const [start, setStart] = useState<Month>(member ? toMonth(new Date(member.joined_at)) : addMonths(thisMonth, 1))
+  const [active, setActive] = useState(member ? member.status === 'active' : true)
+  const { busy, run } = useRun()
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault()
+    if (name.trim().split(/\s+/).length < 2) return toast.error('Informe nome e sobrenome')
+    if (!member) {
+      run(() => A.addMember(supabase, d, { name, memberType: type, start, phone: phone.trim() || null }), `${name.trim()} entrou no grupo`, onClose)
+      return
+    }
+    run(
+      () =>
+        A.updateMember(supabase, d, member.id, {
+          name: name.trim(),
+          phone: phone.trim() || null,
+          member_type: type,
+          status: active ? 'active' : 'inactive',
+          joined_at: new Date(start + '-01T12:00:00').toISOString(),
+          ...(type === 'isento' && !member.position ? { position: 'goleiro' } : {}),
+        }),
+      'Jogador atualizado',
+      onClose,
+    )
+  }
+
+  return (
+    <Modal open onOpenChange={o => !o && onClose()} title={member ? 'Editar jogador' : 'Novo jogador'}>
+      <form onSubmit={submit} className="grid gap-4">
+        <Field label="Nome e sobrenome"><Input value={name} onChange={e => setName(e.target.value)} required maxLength={60} /></Field>
+        <Field label="Telefone (WhatsApp)" hint="Opcional. Só com DDD, ex.: 41999998888"><Input inputMode="tel" value={phone} onChange={e => setPhone(e.target.value)} maxLength={20} /></Field>
+        <Field label="Tipo">
+          <NativeSelect value={type} onChange={e => setType(e.target.value as FinMember['member_type'])}>
+            <option value="mensalista">Mensalista (paga todo mês)</option>
+            <option value="avulso">Avulso (paga por jogo)</option>
+            <option value="isento">Isento (ex.: goleiro)</option>
+          </NativeSelect>
+        </Field>
+        {type === 'mensalista' && (
+          <Field label="Primeira mensalidade" hint="Quem entra no meio do mês costuma começar no mês seguinte.">
+            <Input type="month" value={start} onChange={e => setStart(e.target.value)} required />
+          </Field>
+        )}
+        {member && (
+          <label className="flex min-h-11 items-center gap-3 text-base">
+            <input type="checkbox" checked={active} onChange={e => setActive(e.target.checked)} className="size-5 accent-[#00C853]" />
+            Ativo no grupo
+          </label>
+        )}
+        <Button type="submit" disabled={busy} className="btn-modern-green h-12 text-base text-brand-navy">{member ? 'Salvar' : 'Adicionar jogador'}</Button>
+      </form>
+    </Modal>
+  )
+}
+
+// ── Despesas fixas ──
+function Fixas() {
+  const { data, supabase } = useFinance()
+  const d = data!
+  const [adding, setAdding] = useState(false)
+  const { busy, run } = useRun()
+  const catName = new Map(d.categories.map(c => [c.id, c.name]))
+  const label = (r: FinRecurring) => (r.custom_category_id ? catName.get(r.custom_category_id) : EXPENSE_CATEGORY_LABELS[r.category]) || 'Outros'
+
+  return (
+    <Panel title="Despesas fixas" action={<Button variant="outline" size="sm" onClick={() => setAdding(true)}><Plus className="size-4" /> Nova</Button>}>
+      <p className="mb-2 text-sm text-muted-foreground">Lançadas todo mês com um toque na tela Caixa.</p>
+      <ul className="divide-y">
+        {d.recurring.map(r => (
+          <li key={r.id} className="flex items-center gap-3 py-2.5">
+            <span className="min-w-0 flex-1">
+              <span className={`block truncate text-base ${r.active ? '' : 'text-muted-foreground line-through'}`}>{r.description}</span>
+              <span className="text-sm text-muted-foreground">{label(r)} · todo dia {r.day_of_month}</span>
+            </span>
+            <span className="text-base font-semibold tabular-nums">{money(r.amount)}</span>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => run(async () => { const { error } = await supabase.from('recurring_expenses').update({ active: !r.active }).eq('id', r.id); if (error) throw error }, r.active ? 'Despesa fixa pausada' : 'Despesa fixa reativada')}
+              className="min-h-11 text-sm font-semibold text-muted-foreground hover:text-foreground"
+            >
+              {r.active ? 'Pausar' : 'Reativar'}
+            </button>
+          </li>
+        ))}
+        {d.recurring.length === 0 && <li className="py-3 text-base text-muted-foreground">Nenhuma ainda. Ex.: aluguel do campo, goleiro.</li>}
+      </ul>
+      {adding && <FixaForm onClose={() => setAdding(false)} />}
+    </Panel>
+  )
+}
+
+function FixaForm({ onClose }: { onClose: () => void }) {
+  const { data, supabase } = useFinance()
+  const d = data!
+  const [description, setDescription] = useState('')
+  const [amount, setAmount] = useState('')
+  const [day, setDay] = useState('5')
+  const [cat, setCat] = useState('court_rental')
+  const { busy, run } = useRun()
+
+  return (
+    <Modal open onOpenChange={o => !o && onClose()} title="Nova despesa fixa">
+      <form
+        className="grid gap-4"
+        onSubmit={e => {
+          e.preventDefault()
+          const v = parseAmount(amount)
+          if (!v) return toast.error('Valor inválido')
+          const custom = cat.startsWith('c:') ? cat.slice(2) : null
+          run(async () => {
+            const { error } = await supabase.from('recurring_expenses').insert({
+              group_id: d.group.id, description: description.trim(), amount: v, day_of_month: Math.min(Math.max(Number(day) || 1, 1), 28),
+              category: custom ? 'other' : cat, custom_category_id: custom, active: true,
+            })
+            if (error) throw error
+          }, 'Despesa fixa criada', onClose)
+        }}
+      >
+        <Field label="Descrição"><Input value={description} onChange={e => setDescription(e.target.value)} required placeholder="Ex.: Aluguel do campo" maxLength={80} /></Field>
+        <Field label="Categoria">
+          <NativeSelect value={cat} onChange={e => setCat(e.target.value)}>
+            {Object.entries(EXPENSE_CATEGORY_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            {d.categories.map(c => <option key={c.id} value={`c:${c.id}`}>{c.name}</option>)}
+          </NativeSelect>
+        </Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Valor (R$)"><Input inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} required /></Field>
+          <Field label="Dia do mês"><Input type="number" min={1} max={28} value={day} onChange={e => setDay(e.target.value)} required /></Field>
+        </div>
+        <Button type="submit" disabled={busy} className="h-12 bg-brand-navy text-base text-white hover:bg-brand-navy-light">Criar</Button>
+      </form>
+    </Modal>
+  )
+}
+
+// ── Categorias próprias ──
+function Categorias() {
+  const { data, supabase } = useFinance()
+  const d = data!
+  const [name, setName] = useState('')
+  const { busy, run } = useRun()
+
+  return (
+    <Panel title="Categorias de despesa">
+      <div className="mb-3 flex flex-wrap gap-2">
+        {Object.values(EXPENSE_CATEGORY_LABELS).map(l => <span key={l} className="chip chip-isento">{l}</span>)}
+        {d.categories.map(c => (
+          <span key={c.id} className="chip chip-disp">
+            {c.name}
+            <button
+              type="button"
+              aria-label={`Apagar categoria ${c.name}`}
+              disabled={busy}
+              onClick={() => window.confirm(`Apagar a categoria “${c.name}”? Despesas já lançadas passam para Outros.`) && run(async () => { const { error } = await supabase.from('custom_expense_categories').delete().eq('id', c.id); if (error) throw error }, 'Categoria apagada')}
+              className="ml-1 opacity-70 hover:opacity-100"
+            >
+              ×
+            </button>
+          </span>
+        ))}
+      </div>
+      <form
+        className="flex gap-2"
+        onSubmit={e => {
+          e.preventDefault()
+          if (!name.trim()) return
+          run(async () => { const { error } = await supabase.from('custom_expense_categories').insert({ group_id: d.group.id, name: name.trim() }); if (error) throw error }, 'Categoria criada', () => setName(''))
+        }}
+      >
+        <Input value={name} onChange={e => setName(e.target.value)} placeholder="Nova categoria, ex.: Arbitragem" maxLength={30} aria-label="Nova categoria" />
+        <Button type="submit" variant="outline" disabled={busy || !name.trim()}>Criar</Button>
+      </form>
+    </Panel>
+  )
+}
+
+// ── Dados do grupo e link público ──
+function Dados() {
+  const { data, supabase } = useFinance()
+  const d = data!
+  const g = d.group
+  const [name, setName] = useState(g.name.trim())
+  const [dueDay, setDueDay] = useState(String(g.due_day))
+  const [initial, setInitial] = useState(String(g.initial_balance).replace('.', ','))
+  const [gkPays, setGkPays] = useState(g.goalkeeper_pays_fee)
+  const [pix, setPix] = useState(g.pix_key || '')
+  const [pixName, setPixName] = useState(g.pix_beneficiary_name || '')
+  const { busy, run } = useRun()
+  const link = typeof window !== 'undefined' && g.public_slug ? `${window.location.origin}/p/${g.public_slug}` : ''
+  const admins = d.members.filter(m => m.role === 'admin' || m.role === 'treasurer')
+
+  return (
+    <Panel title="Dados do grupo">
+      <div className="grid gap-5 md:grid-cols-2">
+        <form
+          className="grid gap-4"
+          onSubmit={e => {
+            e.preventDefault()
+            const ib = parseAmount(initial)
+            if (ib === null) return toast.error('Saldo inicial inválido')
+            run(async () => {
+              const { error } = await supabase.from('groups').update({
+                name: name.trim(), due_day: Math.min(Math.max(Number(dueDay) || 10, 1), 28), initial_balance: ib,
+                goalkeeper_pays_fee: gkPays, pix_key: pix.trim() || null, pix_beneficiary_name: pixName.trim() || null,
+              }).eq('id', g.id)
+              if (error) throw error
+            }, 'Dados salvos')
+          }}
+        >
+          <Field label="Nome do grupo"><Input value={name} onChange={e => setName(e.target.value)} required maxLength={60} /></Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Vencimento (dia)"><Input type="number" min={1} max={28} value={dueDay} onChange={e => setDueDay(e.target.value)} /></Field>
+            <Field label="Saldo inicial (R$)" hint="Caixa antes do 1º lançamento."><Input inputMode="decimal" value={initial} onChange={e => setInitial(e.target.value)} /></Field>
+          </div>
+          <Field label="Chave PIX do grupo"><Input value={pix} onChange={e => setPix(e.target.value)} maxLength={80} /></Field>
+          <Field label="Nome de quem recebe o PIX"><Input value={pixName} onChange={e => setPixName(e.target.value)} maxLength={60} /></Field>
+          <label className="flex min-h-11 items-center gap-3 text-base">
+            <input type="checkbox" checked={gkPays} onChange={e => setGkPays(e.target.checked)} className="size-5 accent-[#00C853]" />
+            Goleiro mensalista paga mensalidade
+          </label>
+          <Button type="submit" disabled={busy} className="h-12 bg-brand-navy text-base text-white hover:bg-brand-navy-light">Salvar dados</Button>
+        </form>
+
+        <div className="grid content-start gap-5">
+          <div>
+            <h3 className="text-base font-semibold">Link da prestação de contas</h3>
+            <p className="mt-1 text-sm text-muted-foreground">Para mandar no grupo do WhatsApp. Mostra só valores e totais, sem nomes de quem deve.</p>
+            {link ? (
+              <div className="mt-2 flex gap-2">
+                <Input readOnly value={link} aria-label="Link público" onFocus={e => e.target.select()} />
+                <Button variant="outline" onClick={() => navigator.clipboard.writeText(link).then(() => toast.success('Link copiado'))} aria-label="Copiar link">
+                  <Copy className="size-5" />
+                </Button>
+              </div>
+            ) : (
+              <p className="mt-2 text-sm text-muted-foreground">Este grupo não tem link público.</p>
+            )}
+          </div>
+          <div>
+            <h3 className="text-base font-semibold">Quem administra</h3>
+            <ul className="mt-1 text-base">
+              {admins.map(a => <li key={a.id} className="py-1">{a.name}</li>)}
+              {admins.length === 0 && <li className="text-muted-foreground">Só o criador do grupo.</li>}
+            </ul>
+          </div>
+        </div>
+      </div>
+    </Panel>
+  )
+}

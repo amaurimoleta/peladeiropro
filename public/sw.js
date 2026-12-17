@@ -1,10 +1,10 @@
-const CACHE_VERSION = 'peladeiropro-v2';
+// v3: deixa de guardar dados (Supabase, /api, RSC) e páginas logadas.
+// A versão anterior servia respostas antigas depois de salvar e guardava
+// dados financeiros no aparelho. Trocar a versão apaga o cache antigo.
+const CACHE_VERSION = 'peladeiropro-v3';
 
+// Só arquivos públicos: nada que dependa de login.
 const APP_SHELL = [
-  '/',
-  '/dashboard',
-  '/login',
-  '/register',
   '/manifest.json',
   '/logo.svg',
   '/logo-white.svg',
@@ -14,117 +14,57 @@ const APP_SHELL = [
 
 const OFFLINE_PAGE = '/offline.html';
 
-// Install: cache the app shell and offline fallback
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_VERSION).then((cache) => {
-      return cache.addAll([...APP_SHELL, OFFLINE_PAGE]);
-    })
+    caches.open(CACHE_VERSION).then((cache) => cache.addAll([...APP_SHELL, OFFLINE_PAGE]))
   );
   self.skipWaiting();
 });
 
-// Activate: clean up old caches
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((cacheNames) => {
-      return Promise.all(
-        cacheNames
-          .filter((name) => name !== CACHE_VERSION)
-          .map((name) => caches.delete(name))
-      );
-    })
+    caches.keys().then((names) =>
+      Promise.all(names.filter((n) => n !== CACHE_VERSION).map((n) => caches.delete(n)))
+    )
   );
   self.clients.claim();
 });
 
-// Fetch: different strategies based on request type
+const STATIC_ASSET = /\.(css|js|png|jpg|jpeg|gif|svg|ico|webp|woff2?|ttf|eot)$/;
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  const url = new URL(request.url);
-
-  // Skip non-GET requests
   if (request.method !== 'GET') return;
 
-  // Network-first for API calls and Supabase requests
-  if (
-    url.pathname.startsWith('/api/') ||
-    url.hostname.includes('supabase')
-  ) {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          const cloned = response.clone();
-          caches.open(CACHE_VERSION).then((cache) => {
-            cache.put(request, cloned);
-          });
-          return response;
-        })
-        .catch(() => caches.match(request))
-    );
-    return;
-  }
+  const url = new URL(request.url);
+  // Outros domínios (Supabase etc.) vão direto para a rede, sem cache.
+  if (url.origin !== self.location.origin) return;
+  // Dados do app: sempre da rede.
+  if (url.pathname.startsWith('/api/')) return;
+  if (url.searchParams.has('_rsc') || request.headers.get('RSC')) return;
 
-  // Cache-first for static assets (CSS, JS, images, fonts)
-  if (
-    url.pathname.match(/\.(css|js|png|jpg|jpeg|gif|svg|ico|woff2?|ttf|eot)$/)
-  ) {
-    event.respondWith(
-      caches.match(request).then((cached) => {
-        if (cached) {
-          // Refresh cache in background
-          fetch(request).then((response) => {
-            caches.open(CACHE_VERSION).then((cache) => {
-              cache.put(request, response);
-            });
-          }).catch(() => {});
-          return cached;
-        }
-        return fetch(request).then((response) => {
-          const cloned = response.clone();
-          caches.open(CACHE_VERSION).then((cache) => {
-            cache.put(request, cloned);
-          });
-          return response;
-        });
-      })
-    );
-    return;
-  }
-
-  // Network-first for navigation requests (HTML pages) with offline fallback
+  // Páginas: sempre da rede; sem conexão, mostra a página offline.
   if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          const cloned = response.clone();
-          caches.open(CACHE_VERSION).then((cache) => {
-            cache.put(request, cloned);
-          });
-          return response;
-        })
-        .catch(() =>
-          caches.match(request).then((cached) => {
-            return cached || caches.match(OFFLINE_PAGE);
-          })
-        )
-    );
+    event.respondWith(fetch(request).catch(() => caches.match(OFFLINE_PAGE)));
     return;
   }
 
-  // Default: stale-while-revalidate
-  event.respondWith(
-    caches.match(request).then((cached) => {
-      const fetchPromise = fetch(request).then((response) => {
-        caches.open(CACHE_VERSION).then((cache) => {
-          cache.put(request, response);
-        });
-        return response.clone();
-      }).catch(() => cached);
-
-      return cached || fetchPromise;
-    })
-  );
+  // Arquivos estáticos: cache primeiro (os de /_next/static mudam de nome a cada versão).
+  if (STATIC_ASSET.test(url.pathname)) {
+    event.respondWith(
+      caches.match(request).then(
+        (cached) =>
+          cached ||
+          fetch(request).then((response) => {
+            if (response.ok) {
+              const copy = response.clone();
+              caches.open(CACHE_VERSION).then((cache) => cache.put(request, copy));
+            }
+            return response;
+          })
+      )
+    );
+  }
 });
 
 // Push notification handler

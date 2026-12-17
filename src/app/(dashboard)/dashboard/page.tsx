@@ -53,6 +53,7 @@ export default async function DashboardPage() {
       .select('group_id')
       .eq('profile_id', user.id)
       .eq('status', 'active')
+      .in('role', ['admin', 'treasurer'])
 
     const memberGroupIds = memberships?.map(m => m.group_id) || []
 
@@ -73,6 +74,9 @@ export default async function DashboardPage() {
       groups = data || []
     }
   }
+
+  // Quem administra um grupo só vai direto para ele.
+  if (!isMaster && groups.length === 1) redirect(`/dashboard/${groups[0].id}`)
 
   return (
     <div className="min-h-screen gradient-surface mesh-bg">
@@ -126,7 +130,7 @@ export default async function DashboardPage() {
                     </p>
                   )}
                   <div className="mt-4 pt-4 border-t border-gray-100 flex items-center justify-between text-sm">
-                    <span className="text-muted-foreground">{group.group_members?.[0]?.count || 0} membros</span>
+                    <span className="text-muted-foreground">{group.group_members?.[0]?.count || 0} jogadores</span>
                     <span className="font-semibold text-brand-green">R$ {Number(group.monthly_fee_amount).toFixed(2)}/mês</span>
                   </div>
                 </div>
