@@ -132,11 +132,11 @@ export function formatDateBR(date: string): string {
 
 // ── Dinheiro ──
 export function money(n: number): string {
-  return 'R$ ' + (Math.round(n * 100) / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  return 'R$\u00A0' + (Math.round(n * 100) / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
 export function signedMoney(n: number): string {
-  return (n < 0 ? '− ' : '+ ') + money(Math.abs(n))
+  return (n < 0 ? '−\u00A0' : '+\u00A0') + money(Math.abs(n))
 }
 
 // ── Histórico de valores ──
@@ -287,5 +287,6 @@ export function reportToWhatsApp(groupName: string, r: Report, link?: string): s
     `Média mensal (${r.lastMonths.length} meses): entradas ${money(r.avgIncome)} · saídas ${money(r.avgExpenses)}`,
   )
   if (link) lines.push('', `Detalhes: ${link}`)
-  return lines.join('\n')
+  // Texto para colar no WhatsApp: espaço comum, não o espaço fixo usado na tela.
+  return lines.join('\n').replace(/\u00A0/g, ' ')
 }

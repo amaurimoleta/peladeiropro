@@ -44,8 +44,8 @@ export function AppShell({ groupId, groupName, groups, userName, isMaster, child
     <div className="min-h-dvh bg-background">
       {/* Topo: marca + grupo aberto */}
       <header className="gradient-brand sticky top-0 z-40 text-white shadow-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4">
-          <Link href="/dashboard" aria-label="PeladeiroPro, início" className="shrink-0">
+        <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 sm:gap-3">
+          <Link href="/dashboard" aria-label="PeladeiroPro, início" className="shrink-0 max-[399px]:[&_img]:h-[18px] max-[399px]:[&_img]:w-auto">
             <Logo size="sm" variant="white" />
           </Link>
 
@@ -56,7 +56,7 @@ export function AppShell({ groupId, groupName, groups, userName, isMaster, child
               aria-haspopup={groups.length > 1 ? 'listbox' : undefined}
               aria-expanded={switcherOpen}
               className={cn(
-                'flex h-11 min-w-0 max-w-full items-center gap-2 rounded-xl bg-white/10 px-3 text-left sm:max-w-xs',
+                'flex h-11 min-w-0 max-w-full items-center gap-1.5 rounded-xl bg-white/10 px-2.5 text-left sm:max-w-xs sm:gap-2 sm:px-3',
                 groups.length > 1 ? 'hover:bg-white/20' : 'cursor-default',
               )}
             >

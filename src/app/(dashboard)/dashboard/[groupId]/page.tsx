@@ -37,17 +37,17 @@ export default function ResumoPage() {
     .slice(0, 6)
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <h1 className="sr-only">Resumo</h1>
 
       {/* Cartão-placar */}
       <section className="gradient-brand relative overflow-hidden rounded-2xl p-5 text-white shadow-lg sm:p-6">
         <p className="text-sm font-medium text-white/75">Saldo em caixa</p>
         <p className="mt-1 font-heading text-[2.5rem] font-extrabold leading-none tabular-nums">{money(saldo)}</p>
-        <p className="mt-2 flex flex-wrap gap-x-3 gap-y-0.5 text-base text-white/80">
-          <span>Em {monthName(thisMonth, { year: false })}:</span>
-          <span className="font-semibold tabular-nums text-brand-green-light">+ {money(c.income)}</span>
-          <span className="font-semibold tabular-nums text-[#FF8FA3]">− {money(c.expenses)}</span>
+        <p className="mt-3 text-sm text-white/75">Em {monthName(thisMonth, { year: false })}</p>
+        <p className="flex flex-wrap gap-x-4 gap-y-0.5 text-base">
+          <span className="whitespace-nowrap font-semibold tabular-nums text-brand-green-light">+&nbsp;{money(c.income)}</span>
+          <span className="whitespace-nowrap font-semibold tabular-nums text-[#FF8FA3]">−&nbsp;{money(c.expenses)}</span>
         </p>
         <div className="mt-5 flex flex-wrap gap-2">
           <Link href={`${base}/prestacao`} className="inline-flex h-11 items-center gap-2 rounded-xl bg-white/15 px-4 text-base font-semibold hover:bg-white/25">
@@ -145,13 +145,13 @@ export default function ResumoPage() {
           <ul className="divide-y">
             {report.lastMonths.map(s => (
               <li key={s.month} className="grid grid-cols-[1fr_auto_auto] items-center gap-3 py-2.5 text-base">
-                <span className="capitalize">{monthName(s.month, { year: false })}</span>
+                <span>{monthName(s.month, { year: false, capital: true })}</span>
                 <Amount value={s.income} tone="in" />
                 <Amount value={s.expenses} tone="out" />
               </li>
             ))}
             <li className="grid grid-cols-[1fr_auto_auto] items-center gap-3 py-2.5 text-base font-semibold">
-              <span>Média mensal</span>
+              <span>Média</span>
               <Amount value={report.avgIncome} tone="in" />
               <Amount value={report.avgExpenses} tone="out" />
             </li>

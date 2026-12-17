@@ -20,6 +20,9 @@ interface Props {
   pix?: { key: string | null; name: string | null }
 }
 
+// Número sem "R$" (a tabela avisa a unidade no topo), para caber no celular.
+const num = (n: number) => (Math.round(n * 100) / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
 export function ReportView({ groupName, report, month, onMonthChange, maxMonth, shareLink, openNames, pix }: Props) {
   const [showNames, setShowNames] = useState(false)
   const c = report.current
@@ -33,7 +36,7 @@ export function ReportView({ groupName, report, month, onMonthChange, maxMonth, 
   }
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <MonthNav month={month} onChange={onMonthChange} max={maxMonth} />
         <Button onClick={copy} className="btn-modern-green text-brand-navy">
@@ -43,14 +46,14 @@ export function ReportView({ groupName, report, month, onMonthChange, maxMonth, 
 
       {/* A conta do mês, no placar */}
       <section className="gradient-brand rounded-2xl p-5 text-white shadow-lg sm:p-6" aria-label="Resultado do mês">
-        <p className="text-sm font-medium capitalize text-white/75">{monthName(month)}</p>
+        <p className="text-sm font-medium text-white/75">{monthName(month, { capital: true })}</p>
         <dl className="mt-3 grid gap-2 text-base">
-          <div className="flex justify-between gap-3"><dt className="text-white/80">Saldo anterior</dt><dd className="tabular-nums">{money(c.openingBalance)}</dd></div>
-          <div className="flex justify-between gap-3"><dt className="text-white/80">Entradas</dt><dd className="font-semibold tabular-nums text-brand-green-light">+ {money(c.income)}</dd></div>
-          <div className="flex justify-between gap-3"><dt className="text-white/80">Saídas</dt><dd className="font-semibold tabular-nums text-[#FF8FA3]">− {money(c.expenses)}</dd></div>
-          <div className="mt-2 flex items-end justify-between gap-3 border-t border-white/15 pt-3">
+          <div className="flex justify-between gap-3"><dt className="text-white/80">Saldo anterior</dt><dd className="whitespace-nowrap tabular-nums">{money(c.openingBalance)}</dd></div>
+          <div className="flex justify-between gap-3"><dt className="text-white/80">Entradas</dt><dd className="font-semibold whitespace-nowrap tabular-nums text-brand-green-light">+&nbsp;{money(c.income)}</dd></div>
+          <div className="flex justify-between gap-3"><dt className="text-white/80">Saídas</dt><dd className="font-semibold whitespace-nowrap tabular-nums text-[#FF8FA3]">−&nbsp;{money(c.expenses)}</dd></div>
+          <div className="mt-2 flex flex-col gap-1 border-t border-white/15 pt-3 min-[420px]:flex-row min-[420px]:items-end min-[420px]:justify-between min-[420px]:gap-3">
             <dt className="text-base font-semibold">Saldo final</dt>
-            <dd className="font-heading text-[2.5rem] font-extrabold leading-none tabular-nums">{money(c.closingBalance)}</dd>
+            <dd className="whitespace-nowrap font-heading text-[2.5rem] font-extrabold leading-none tabular-nums">{money(c.closingBalance)}</dd>
           </div>
         </dl>
       </section>
@@ -107,8 +110,9 @@ export function ReportView({ groupName, report, month, onMonthChange, maxMonth, 
       </section>
 
       <section className="card-modern overflow-x-auto p-4 sm:p-5">
-        <h2 className="mb-3 text-lg font-bold text-brand-navy dark:text-white">Últimos {report.lastMonths.length} meses</h2>
-        <table className="w-full min-w-[22rem] text-base">
+        <h2 className="text-lg font-bold text-brand-navy dark:text-white">Últimos {report.lastMonths.length} meses</h2>
+        <p className="mb-3 text-sm text-muted-foreground">Valores em R$</p>
+        <table className="w-full text-sm tabular-nums min-[400px]:text-base">
           <thead>
             <tr className="text-left text-sm text-muted-foreground">
               <th className="pb-2 font-medium">Mês</th>
@@ -120,17 +124,17 @@ export function ReportView({ groupName, report, month, onMonthChange, maxMonth, 
           <tbody className="divide-y">
             {report.lastMonths.map(s => (
               <tr key={s.month}>
-                <td className="py-2.5 capitalize">{monthName(s.month, { year: false })}</td>
-                <td className="py-2.5 text-right"><Amount value={s.income} tone="in" /></td>
-                <td className="py-2.5 text-right"><Amount value={s.expenses} tone="out" /></td>
-                <td className="py-2.5 text-right tabular-nums">{money(s.closingBalance)}</td>
+                <td className="py-2.5 pr-2">{monthName(s.month, { year: false, capital: true })}</td>
+                <td className="whitespace-nowrap py-2.5 pl-2 text-right txt-gramado">{num(s.income)}</td>
+                <td className="whitespace-nowrap py-2.5 pl-2 text-right txt-debito">{num(s.expenses)}</td>
+                <td className="whitespace-nowrap py-2.5 pl-2 text-right">{num(s.closingBalance)}</td>
               </tr>
             ))}
             <tr className="font-semibold">
-              <td className="py-2.5">Média mensal</td>
-              <td className="py-2.5 text-right"><Amount value={report.avgIncome} tone="in" /></td>
-              <td className="py-2.5 text-right"><Amount value={report.avgExpenses} tone="out" /></td>
-              <td className="py-2.5 text-right">—</td>
+              <td className="py-2.5 pr-2">Média</td>
+              <td className="whitespace-nowrap py-2.5 pl-2 text-right txt-gramado">{num(report.avgIncome)}</td>
+              <td className="whitespace-nowrap py-2.5 pl-2 text-right txt-debito">{num(report.avgExpenses)}</td>
+              <td className="py-2.5 pl-2 text-right">—</td>
             </tr>
           </tbody>
         </table>

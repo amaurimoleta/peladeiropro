@@ -60,7 +60,7 @@ export default function CaixaPage() {
   }
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <PageTitle title="Caixa" subtitle="Entradas, saídas e saldo do mês" />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <MonthNav month={month} onChange={setMonth} max={addMonths(thisMonth, 1)} />
@@ -80,10 +80,10 @@ export default function CaixaPage() {
       {fixas.length > 0 && (
         <div className="card-modern flex flex-wrap items-center gap-3 p-4">
           <Repeat className="size-5 text-alerta" />
-          <p className="flex-1 text-base">
+          <p className="min-w-[12rem] flex-1 text-base">
             {fixas.length} despesa{fixas.length > 1 ? 's' : ''} fixa{fixas.length > 1 ? 's' : ''} a lançar: {fixas.map(f => `${f.description} (${money(f.amount)})`).join(', ')}
           </p>
-          <Button onClick={launchFixas} disabled={busy} className="bg-brand-navy text-white hover:bg-brand-navy-light">Lançar agora</Button>
+          <Button onClick={launchFixas} disabled={busy} className="w-full bg-brand-navy text-white hover:bg-brand-navy-light sm:w-auto">Lançar agora</Button>
         </div>
       )}
 
@@ -108,8 +108,8 @@ export default function CaixaPage() {
             {movs.map(m => (
               <li key={m.kind + m.id} className="flex items-center gap-3 py-2.5">
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-base">{m.label}</span>
-                  <span className="text-sm text-muted-foreground">{formatDateBR(m.date)} · {m.sub}</span>
+                  <span className="block text-base leading-snug">{m.label}</span>
+                  <span className="block text-sm text-muted-foreground">{formatDateBR(m.date)} · {m.sub}</span>
                 </span>
                 <Amount value={m.value} tone={m.value < 0 ? 'out' : 'in'} className="text-base font-semibold" />
                 {(m.kind === 'expense' || m.kind === 'revenue') && (

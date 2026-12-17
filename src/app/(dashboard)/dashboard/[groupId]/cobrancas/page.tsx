@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { Plus } from 'lucide-react'
+import { Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -66,7 +66,7 @@ function Mensalistas({ month }: { month: Month }) {
   }
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       {missing.length > 0 && (
         <div className="card-modern flex flex-wrap items-center gap-3 border-l-0 p-4">
           <p className="flex-1 text-base">
@@ -83,10 +83,10 @@ function Mensalistas({ month }: { month: Month }) {
 
       {fees.length > 0 && (
         <>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <Stat label="Pagas" value={money(groups.pago.reduce((s, f) => s + f.amount, 0))} sub={`${groups.pago.length} jogadores`} tone="in" />
             <Stat label="Em aberto" value={money(groups.aberto.reduce((s, f) => s + f.amount, 0))} sub={`${groups.aberto.length} jogadores`} tone="out" />
-            <Stat label="Dispensados" value={String(groups.disp.length)} sub="no mês" />
+            <Stat label="Dispensados" value={String(groups.disp.length)} sub="no mês" className="col-span-2 sm:col-span-1" />
           </div>
           <FilterChips
             value={filter}
@@ -111,13 +111,15 @@ function Mensalistas({ month }: { month: Month }) {
               <li key={f.id}>
                 <button type="button" onClick={() => setSel(f)} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-muted/60">
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-base font-medium">{m?.name || 'Jogador removido'}</span>
-                    <span className="text-sm text-muted-foreground">
+                    <span className="block text-base font-medium leading-snug">{m?.name || 'Jogador removido'}</span>
+                    <span className="block text-sm text-muted-foreground">
                       {f.status === 'paid' && f.paid_at ? `Pago em ${formatDateBR(f.paid_at)}` : f.status === 'waived' || f.status === 'dm_leave' ? waiverLabel(f) : `Vence ${formatDateBR(f.due_date)}`}
                     </span>
                   </span>
-                  <StatusChip fee={f} today={today} />
-                  <span className="w-24 text-right text-base font-semibold tabular-nums">{f.status === 'waived' || f.status === 'dm_leave' ? '—' : money(f.amount)}</span>
+                  <span className="flex shrink-0 flex-col items-end gap-1">
+                    <span className="whitespace-nowrap text-base font-semibold tabular-nums">{f.status === 'waived' || f.status === 'dm_leave' ? '—' : money(f.amount)}</span>
+                    <StatusChip fee={f} today={today} />
+                  </span>
                 </button>
               </li>
             )
@@ -131,11 +133,11 @@ function Mensalistas({ month }: { month: Month }) {
   )
 }
 
-function Stat({ label, value, sub, tone }: { label: string; value: string; sub: string; tone?: 'in' | 'out' }) {
+function Stat({ label, value, sub, tone, className }: { label: string; value: string; sub: string; tone?: 'in' | 'out'; className?: string }) {
   return (
-    <div className="card-modern p-3 sm:p-4">
+    <div className={`card-modern min-w-0 p-3 sm:p-4 ${className ?? ''}`}>
       <p className="text-sm text-muted-foreground">{label}</p>
-      <p className={`mt-0.5 text-lg font-bold tabular-nums sm:text-xl ${tone === 'in' ? 'txt-gramado' : tone === 'out' ? 'txt-debito' : ''}`}>{value}</p>
+      <p className={`mt-0.5 whitespace-nowrap text-xl font-bold tabular-nums ${tone === 'in' ? 'txt-gramado' : tone === 'out' ? 'txt-debito' : ''}`}>{value}</p>
       <p className="text-sm text-muted-foreground">{sub}</p>
     </div>
   )
@@ -279,7 +281,7 @@ function Avulsos({ month }: { month: Month }) {
   }
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-base">
           <Amount value={paid.reduce((s, g) => s + g.amount, 0)} tone="in" className="font-semibold" /> recebido
@@ -295,16 +297,20 @@ function Avulsos({ month }: { month: Month }) {
       ) : (
         <ul className="card-modern divide-y overflow-hidden p-0">
           {list.map(g => (
-            <li key={g.id} className="flex items-center gap-3 px-4 py-3">
+            <li key={g.id} className="flex items-center gap-2 py-2 pl-4 pr-2 sm:gap-3">
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-base font-medium">{g.name}</span>
-                <span className="text-sm text-muted-foreground">Jogo em {formatDateBR(g.match_date)}</span>
+                <span className="block text-base font-medium leading-snug">{g.name}</span>
+                <span className="block text-sm text-muted-foreground">Jogo em {formatDateBR(g.match_date)}</span>
               </span>
-              <button type="button" disabled={busyId === g.id} onClick={() => toggle(g)} aria-label={g.paid ? 'Marcar como em aberto' : 'Marcar como pago'} className="min-h-11">
-                {g.paid ? <Chip kind="pago">Pago</Chip> : <Chip kind="aberto">Em aberto</Chip>}
+              <span className="flex shrink-0 flex-col items-end gap-1">
+                <span className="whitespace-nowrap text-base font-semibold tabular-nums">{money(g.amount)}</span>
+                <button type="button" disabled={busyId === g.id} onClick={() => toggle(g)} aria-label={g.paid ? 'Marcar como em aberto' : 'Marcar como pago'}>
+                  {g.paid ? <Chip kind="pago">Pago</Chip> : <Chip kind="aberto">Em aberto</Chip>}
+                </button>
+              </span>
+              <button type="button" onClick={() => remove(g)} disabled={busyId === g.id} aria-label={`Apagar avulso de ${g.name}`} className="grid size-11 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:txt-debito">
+                <Trash2 className="size-5" />
               </button>
-              <span className="w-20 text-right text-base font-semibold tabular-nums">{money(g.amount)}</span>
-              <button type="button" onClick={() => remove(g)} disabled={busyId === g.id} className="text-sm text-muted-foreground hover:txt-debito">Apagar</button>
             </li>
           ))}
         </ul>
