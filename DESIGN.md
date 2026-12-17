@@ -12,6 +12,7 @@ colors:
   debito: "#FF0039"
   debito-texto: "#D6002F"
   alerta: "#D97706"
+  previsto: "#2D3278"
   campo-claro: "oklch(0.985 0.002 247)"
   cartao: "#FFFFFF"
   tinta: "oklch(0.18 0.04 265)"
@@ -24,32 +25,32 @@ colors:
 typography:
   display:
     fontFamily: "Plus Jakarta Sans, Inter, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "2.25rem"
+    fontSize: "2.75rem"
     fontWeight: 800
     lineHeight: 1.1
   headline:
     fontFamily: "Plus Jakarta Sans, Inter, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "1.5rem"
+    fontSize: "1.75rem"
     fontWeight: 700
     lineHeight: 1.2
   title:
     fontFamily: "Plus Jakarta Sans, Inter, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "1.125rem"
+    fontSize: "1.25rem"
     fontWeight: 700
     lineHeight: 1.3
   body:
     fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "0.875rem"
+    fontSize: "1rem"
     fontWeight: 400
     lineHeight: 1.5
   label:
     fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "0.75rem"
+    fontSize: "0.875rem"
     fontWeight: 500
     lineHeight: 1.4
   numero:
     fontFamily: "Plus Jakarta Sans, Inter, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "2rem"
+    fontSize: "2.5rem"
     fontWeight: 800
     lineHeight: 1.1
     fontFeature: "\"tnum\" 1"
@@ -157,6 +158,7 @@ Uma noite de estádio (azul Camisa 10), um gramado aceso (verde) e um vermelho d
 - **Débito** (debito): despesas, débitos, saídas e mensalidades em aberto em barras, gráficos e preenchimentos. Mesma cor das apresentações financeiras.
 - **Débito Texto** (debito-texto): o mesmo vermelho em texto pequeno e chips (“Em aberto”, “− R$ 600,00”), escurecido para ficar legível.
 - **Alerta** (alerta): avisos que não são dívida, como vencimento próximo ou atenção.
+- **Previsto** (previsto): o valor previsto ou orçado nos gráficos de previsto × realizado.
 
 ### Neutral
 - **Campo Claro** (campo-claro): fundo do app no modo claro.
@@ -173,6 +175,8 @@ Uma noite de estádio (azul Camisa 10), um gramado aceso (verde) e um vermelho d
 
 **The Vermelho Legível Rule.** Débito (#FF0039) vale para barras e preenchimentos. Em texto abaixo de 18px, use Débito Texto (#D6002F, 5,38:1 sobre branco). O vermelho padrão do Tailwind (#EF4444, `red-500`) não marca débito.
 
+**The Previsto × Realizado Rule.** Em gráficos de previsto × realizado, o previsto é sempre azul (Previsto). O realizado é Débito quando fica acima do previsto e Verde Gramado quando fica abaixo. Na parte financeira, ao lado dos totais do período, mostre sempre a média mensal.
+
 ## Typography
 
 **Display Font:** Plus Jakarta Sans (com Inter e system-ui)
@@ -181,12 +185,12 @@ Uma noite de estádio (azul Camisa 10), um gramado aceso (verde) e um vermelho d
 **Character:** Plus Jakarta Sans é geométrica e encorpada, a voz do placar: títulos e números. Inter é neutra e muito legível em tamanho pequeno, a voz das listas e rótulos.
 
 ### Hierarchy
-- **Display** (800, 36px, 1.1): título da página inicial e de telas de abertura.
-- **Número** (800, 32px, 1.1, algarismos de largura fixa): saldo em caixa, saldo final da prestação, o valor principal de cada tela.
-- **Headline** (700, 24px, 1.2): título de página dentro do app.
-- **Title** (700, 18px, 1.3): título de cartão e de seção, nome do grupo no seletor.
-- **Body** (400, 14px, 1.5): texto de listas e cartões; é o tamanho mais usado no app.
-- **Label** (500, 12px, 1.4): legendas, datas e rótulos de chip. É o menor tamanho permitido.
+- **Display** (800, 44px, 1.1): título da página inicial e de telas de abertura.
+- **Número** (800, 40px, 1.1, algarismos de largura fixa): saldo em caixa, saldo final da prestação, o valor principal de cada tela.
+- **Headline** (700, 28px, 1.2): título de página dentro do app.
+- **Title** (700, 20px, 1.3): título de cartão e de seção, nome do grupo no seletor.
+- **Body** (400, 16px, 1.5): texto de listas e cartões; é o tamanho mais usado no app.
+- **Label** (500, 14px, 1.4): legendas, datas e rótulos de chip. É o menor tamanho permitido.
 
 ### Named Rules
 **The Algarismo Fixo Rule.** Todo valor em R$ usa algarismos de largura fixa (a classe `tabular-nums` já existe no projeto), formato pt-BR com vírgula decimal e ponto de milhar.
@@ -227,7 +231,7 @@ Cantos generosos e amigáveis, nunca retos: 12px em botões e campos, 16px em ca
 - **Copiloto:** botão circular verde de 62px no centro da barra inferior, com borda da cor do fundo para parecer recortado.
 
 ### Chips
-- **Status:** pílulas de 12px em negrito. Pago tem fundo verde claro e texto Verde Gramado Texto. Em aberto tem fundo rosado e texto Débito Texto. Dispensado tem fundo azul claro e texto azul. Isento tem fundo cinza e texto Tinta Suave.
+- **Status:** pílulas de 14px em negrito. Pago tem fundo verde claro e texto Verde Gramado Texto. Em aberto tem fundo rosado e texto Débito Texto. Dispensado tem fundo azul claro e texto azul. Isento tem fundo cinza e texto Tinta Suave.
 - **Filtro:** pílulas brancas com borda; selecionada fica azul Camisa 10 com texto branco.
 
 ### Cards / Containers
@@ -253,9 +257,10 @@ O número principal da tela (saldo em caixa, saldo final) em fonte Número, com 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** colocar o número mais importante da tela em fonte Número (32px, 800, largura fixa) no topo.
+- **Do** colocar o número mais importante da tela em fonte Número (40px, 800, largura fixa) no topo.
 - **Do** usar Débito (#FF0039) em barras e preenchimentos de despesas e débitos, e Débito Texto (#D6002F) em texto pequeno.
 - **Do** escrever em azul Camisa 10 sobre o Verde Gramado.
+- **Do** pintar o previsto de azul e o realizado de vermelho (acima) ou verde (abaixo), com a média mensal ao lado dos totais.
 - **Do** manter alvos de toque de 44px ou mais, inclusive nos botões padrão do shadcn (hoje com 32px de altura).
 - **Do** usar o degradê azul de marca no cabeçalho e no herói, e o vidro fosco na navegação.
 - **Do** desligar o movimento de subir e de deslizar quando o aparelho pede para reduzir movimento.
@@ -265,4 +270,4 @@ O número principal da tela (saldo em caixa, saldo final) em fonte Número, com 
 - **Don't** usar o vermelho padrão #EF4444 (`red-500`) para débito; o vermelho do sistema é o Débito.
 - **Don't** usar verde para algo negativo nem vermelho para algo positivo.
 - **Don't** colocar brilho verde em mais de um elemento por tela.
-- **Don't** usar texto menor que 12px.
+- **Don't** usar texto menor que 14px.
