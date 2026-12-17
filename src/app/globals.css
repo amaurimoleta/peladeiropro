@@ -53,6 +53,11 @@
   --color-brand-green: #00C853;
   --color-brand-green-dark: #00A843;
   --color-brand-green-light: #00E676;
+  --color-gramado-text: #00843A;
+  --color-debito: #FF0039;
+  --color-debito-text: #D6002F;
+  --color-previsto: #2D3278;
+  --color-alerta: #D97706;
 }
 
 :root {
@@ -728,4 +733,26 @@
 @keyframes icon-spin {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
+}
+
+/* ── Foco financeiro: cores com significado (DESIGN.md) ── */
+.txt-debito { color: #D6002F; }
+.dark .txt-debito { color: #FF6B85; }
+.txt-gramado { color: #00843A; }
+.dark .txt-gramado { color: #00E676; }
+.chip { display: inline-flex; align-items: center; gap: 0.25rem; border-radius: 9999px; padding: 0.2rem 0.65rem; font-size: 0.875rem; font-weight: 700; line-height: 1.3; white-space: nowrap; }
+.chip-pago { background: #E3F8EA; color: #00843A; }
+.chip-aberto { background: #FFE5EA; color: #D6002F; }
+.chip-disp { background: #E8ECFF; color: #2D3278; }
+.chip-isento { background: #EEF0F3; color: #5E636F; }
+.chip-agendado { background: #FFF4E0; color: #9A5200; }
+.dark .chip-pago { background: rgba(0, 200, 83, 0.15); color: #00E676; }
+.dark .chip-aberto { background: rgba(255, 0, 57, 0.15); color: #FF6B85; }
+.dark .chip-disp { background: rgba(124, 140, 255, 0.15); color: #AEB8FF; }
+.dark .chip-isento { background: rgba(255, 255, 255, 0.08); color: #B8BCC6; }
+.dark .chip-agendado { background: rgba(217, 119, 6, 0.18); color: #FBBF5A; }
+.lift { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+.lift:hover { transform: translateY(-2px); }
+@media (prefers-reduced-motion: reduce) {
+  .lift:hover, .btn-modern-green:hover, .card-modern:hover { transform: none; }
 }

@@ -1,0 +1,230 @@
+'use client'
+
+import { useState } from 'react'
+import { Plus, Repeat } from 'lucide-react'
+import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { useFinance } from '@/components/fin/finance-provider'
+import { Amount, Bars, Empty, Field, LoadingPage, Modal, MonthNav, NativeSelect, PageTitle, Panel, parseAmount } from '@/components/fin/ui'
+import { EXPENSE_CATEGORY_LABELS, type Month, addMonths, expenseCategoryLabel, formatDateBR, monthName, money, summarizeMonth } from '@/lib/finance/core'
+import * as A from '@/lib/finance/actions'
+
+type Mov = { id: string; kind: 'fee' | 'guest' | 'revenue' | 'expense'; date: string; label: string; sub: string; value: number }
+
+export default function CaixaPage() {
+  const { data, ledger, supabase, reload, thisMonth, error } = useFinance()
+  const [month, setMonth] = useState<Month>(thisMonth)
+  const [form, setForm] = useState<'despesa' | 'entrada' | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  if (error) return <p className="txt-debito">Erro ao carregar: {error}</p>
+  if (!data || !ledger) return <LoadingPage />
+
+  const s = summarizeMonth(ledger, month)
+  const catName = new Map(data.categories.map(c => [c.id, c.name]))
+  const fixas = month === thisMonth ? A.pendingRecurring(data, month) : []
+
+  const feesPaid = data.fees.filter(f => f.status === 'paid' && f.reference_month === month)
+  const movs: Mov[] = [
+    ...data.expenses
+      .filter(e => e.expense_date.slice(0, 7) === month)
+      .map(e => ({ id: e.id, kind: 'expense' as const, date: e.expense_date, label: e.description, sub: expenseCategoryLabel({ category: e.category, custom_category: e.custom_category_id ? catName.get(e.custom_category_id) : null }), value: -e.amount })),
+    ...data.revenues.filter(r => r.revenue_date.slice(0, 7) === month).map(r => ({ id: r.id, kind: 'revenue' as const, date: r.revenue_date, label: r.description, sub: 'Outra entrada', value: r.amount })),
+    ...data.guests.filter(g => g.paid && g.match_date.slice(0, 7) === month).map(g => ({ id: g.id, kind: 'guest' as const, date: g.match_date, label: g.name, sub: 'Avulso', value: g.amount })),
+  ].sort((a, b) => (a.date < b.date ? 1 : -1))
+
+  async function launchFixas() {
+    setBusy(true)
+    try {
+      const n = await A.launchRecurring(supabase, data!, month)
+      toast.success(`${n} despesa${n > 1 ? 's' : ''} fixa${n > 1 ? 's' : ''} lançada${n > 1 ? 's' : ''}`)
+      await reload()
+    } catch (e) {
+      toast.error('Não consegui lançar', { description: (e as Error).message })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function remove(m: Mov) {
+    if (!window.confirm(`Apagar “${m.label}” (${money(Math.abs(m.value))})?`)) return
+    try {
+      if (m.kind === 'expense') await A.deleteExpense(supabase, data!.group.id, m.id)
+      else if (m.kind === 'revenue') await A.deleteRevenue(supabase, m.id)
+      await reload()
+      toast.success('Lançamento apagado')
+    } catch (e) {
+      toast.error('Não consegui apagar', { description: (e as Error).message })
+    }
+  }
+
+  return (
+    <div className="grid gap-4">
+      <PageTitle title="Caixa" subtitle="Entradas, saídas e saldo do mês" />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <MonthNav month={month} onChange={setMonth} max={addMonths(thisMonth, 1)} />
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => setForm('entrada')}><Plus className="size-5" /> Entrada</Button>
+          <Button onClick={() => setForm('despesa')} className="bg-brand-navy text-white hover:bg-brand-navy-light"><Plus className="size-5" /> Despesa</Button>
+        </div>
+      </div>
+
+      <section className="card-modern grid gap-3 p-4 sm:grid-cols-4 sm:p-5">
+        <Line label="Saldo anterior" value={money(s.openingBalance)} />
+        <Line label="Entradas" value={<Amount value={s.income} tone="in" />} />
+        <Line label="Saídas" value={<Amount value={s.expenses} tone="out" />} />
+        <Line label="Saldo final" value={money(s.closingBalance)} strong />
+      </section>
+
+      {fixas.length > 0 && (
+        <div className="card-modern flex flex-wrap items-center gap-3 p-4">
+          <Repeat className="size-5 text-alerta" />
+          <p className="flex-1 text-base">
+            {fixas.length} despesa{fixas.length > 1 ? 's' : ''} fixa{fixas.length > 1 ? 's' : ''} a lançar: {fixas.map(f => `${f.description} (${money(f.amount)})`).join(', ')}
+          </p>
+          <Button onClick={launchFixas} disabled={busy} className="bg-brand-navy text-white hover:bg-brand-navy-light">Lançar agora</Button>
+        </div>
+      )}
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <Panel title="Entradas">
+          <ul className="divide-y text-base">
+            <li className="flex justify-between py-2.5"><span>Mensalidades ({feesPaid.length})</span><Amount value={s.fees} tone="in" /></li>
+            <li className="flex justify-between py-2.5"><span>Avulsos</span><Amount value={s.guests} tone="in" /></li>
+            <li className="flex justify-between py-2.5"><span>Outras entradas</span><Amount value={s.otherIncome} tone="in" /></li>
+          </ul>
+        </Panel>
+        <Panel title="Saídas por categoria">
+          {s.expensesByCategory.length ? <Bars items={s.expensesByCategory} /> : <p className="text-base text-muted-foreground">Nenhuma despesa em {monthName(month, { year: false })}.</p>}
+        </Panel>
+      </div>
+
+      <Panel title="Movimentos">
+        {movs.length === 0 ? (
+          <Empty title="Sem movimentos neste mês" text="Mensalidades pagas aparecem em Cobranças. Aqui ficam despesas, avulsos e outras entradas." />
+        ) : (
+          <ul className="divide-y">
+            {movs.map(m => (
+              <li key={m.kind + m.id} className="flex items-center gap-3 py-2.5">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-base">{m.label}</span>
+                  <span className="text-sm text-muted-foreground">{formatDateBR(m.date)} · {m.sub}</span>
+                </span>
+                <Amount value={m.value} tone={m.value < 0 ? 'out' : 'in'} className="text-base font-semibold" />
+                {(m.kind === 'expense' || m.kind === 'revenue') && (
+                  <button type="button" onClick={() => remove(m)} className="min-h-11 px-1 text-sm text-muted-foreground hover:txt-debito">Apagar</button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
+
+      {form === 'despesa' && <ExpenseForm month={month} onClose={() => setForm(null)} />}
+      {form === 'entrada' && <RevenueForm month={month} onClose={() => setForm(null)} />}
+    </div>
+  )
+}
+
+function Line({ label, value, strong }: { label: string; value: React.ReactNode; strong?: boolean }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 sm:block">
+      <p className="text-sm text-muted-foreground">{label}</p>
+      <p className={strong ? 'font-heading text-2xl font-extrabold tabular-nums' : 'text-lg font-semibold tabular-nums'}>{value}</p>
+    </div>
+  )
+}
+
+function defaultDate(month: Month, today: string) {
+  return month === today.slice(0, 7) ? today : `${month}-01`
+}
+
+function ExpenseForm({ month, onClose }: { month: Month; onClose: () => void }) {
+  const { data, supabase, reload, today } = useFinance()
+  const d = data!
+  const [description, setDescription] = useState('')
+  const [amount, setAmount] = useState('')
+  const [date, setDate] = useState(defaultDate(month, today))
+  const [cat, setCat] = useState('court_rental')
+  const [busy, setBusy] = useState(false)
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault()
+    const v = parseAmount(amount)
+    if (!v) return toast.error('Valor inválido')
+    const custom = cat.startsWith('c:') ? cat.slice(2) : null
+    const category = custom ? 'other' : cat
+    setBusy(true)
+    try {
+      await A.addExpense(supabase, d, {
+        date, amount: v, category, customCategoryId: custom,
+        description: description.trim() || (custom ? d.categories.find(c => c.id === custom)?.name || 'Despesa' : EXPENSE_CATEGORY_LABELS[category]),
+      })
+      await reload()
+      toast.success('Despesa lançada')
+      onClose()
+    } catch (err) {
+      toast.error('Não consegui lançar', { description: (err as Error).message })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Modal open onOpenChange={o => !o && onClose()} title="Nova despesa">
+      <form onSubmit={submit} className="grid gap-4">
+        <Field label="Categoria">
+          <NativeSelect value={cat} onChange={e => setCat(e.target.value)}>
+            {Object.entries(EXPENSE_CATEGORY_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            {d.categories.map(c => <option key={c.id} value={`c:${c.id}`}>{c.name}</option>)}
+          </NativeSelect>
+        </Field>
+        <Field label="Descrição" hint="Opcional. Ex.: Aluguel do campo"><Input value={description} onChange={e => setDescription(e.target.value)} maxLength={80} /></Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Valor (R$)"><Input inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} required /></Field>
+          <Field label="Data"><Input type="date" value={date} onChange={e => setDate(e.target.value)} required /></Field>
+        </div>
+        <Button type="submit" disabled={busy} className="h-12 bg-brand-navy text-base text-white hover:bg-brand-navy-light">Lançar despesa</Button>
+      </form>
+    </Modal>
+  )
+}
+
+function RevenueForm({ month, onClose }: { month: Month; onClose: () => void }) {
+  const { data, supabase, reload, today } = useFinance()
+  const [description, setDescription] = useState('')
+  const [amount, setAmount] = useState('')
+  const [date, setDate] = useState(defaultDate(month, today))
+  const [busy, setBusy] = useState(false)
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault()
+    const v = parseAmount(amount)
+    if (!v) return toast.error('Valor inválido')
+    setBusy(true)
+    try {
+      await A.addRevenue(supabase, data!, { date, amount: v, description: description.trim() || 'Outra entrada' })
+      await reload()
+      toast.success('Entrada lançada')
+      onClose()
+    } catch (err) {
+      toast.error('Não consegui lançar', { description: (err as Error).message })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Modal open onOpenChange={o => !o && onClose()} title="Outra entrada" description="Patrocínio, doação, rifa… Mensalidades e avulsos se lançam em Cobranças.">
+      <form onSubmit={submit} className="grid gap-4">
+        <Field label="Descrição"><Input value={description} onChange={e => setDescription(e.target.value)} placeholder="Ex.: Patrocínio do bar" maxLength={80} /></Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Valor (R$)"><Input inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} required /></Field>
+          <Field label="Data"><Input type="date" value={date} onChange={e => setDate(e.target.value)} required /></Field>
+        </div>
+        <Button type="submit" disabled={busy} className="btn-modern-green h-12 text-base text-brand-navy">Lançar entrada</Button>
+      </form>
+    </Modal>
+  )
+}
