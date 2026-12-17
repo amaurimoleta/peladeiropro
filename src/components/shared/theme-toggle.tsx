@@ -1,7 +1,7 @@
 'use client'
 
 import { useTheme } from 'next-themes'
-import { useEffect, useState } from 'react'
+import { useSyncExternalStore } from 'react'
 import { Sun, Moon, Monitor } from 'lucide-react'
 import {
   DropdownMenu,
@@ -12,11 +12,8 @@ import {
 
 export function ThemeToggle() {
   const { theme, setTheme } = useTheme()
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
+  // true só no navegador: evita trocar o ícone antes do tema ser lido.
+  const mounted = useSyncExternalStore(() => () => {}, () => true, () => false)
 
   if (!mounted) {
     return (

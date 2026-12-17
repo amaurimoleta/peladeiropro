@@ -1,471 +1,252 @@
 import Link from 'next/link'
-import { CreditCard, Users, Receipt, Trophy, Share2, Zap, BarChart3, ArrowRight, CheckCircle2, ChevronDown, Shield, Smartphone, Globe } from 'lucide-react'
+import { ArrowRight, Check, ChevronDown, Mic, Sparkles } from 'lucide-react'
 import { Logo } from '@/components/shared/logo'
-import { AnimateOnScroll } from '@/components/shared/animate-on-scroll'
-import { AnimatedCounter } from '@/components/shared/animated-counter'
 
-const features = [
-  {
-    icon: CreditCard,
-    title: 'Controle de Mensalidades',
-    description: 'Gere mensalidades com um clique e acompanhe quem pagou em tempo real.',
-    gradient: 'from-emerald-500 to-green-600',
-  },
-  {
-    icon: Users,
-    title: 'Jogadores Avulsos',
-    description: 'Registre e controle pagamentos de jogadores que participam eventualmente.',
-    gradient: 'from-blue-500 to-indigo-600',
-  },
-  {
-    icon: Receipt,
-    title: 'Gestão de Despesas',
-    description: 'Controle gastos com quadra, goleiro, equipamentos e muito mais.',
-    gradient: 'from-orange-500 to-red-500',
-  },
-  {
-    icon: Trophy,
-    title: 'Ranking de Pagadores',
-    description: 'Gamificação: quem paga em dia sobe no ranking e ganha destaque.',
-    gradient: 'from-yellow-500 to-amber-600',
-  },
-  {
-    icon: Share2,
-    title: 'Prestação de Contas',
-    description: 'Link público para compartilhar no WhatsApp com total transparência.',
-    gradient: 'from-green-500 to-teal-600',
-  },
-  {
-    icon: BarChart3,
-    title: 'Dashboard Financeiro',
-    description: 'Visão completa de entradas, saidas e saldo do seu grupo.',
-    gradient: 'from-purple-500 to-violet-600',
-  },
-  {
-    icon: Smartphone,
-    title: 'Instale como App',
-    description: 'PWA: instale no celular e acesse rapidamente sem abrir navegador.',
-    gradient: 'from-pink-500 to-rose-600',
-  },
-  {
-    icon: Shield,
-    title: 'Controle de Permissões',
-    description: 'Presidente, tesoureiro e membro: cada um ve e edita apenas o que pode.',
-    gradient: 'from-cyan-500 to-blue-600',
-  },
-  {
-    icon: Globe,
-    title: 'Relatório PDF',
-    description: 'Exporte a prestação de contas em PDF profissional para enviar ao grupo.',
-    gradient: 'from-indigo-500 to-purple-600',
-  },
-]
+// Página pública. Só promete o que o app faz hoje: nada de números de uso,
+// depoimentos ou funções de jogo (ver PRODUCT.md).
 
-const stats = [
-  { value: 500, suffix: '+', label: 'Grupos ativos' },
-  { value: 10000, suffix: '+', label: 'Jogadores' },
-  { value: 2, prefix: 'R$ ', suffix: 'M+', label: 'Gerenciados' },
-  { value: 98, suffix: '%', label: 'Satisfação' },
-]
-
-const testimonials = [
-  {
-    name: 'Rafael Oliveira',
-    group: 'Pelada dos Crias FC',
-    text: 'Antes eu era o chato que ficava cobrando. Agora o app cobra por mim e eu volto a ser amigo de todo mundo.',
-    stars: 5,
-  },
-  {
-    name: 'Carlos Eduardo',
-    group: 'Veteranos United',
-    text: 'Meu Excel tinha mais abas que jogador no grupo. Com o PeladeiroPro, so preciso de um clique. Minha terapeuta agradeceu.',
-    stars: 5,
-  },
-  {
-    name: 'Anderson Lima',
-    group: 'Bola Preta FC',
-    text: 'O tesoureiro anterior pediu pra sair do grupo. Eu assumi com o PeladeiroPro e agora todo mundo paga em dia. Até o goleiro.',
-    stars: 5,
-  },
+const extras = [
+  { t: 'Valor com histórico', d: 'A mensalidade subiu de 70 para 80 em março? Cada mês é cobrado pelo valor que valia nele.' },
+  { t: 'Dispensa com motivo', d: 'DM, afastado ou viajando: o jogador sai da cobrança só naquele mês, e o motivo fica registrado.' },
+  { t: 'Goleiro isento', d: 'Quem não paga fica no grupo sem gerar cobrança nem aparecer como devedor.' },
+  { t: 'Avulsos do dia', d: 'Quem jogou uma vez paga o avulso. Se virar mensalista, é um toque.' },
+  { t: 'Despesas por categoria', d: 'Quadra, goleiro, material, confraternização. As fixas entram sozinhas todo mês.' },
+  { t: 'Um grupo por vez', d: 'Organiza mais de uma pelada? Troque de grupo no topo; cada um tem seu caixa.' },
 ]
 
 const faqs = [
-  {
-    q: 'E realmente grátis?',
-    a: 'Sim! O PeladeiroPro e 100% gratuito. Acreditamos que todo grupo de pelada merece uma gestão financeira organizada.',
-  },
-  {
-    q: 'Preciso instalar alguma coisa?',
-    a: 'Não! Funciona direto no navegador. Mas você pode instalar como app no celular para acesso rápido (PWA).',
-  },
-  {
-    q: 'Meus dados estao seguros?',
-    a: 'Sim. Usamos Supabase (infraestrutura da AWS) com criptografia e Row Level Security. Cada grupo so ve seus próprios dados.',
-  },
-  {
-    q: 'Quantos membros posso ter no grupo?',
-    a: 'Sem limite! Adicione todos os mensalistas e avulsos que precisar.',
-  },
-  {
-    q: 'Posso ter mais de um tesoureiro?',
-    a: 'Sim! Você pode promover membros para Tesoureiro ou Presidente nas configurações do grupo.',
-  },
-  {
-    q: 'Como funciona a prestação de contas?',
-    a: 'Geramos um link público que você compartilha no WhatsApp. Qualquer pessoa acessa e vê receitas, despesas e saldo — sem precisar de conta.',
-  },
+  { q: 'Quanto custa?', a: 'Nada. O PeladeiroPro é gratuito, sem cartão de crédito.' },
+  { q: 'Preciso instalar alguma coisa?', a: 'Não. Funciona no navegador do celular ou do computador. Se quiser, dá para adicionar à tela inicial como um app.' },
+  { q: 'Os jogadores precisam criar conta?', a: 'Não. Só quem cuida do dinheiro entra no app. O grupo recebe o link da prestação de contas, que abre sem login.' },
+  { q: 'O link público mostra quem está devendo?', a: 'Não. Ele mostra entradas, saídas, saldo e quantos pagaram, sem nomes. Os nomes ficam só para quem administra.' },
+  { q: 'Posso dividir a tesouraria com outra pessoa?', a: 'Sim. Um grupo pode ter mais de um administrador ou tesoureiro, e cada um vê só os grupos em que está.' },
+  { q: 'Meus dados estão seguros?', a: 'Os dados ficam no Supabase, com regras de acesso por grupo: ninguém de fora vê o caixa do seu grupo.' },
 ]
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen flex flex-col">
-      {/* Nav */}
-      <nav className="glass fixed top-0 left-0 right-0 z-50 border-b border-white/10 dark:border-white/5">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between">
-          <Logo size="sm" />
-          <div className="flex items-center gap-2 sm:gap-3">
-            <Link href="/login" className="text-sm font-medium text-brand-navy dark:text-gray-100 hover:text-brand-green transition-colors px-3 py-2">
+    <div className="flex min-h-dvh flex-col bg-background text-foreground">
+      <header className="gradient-brand text-white">
+        <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+          <Logo size="sm" variant="white" />
+          <div className="flex items-center gap-1 sm:gap-2">
+            <Link href="/login" className="inline-flex h-11 items-center rounded-xl px-3 text-base font-semibold text-white/90 hover:bg-white/10 hover:text-white">
               Entrar
             </Link>
-            <Link href="/register" className="btn-modern-green !py-2 !px-4 text-sm !rounded-lg">
-              Criar Conta
+            <Link href="/register" className="inline-flex h-11 items-center rounded-xl bg-brand-green px-4 text-base font-bold text-brand-navy hover:bg-brand-green-light">
+              Criar conta
             </Link>
           </div>
+        </nav>
+
+        {/* Hero: a promessa e o app funcionando */}
+        <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-20 pt-10 sm:px-6 md:grid-cols-[1.1fr_0.9fr] md:pb-28 md:pt-16">
+          <div>
+            <h1 className="text-balance font-heading text-[2.5rem] font-extrabold leading-[1.05] tracking-tight sm:text-[2.75rem]">
+              A tesouraria da pelada, sem planilha e sem climão.
+            </h1>
+            <p className="mt-5 max-w-xl text-lg leading-relaxed text-white/80">
+              Mensalidades, avulsos e despesas do grupo num lugar só. Recebeu um PIX? Escreva “Bruno pagou dezembro” e pronto. No fim do mês, a prestação de contas vai para o WhatsApp.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link href="/register" className="inline-flex h-12 items-center gap-2 rounded-xl bg-brand-green px-6 text-base font-bold text-brand-navy shadow-[0_8px_24px_-8px_rgba(0,200,83,0.6)] hover:bg-brand-green-light">
+                Criar meu grupo <ArrowRight className="size-5" />
+              </Link>
+              <Link href="/login" className="inline-flex h-12 items-center rounded-xl border border-white/25 px-6 text-base font-semibold hover:bg-white/10">
+                Já tenho conta
+              </Link>
+            </div>
+            <p className="mt-4 text-sm text-white/70">Grátis. Sem cartão. Jogador não precisa de conta.</p>
+          </div>
+
+          <CopilotPreview />
         </div>
-      </nav>
+      </header>
 
-      {/* Hero */}
-      <section className="gradient-brand-hero animated-gradient text-white relative overflow-hidden">
-        {/* Decorative floating elements */}
-        <div className="absolute top-20 left-10 w-72 h-72 bg-brand-green/5 rounded-full blur-3xl animate-float" />
-        <div className="absolute bottom-10 right-10 w-96 h-96 bg-brand-green/10 rounded-full blur-3xl animate-float" style={{ animationDelay: '2s' }} />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-white/[0.02] rounded-full" />
-        <div className="absolute top-40 right-20 text-6xl opacity-[0.04] animate-float" style={{ animationDelay: '1s' }}>&#9917;</div>
-        <div className="absolute bottom-32 left-16 text-4xl opacity-[0.04] animate-float" style={{ animationDelay: '3s' }}>&#9917;</div>
+      <main className="flex-1">
+        {/* O que o app faz, em três movimentos */}
+        <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6 md:py-28">
+          <h2 className="max-w-2xl text-balance font-heading text-[1.75rem] font-extrabold leading-tight tracking-tight text-brand-navy dark:text-white sm:text-[2.5rem]">
+            Do PIX recebido ao saldo do mês, sem conta de cabeça.
+          </h2>
 
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-32 pb-20 md:pt-40 md:pb-32 text-center relative z-10">
-          <div className="flex justify-center mb-8 animate-fade-in-down">
-            <div className="hidden md:block"><Logo size="hero" variant="white" /></div>
-            <div className="md:hidden"><Logo size="xl" variant="white" /></div>
+          <div className="mt-14 grid gap-16 md:gap-24">
+            <Row
+              title="Quem pagou, quem deve, num relance"
+              text="As cobranças do mês saem com o valor certo para cada mensalista. Pagou, marcou. Atrasou, fica em vermelho. Dá para marcar vários de uma vez depois do jogo."
+              visual={<FeesPreview />}
+            />
+            <Row
+              flip
+              title="Fale com o copiloto como fala no grupo"
+              text="“Gastei 350 com o aluguel do campo”, “Eduardo está no DM em dezembro”, “mensalidade passa para 90 em janeiro”. O copiloto monta a ficha, você confere e confirma. Errou? Desfaz."
+              visual={<CopilotChips />}
+            />
+            <Row
+              title="Prestação de contas que ninguém contesta"
+              text="Saldo anterior, entradas, saídas por categoria e saldo final, com as médias dos últimos meses. Um link público, sem nomes de quem deve, pronto para o grupo."
+              visual={<ReportPreview />}
+            />
           </div>
-          <p className="text-lg md:text-2xl text-white/70 max-w-2xl mx-auto mb-4 leading-relaxed font-light animate-fade-in-up" style={{ animationDelay: '200ms' }}>
-            Agora o seu grupo também pode ser uma SAF
-          </p>
-          <p className="text-sm md:text-base text-white/50 max-w-xl mx-auto mb-10 leading-relaxed animate-fade-in-up" style={{ animationDelay: '300ms' }}>
-            Chega de anotar no caderninho, cobrar no WhatsApp e ouvir &ldquo;vou pagar semana que vem&rdquo;. O PeladeiroPro resolve.
-          </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 animate-fade-in-up" style={{ animationDelay: '400ms' }}>
-            <Link href="/register" className="btn-modern-green text-lg !px-8 !py-4 flex items-center gap-2 animate-pulse-subtle">
-              <Zap className="h-5 w-5" />
-              Começar Grátis
-            </Link>
-            <Link href="#features" className="btn-modern-outline flex items-center gap-2 !py-4">
-              Conheça as funcionalidades
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
-          <p className="text-sm text-white/40 mt-6 tracking-wide animate-fade-in-up" style={{ animationDelay: '600ms' }}>Grátis para sempre. Sem cartão de crédito.</p>
+        </section>
 
-          {/* Scroll indicator */}
-          <div className="mt-12 animate-bounce">
-            <ChevronDown className="h-6 w-6 text-white/30 mx-auto" />
-          </div>
-        </div>
-      </section>
-
-      {/* Stats */}
-      <section className="py-16 bg-white dark:bg-gray-950 relative -mt-8 z-10">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6">
-          <div className="card-modern-elevated p-8 rounded-2xl">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-              {stats.map((stat, i) => (
-                <AnimateOnScroll key={stat.label} delay={i * 100} className="text-center">
-                  <div className="text-3xl md:text-4xl font-extrabold text-brand-navy dark:text-gray-100 tracking-tight">
-                    <AnimatedCounter target={stat.value} prefix={stat.prefix} suffix={stat.suffix} />
+        {/* Detalhes que fazem diferença no dia a dia */}
+        <section className="border-y bg-muted/40">
+          <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+            <h2 className="font-heading text-[1.75rem] font-extrabold tracking-tight text-brand-navy dark:text-white">Feito para o jeito que a pelada funciona</h2>
+            <dl className="mt-10 grid gap-x-12 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+              {extras.map(e => (
+                <div key={e.t} className="flex gap-3">
+                  <Check className="mt-1 size-5 shrink-0 text-brand-green" aria-hidden />
+                  <div>
+                    <dt className="text-lg font-bold text-brand-navy dark:text-white">{e.t}</dt>
+                    <dd className="mt-1 text-base leading-relaxed text-muted-foreground">{e.d}</dd>
                   </div>
-                  <p className="text-sm text-muted-foreground mt-1 font-medium">{stat.label}</p>
-                </AnimateOnScroll>
+                </div>
               ))}
+            </dl>
+          </div>
+        </section>
+
+        <section className="mx-auto max-w-3xl px-4 py-20 sm:px-6">
+          <h2 className="font-heading text-[1.75rem] font-extrabold tracking-tight text-brand-navy dark:text-white">Perguntas frequentes</h2>
+          <div className="mt-8 divide-y rounded-2xl border bg-card">
+            {faqs.map(f => (
+              <details key={f.q} className="group px-5 py-1">
+                <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 text-base font-semibold [&::-webkit-details-marker]:hidden">
+                  {f.q}
+                  <ChevronDown className="size-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
+                </summary>
+                <p className="pb-4 text-base leading-relaxed text-muted-foreground">{f.a}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+
+        <section className="gradient-brand text-white">
+          <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 px-4 py-16 sm:px-6 md:flex-row md:items-center md:justify-between">
+            <div>
+              <h2 className="font-heading text-[1.75rem] font-extrabold tracking-tight">Bora organizar o caixa?</h2>
+              <p className="mt-2 text-lg text-white/80">Crie o grupo, cadastre os mensalistas e lance o primeiro pagamento em poucos minutos.</p>
             </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Features */}
-      <section id="features" className="py-24 gradient-surface relative mesh-bg">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 relative z-10">
-          <AnimateOnScroll className="text-center mb-16">
-            <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold tracking-wider uppercase bg-brand-green/10 text-brand-green mb-4">
-              Funcionalidades
-            </span>
-            <h2 className="text-3xl md:text-4xl font-extrabold text-brand-navy dark:text-gray-100 mb-4 tracking-tight">
-              Tudo que você precisa para organizar a pelada
-            </h2>
-            <p className="text-muted-foreground max-w-2xl mx-auto text-lg">
-              Chega de planilha, caderninho e &ldquo;depois eu pago&rdquo;. Seu grupo merece gestão profissional.
-            </p>
-          </AnimateOnScroll>
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {features.map((feature, i) => (
-              <AnimateOnScroll key={feature.title} delay={i * 80}>
-                <div className="card-modern-elevated p-6 group hover-lift gradient-border-hover h-full">
-                  <div className={`h-12 w-12 rounded-xl bg-gradient-to-br ${feature.gradient} flex items-center justify-center mb-5 shadow-lg group-hover:scale-110 transition-transform duration-300`}>
-                    <feature.icon className="h-6 w-6 text-white" />
-                  </div>
-                  <h3 className="font-bold text-brand-navy dark:text-gray-100 text-lg mb-2 tracking-tight">{feature.title}</h3>
-                  <p className="text-muted-foreground leading-relaxed">{feature.description}</p>
-                </div>
-              </AnimateOnScroll>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* How it works */}
-      <section className="py-24 bg-white dark:bg-gray-950">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          <AnimateOnScroll className="text-center mb-16">
-            <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold tracking-wider uppercase bg-brand-navy/10 text-brand-navy mb-4">
-              Simples e Rápido
-            </span>
-            <h2 className="text-3xl md:text-4xl font-extrabold text-brand-navy dark:text-gray-100 tracking-tight">
-              Como funciona
-            </h2>
-          </AnimateOnScroll>
-          <div className="grid gap-8 md:grid-cols-3">
-            {[
-              { step: '1', title: 'Crie seu grupo', desc: 'Cadastre o grupo, adicione os membros e pronto. Mais rápido que escalar o time no WhatsApp.' },
-              { step: '2', title: 'Gerencie tudo', desc: 'Mensalidades, avulsos, despesas... tudo num so lugar. Seu Excel pode finalmente descansar em paz.' },
-              { step: '3', title: 'Compartilhe', desc: 'Mande o link no grupo e deixe a transparência fazer o trabalho sujo. Ninguem reclama de dados.' },
-            ].map((item, i) => (
-              <AnimateOnScroll key={item.step} delay={i * 150} className="text-center group">
-                <div className="relative mx-auto mb-6">
-                  <div className="h-16 w-16 rounded-2xl gradient-green text-white flex items-center justify-center text-2xl font-extrabold mx-auto shadow-lg glow-green group-hover:glow-green-strong transition-all duration-300">
-                    {item.step}
-                  </div>
-                  {i < 2 && (
-                    <div className="hidden md:block absolute top-1/2 -right-[calc(50%-2rem)] w-[calc(100%-4rem)] h-px bg-gradient-to-r from-brand-green/30 to-transparent" />
-                  )}
-                </div>
-                <h3 className="font-bold text-brand-navy dark:text-gray-100 text-xl mb-3 tracking-tight">{item.title}</h3>
-                <p className="text-muted-foreground leading-relaxed">{item.desc}</p>
-              </AnimateOnScroll>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Testimonials */}
-      <section className="py-24 gradient-surface">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          <AnimateOnScroll className="text-center mb-16">
-            <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold tracking-wider uppercase bg-brand-green/10 text-brand-green mb-4">
-              Depoimentos
-            </span>
-            <h2 className="text-3xl md:text-4xl font-extrabold text-brand-navy dark:text-gray-100 tracking-tight">
-              O que dizem os tesoureiros
-            </h2>
-          </AnimateOnScroll>
-          <div className="grid gap-6 md:grid-cols-3">
-            {testimonials.map((t, i) => (
-              <AnimateOnScroll key={t.name} delay={i * 120}>
-                <div className="card-modern-elevated p-6 h-full flex flex-col hover-lift">
-                  <div className="flex gap-1 mb-4">
-                    {Array.from({ length: t.stars }).map((_, s) => (
-                      <span key={s} className="text-amber-400 text-lg">&#9733;</span>
-                    ))}
-                  </div>
-                  <p className="text-muted-foreground leading-relaxed flex-1 italic">&ldquo;{t.text}&rdquo;</p>
-                  <div className="mt-4 pt-4 border-t border-gray-100">
-                    <p className="font-bold text-brand-navy dark:text-gray-100 text-sm">{t.name}</p>
-                    <p className="text-xs text-muted-foreground">{t.group}</p>
-                  </div>
-                </div>
-              </AnimateOnScroll>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Benefits */}
-      <section className="py-20 bg-white dark:bg-gray-950">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6">
-          <AnimateOnScroll>
-            <div className="card-modern-elevated p-8 md:p-12 text-center">
-              <h2 className="text-2xl md:text-3xl font-extrabold text-brand-navy dark:text-gray-100 mb-8 tracking-tight">
-                Por que usar o PeladeiroPro?
-              </h2>
-              <div className="grid gap-4 md:grid-cols-2 text-left max-w-2xl mx-auto">
-                {[
-                  'Geração automática de mensalidades',
-                  'Ranking gamificado de pagadores',
-                  'Prestação de contas transparente',
-                  'Compartilhamento via WhatsApp',
-                  'Lista de presença por jogo',
-                  'Rateio automático de custos',
-                  'Comprovante de pagamento (foto)',
-                  'Exportação de relatório em PDF',
-                  'Dashboard financeiro completo',
-                  'Instale como app no celular',
-                ].map((benefit) => (
-                  <div key={benefit} className="flex items-center gap-3 py-2">
-                    <CheckCircle2 className="h-5 w-5 text-brand-green flex-shrink-0" />
-                    <span className="font-medium text-brand-navy dark:text-gray-100">{benefit}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </AnimateOnScroll>
-        </div>
-      </section>
-
-      {/* Pricing */}
-      <section className="py-24 gradient-surface">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6">
-          <AnimateOnScroll className="text-center mb-16">
-            <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold tracking-wider uppercase bg-brand-navy/10 text-brand-navy mb-4">
-              Preços
-            </span>
-            <h2 className="text-3xl md:text-4xl font-extrabold text-brand-navy dark:text-gray-100 tracking-tight">
-              Simples e transparente
-            </h2>
-          </AnimateOnScroll>
-          <div className="grid gap-8 md:grid-cols-2 max-w-3xl mx-auto">
-            {/* Free Plan */}
-            <AnimateOnScroll delay={0}>
-              <div className="card-modern-elevated p-8 relative overflow-hidden border-2 border-brand-green h-full">
-                <div className="absolute top-4 right-4 px-3 py-1 rounded-full text-xs font-bold bg-brand-green text-white">
-                  ATUAL
-                </div>
-                <h3 className="text-xl font-bold text-brand-navy dark:text-gray-100 mb-2">Grátis</h3>
-                <div className="flex items-baseline gap-1 mb-6">
-                  <span className="text-4xl font-extrabold text-brand-navy dark:text-gray-100">R$ 0</span>
-                  <span className="text-muted-foreground">/para sempre</span>
-                </div>
-                <ul className="space-y-3 mb-8">
-                  {['Grupos ilimitados', 'Membros ilimitados', 'Mensalidades e despesas', 'Prestação de contas pública', 'Ranking de pagadores', 'Compartilhamento WhatsApp', 'Lista de presença', 'Exportação PDF', 'PWA (instalar como app)'].map((f) => (
-                    <li key={f} className="flex items-center gap-2 text-sm">
-                      <CheckCircle2 className="h-4 w-4 text-brand-green flex-shrink-0" />
-                      <span className="text-brand-navy dark:text-gray-100">{f}</span>
-                    </li>
-                  ))}
-                </ul>
-                <Link href="/register" className="btn-modern-green w-full text-center">
-                  Começar Agora
-                </Link>
-              </div>
-            </AnimateOnScroll>
-
-            {/* Pro Plan (coming soon) */}
-            <AnimateOnScroll delay={150}>
-              <div className="card-modern-elevated p-8 relative overflow-hidden opacity-80 h-full">
-                <div className="absolute top-4 right-4 px-3 py-1 rounded-full text-xs font-bold bg-brand-navy/10 text-brand-navy">
-                  EM BREVE
-                </div>
-                <h3 className="text-xl font-bold text-brand-navy dark:text-gray-100 mb-2">Pro</h3>
-                <div className="flex items-baseline gap-1 mb-6">
-                  <span className="text-4xl font-extrabold text-brand-navy dark:text-gray-100">R$ 19</span>
-                  <span className="text-muted-foreground">/mês</span>
-                </div>
-                <ul className="space-y-3 mb-8">
-                  {['Tudo do plano Grátis', 'Notificações automáticas', 'Integração bancaria PIX', 'Relatórios avançados', 'Sorteio de times', 'Agenda de jogos integrada', 'Suporte prioritário'].map((f) => (
-                    <li key={f} className="flex items-center gap-2 text-sm">
-                      <CheckCircle2 className="h-4 w-4 text-muted-foreground flex-shrink-0" />
-                      <span className="text-muted-foreground">{f}</span>
-                    </li>
-                  ))}
-                </ul>
-                <button disabled className="w-full py-3 px-6 rounded-xl text-sm font-semibold bg-gray-100 text-muted-foreground cursor-not-allowed">
-                  Em breve
-                </button>
-              </div>
-            </AnimateOnScroll>
-          </div>
-        </div>
-      </section>
-
-      {/* FAQ */}
-      <section className="py-24 bg-white dark:bg-gray-950">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6">
-          <AnimateOnScroll className="text-center mb-16">
-            <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold tracking-wider uppercase bg-brand-green/10 text-brand-green mb-4">
-              FAQ
-            </span>
-            <h2 className="text-3xl md:text-4xl font-extrabold text-brand-navy dark:text-gray-100 tracking-tight">
-              Perguntas frequentes
-            </h2>
-          </AnimateOnScroll>
-          <div className="space-y-4">
-            {faqs.map((faq, i) => (
-              <AnimateOnScroll key={faq.q} delay={i * 60}>
-                <details className="group card-modern-elevated overflow-hidden">
-                  <summary className="flex items-center justify-between p-5 cursor-pointer list-none">
-                    <span className="font-bold text-brand-navy dark:text-gray-100 pr-4">{faq.q}</span>
-                    <ChevronDown className="h-5 w-5 text-muted-foreground transition-transform duration-300 group-open:rotate-180 flex-shrink-0" />
-                  </summary>
-                  <div className="px-5 pb-5 -mt-1">
-                    <p className="text-muted-foreground leading-relaxed">{faq.a}</p>
-                  </div>
-                </details>
-              </AnimateOnScroll>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* CTA */}
-      <section className="py-24 gradient-brand-hero animated-gradient text-white text-center relative overflow-hidden">
-        <div className="absolute top-0 left-1/4 w-96 h-96 bg-brand-green/10 rounded-full blur-3xl animate-float" />
-        <div className="absolute bottom-0 right-1/4 w-72 h-72 bg-white/5 rounded-full blur-3xl animate-float" style={{ animationDelay: '3s' }} />
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 relative z-10">
-          <AnimateOnScroll animation="fade-up">
-            <h2 className="text-3xl md:text-4xl font-extrabold mb-4 tracking-tight">
-              Pronto para organizar sua pelada?
-            </h2>
-            <p className="text-white/60 mb-10 text-lg">
-              Crie sua conta em segundos e comece a gerenciar a tesouraria do seu grupo agora mesmo.
-            </p>
-            <Link href="/register" className="btn-modern-green text-lg !px-10 !py-4 inline-flex items-center gap-2 animate-pulse-subtle">
-              Criar Conta Grátis
-              <ArrowRight className="h-5 w-5" />
+            <Link href="/register" className="inline-flex h-12 shrink-0 items-center gap-2 rounded-xl bg-brand-green px-6 text-base font-bold text-brand-navy hover:bg-brand-green-light">
+              Criar meu grupo <ArrowRight className="size-5" />
             </Link>
-          </AnimateOnScroll>
-        </div>
-      </section>
+          </div>
+        </section>
+      </main>
 
-      {/* Footer */}
-      <footer className="bg-white dark:bg-gray-950 border-t dark:border-gray-800 py-12">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          <div className="grid gap-8 md:grid-cols-4 mb-8">
-            <div className="md:col-span-2">
-              <Logo size="sm" />
-              <p className="text-sm text-muted-foreground mt-3 max-w-sm">
-                Agora o seu grupo de futebol e uma SAF. Controle mensalidades, despesas e preste contas com transparência.
-              </p>
-            </div>
-            <div>
-              <h4 className="font-bold text-brand-navy dark:text-gray-100 text-sm mb-3">Produto</h4>
-              <ul className="space-y-2 text-sm text-muted-foreground">
-                <li><Link href="#features" className="hover:text-brand-green transition-colors">Funcionalidades</Link></li>
-                <li><Link href="/register" className="hover:text-brand-green transition-colors">Criar Conta</Link></li>
-                <li><Link href="/login" className="hover:text-brand-green transition-colors">Entrar</Link></li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="font-bold text-brand-navy dark:text-gray-100 text-sm mb-3">Suporte</h4>
-              <ul className="space-y-2 text-sm text-muted-foreground">
-                <li><span className="cursor-default">contato@peladeiropro.com</span></li>
-                <li><span className="cursor-default">WhatsApp</span></li>
-              </ul>
-            </div>
-          </div>
-          <div className="border-t pt-6 text-center">
-            <p className="text-sm text-muted-foreground">
-              &copy; {new Date().getFullYear()} PeladeiroPro - trademark Amauri Moleta
-            </p>
-          </div>
+      <footer className="border-t">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-8 text-sm text-muted-foreground sm:px-6">
+          <Logo size="sm" />
+          <p>PeladeiroPro · tesouraria de pelada, gratuita.</p>
         </div>
       </footer>
+    </div>
+  )
+}
+
+function Row({ title, text, visual, flip }: { title: string; text: string; visual: React.ReactNode; flip?: boolean }) {
+  return (
+    <div className="grid items-center gap-8 md:grid-cols-2 md:gap-16">
+      <div className={flip ? 'md:order-2' : ''}>
+        <h3 className="text-balance font-heading text-2xl font-extrabold tracking-tight text-brand-navy dark:text-white">{title}</h3>
+        <p className="mt-3 max-w-[34rem] text-lg leading-relaxed text-muted-foreground">{text}</p>
+      </div>
+      <div className={flip ? 'md:order-1' : ''}>{visual}</div>
+    </div>
+  )
+}
+
+// Prévias do app com jogadores fictícios.
+
+function CopilotPreview() {
+  return (
+    <div className="mx-auto w-full max-w-sm rounded-[1.75rem] bg-white p-4 text-foreground shadow-[0_30px_60px_-20px_rgba(0,0,0,0.5)] dark:bg-card" aria-label="Exemplo do copiloto">
+      <div className="flex items-center gap-2 border-b pb-3">
+        <span className="grid size-9 place-items-center rounded-full bg-brand-green/15 text-brand-green"><Sparkles className="size-5" /></span>
+        <p className="text-base font-bold text-brand-navy dark:text-white">Copiloto</p>
+      </div>
+      <p className="ml-auto mt-4 w-fit max-w-[85%] rounded-2xl rounded-br-md bg-brand-navy px-4 py-2.5 text-base text-white">Bruno pagou dezembro dia 8</p>
+      <div className="mt-3 rounded-2xl border bg-muted/40 p-4">
+        <p className="text-sm font-semibold text-muted-foreground">Confere?</p>
+        <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-base">
+          <dt className="text-muted-foreground">Jogador</dt><dd className="text-right font-semibold">Bruno Dias</dd>
+          <dt className="text-muted-foreground">Mês</dt><dd className="text-right font-semibold">Dezembro</dd>
+          <dt className="text-muted-foreground">Pago em</dt><dd className="text-right font-semibold">08/12</dd>
+          <dt className="text-muted-foreground">Valor</dt><dd className="text-right font-bold tabular-nums txt-gramado">R$&nbsp;85,00</dd>
+        </dl>
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <span className="grid h-11 place-items-center rounded-xl border text-base font-semibold">Corrigir</span>
+          <span className="grid h-11 place-items-center rounded-xl bg-brand-green text-base font-bold text-brand-navy">Confirmar</span>
+        </div>
+      </div>
+      <div className="mt-3 flex items-center gap-2 rounded-xl border px-3 py-2 text-base text-muted-foreground">
+        <span className="flex-1">Escreva ou fale…</span>
+        <Mic className="size-5" aria-hidden />
+      </div>
+    </div>
+  )
+}
+
+function FeesPreview() {
+  const rows = [
+    { n: 'Bruno Dias', s: 'Pago em 08/12', v: '85,00', c: 'pago', l: 'Pago' },
+    { n: 'Diego Ramos', s: 'Venceu 10/12', v: '85,00', c: 'aberto', l: 'Atrasado' },
+    { n: 'Eduardo Lima', s: 'Departamento médico', v: '—', c: 'disp', l: 'DM' },
+    { n: 'Felipe Nunes', s: 'Pago em 09/12', v: '85,00', c: 'pago', l: 'Pago' },
+  ]
+  return (
+    <div className="card-modern overflow-hidden p-0">
+      <div className="border-b p-4">
+        <div className="flex items-baseline justify-between">
+          <p className="text-base font-bold text-brand-navy dark:text-white">Dezembro</p>
+          <p className="text-sm text-muted-foreground"><span className="font-heading text-xl font-extrabold text-brand-navy dark:text-white">2</span> de 3 pagas</p>
+        </div>
+        <div className="mt-2 h-2.5 rounded-full bg-[#FFE5EA] dark:bg-debito/20"><div className="h-2.5 w-2/3 rounded-full bg-brand-green" /></div>
+      </div>
+      <ul className="divide-y">
+        {rows.map(r => (
+          <li key={r.n} className="flex items-center gap-3 px-4 py-3">
+            <span className="min-w-0 flex-1">
+              <span className="block text-base font-medium">{r.n}</span>
+              <span className="block text-sm text-muted-foreground">{r.s}</span>
+            </span>
+            <span className="flex flex-col items-end gap-1">
+              <span className="whitespace-nowrap text-base font-semibold tabular-nums">{r.v === '—' ? '—' : <>R$&nbsp;{r.v}</>}</span>
+              <span className={`chip chip-${r.c}`}>{r.l}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function CopilotChips() {
+  const msgs = ['Gastei 350 com o aluguel do campo', 'Eduardo está no DM em dezembro', 'Pedro jogou de avulso hoje e pagou 30', 'Mensalidade passa para 90 em janeiro']
+  return (
+    <div className="grid gap-3">
+      {msgs.map((m, i) => (
+        <p key={m} className={`w-fit max-w-full rounded-2xl rounded-br-md bg-brand-navy px-4 py-3 text-base text-white shadow-sm ${i % 2 ? 'sm:ml-12' : ''}`}>{m}</p>
+      ))}
+    </div>
+  )
+}
+
+function ReportPreview() {
+  return (
+    <div className="gradient-brand rounded-2xl p-6 text-white shadow-lg">
+      <p className="text-sm font-medium text-white/75">Dezembro de 2026</p>
+      <dl className="mt-3 grid gap-2 text-base">
+        <div className="flex justify-between gap-3"><dt className="text-white/80">Saldo anterior</dt><dd className="tabular-nums">R$&nbsp;615,00</dd></div>
+        <div className="flex justify-between gap-3"><dt className="text-white/80">Entradas</dt><dd className="font-semibold tabular-nums text-brand-green-light">+&nbsp;R$&nbsp;365,00</dd></div>
+        <div className="flex justify-between gap-3"><dt className="text-white/80">Saídas</dt><dd className="font-semibold tabular-nums text-[#FF8FA3]">−&nbsp;R$&nbsp;520,00</dd></div>
+      </dl>
+      <div className="mt-4 border-t border-white/15 pt-4">
+        <p className="text-base font-semibold">Saldo final</p>
+        <p className="font-heading text-[2.5rem] font-extrabold leading-none tabular-nums">R$&nbsp;460,00</p>
+      </div>
     </div>
   )
 }
