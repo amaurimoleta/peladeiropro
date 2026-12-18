@@ -1,0 +1,865 @@
+-- Estrutura do PeladeiroPro gerada por admin_tools.schema_snapshot()
+create extension if not exists "uuid-ossp" with schema extensions;
+create extension if not exists pgcrypto with schema extensions;
+
+create table public.announcements (
+  id uuid default gen_random_uuid() not null,
+  group_id uuid not null,
+  author_id uuid,
+  title text not null,
+  content text not null,
+  pinned boolean default false,
+  created_at timestamp with time zone default now(),
+  updated_at timestamp with time zone default now()
+);
+create table public.audit_logs (
+  id uuid default gen_random_uuid() not null,
+  group_id uuid not null,
+  user_id uuid,
+  user_name text,
+  action text not null,
+  entity_type text not null,
+  entity_id uuid,
+  details jsonb,
+  created_at timestamp with time zone default now()
+);
+create table public.closed_months (
+  group_id uuid not null,
+  month text not null,
+  closed_at timestamp with time zone default now() not null,
+  closed_by uuid default auth.uid()
+);
+create table public.custom_expense_categories (
+  id uuid default gen_random_uuid() not null,
+  group_id uuid not null,
+  name text not null,
+  color text default '#6B7280'::text,
+  created_at timestamp with time zone default now()
+);
+create table public.expenses (
+  id uuid default extensions.uuid_generate_v4() not null,
+  group_id uuid not null,
+  category text not null,
+  description text not null,
+  amount numeric(10,2) not null,
+  expense_date date not null,
+  paid_by_member_id uuid,
+  notes text,
+  created_at timestamp with time zone default now() not null,
+  custom_category_id uuid
+);
+create table public.group_invites (
+  id uuid default gen_random_uuid() not null,
+  group_id uuid not null,
+  token text default encode(extensions.gen_random_bytes(16), 'hex'::text) not null,
+  created_by uuid,
+  expires_at timestamp with time zone default (now() + '7 days'::interval),
+  max_uses integer default 50,
+  uses integer default 0,
+  created_at timestamp with time zone default now()
+);
+create table public.group_members (
+  id uuid default extensions.uuid_generate_v4() not null,
+  group_id uuid not null,
+  profile_id uuid,
+  name text not null,
+  phone text,
+  role text default 'member'::text not null,
+  status text default 'active'::text not null,
+  joined_at timestamp with time zone default now() not null,
+  created_at timestamp with time zone default now() not null,
+  member_type text default 'mensalista'::text not null,
+  avatar_url text,
+  team text,
+  "position" text,
+  team_id uuid
+);
+create table public.group_prices (
+  id uuid default gen_random_uuid() not null,
+  group_id uuid not null,
+  kind text not null,
+  amount numeric(10,2) not null,
+  valid_from text not null,
+  created_by uuid default auth.uid(),
+  created_at timestamp with time zone default now() not null
+);
+create table public.groups (
+  id uuid default extensions.uuid_generate_v4() not null,
+  name text not null,
+  description text,
+  pix_key text,
+  pix_key_type text,
+  pix_beneficiary_name text,
+  monthly_fee_amount numeric(10,2) default 0 not null,
+  due_day integer default 10 not null,
+  public_slug text,
+  created_by uuid not null,
+  created_at timestamp with time zone default now() not null,
+  updated_at timestamp with time zone default now() not null,
+  cover_url text,
+  goalkeeper_pays_fee boolean default true not null,
+  initial_balance numeric default 0 not null,
+  pix_key_2 text,
+  pix_key_type_2 text,
+  pix_key_3 text,
+  pix_key_type_3 text,
+  pix_brcode text,
+  theme_color text default '#1B1F4B'::text,
+  theme_secondary_color text default '#00C853'::text,
+  badge_url text
+);
+create table public.guest_players (
+  id uuid default extensions.uuid_generate_v4() not null,
+  group_id uuid not null,
+  name text not null,
+  phone text,
+  match_date date not null,
+  amount numeric(10,2) default 0 not null,
+  paid boolean default false not null,
+  paid_at timestamp with time zone,
+  notes text,
+  created_at timestamp with time zone default now() not null,
+  match_id uuid,
+  receipt_url text
+);
+create table public.match_attendance (
+  id uuid default gen_random_uuid() not null,
+  match_id uuid not null,
+  member_id uuid not null,
+  present boolean default true not null,
+  created_at timestamp with time zone default now()
+);
+create table public.match_confirmations (
+  id uuid default gen_random_uuid() not null,
+  match_id uuid not null,
+  member_id uuid not null,
+  status text default 'confirmed'::text not null,
+  created_at timestamp with time zone default now()
+);
+create table public.match_photos (
+  id uuid default gen_random_uuid() not null,
+  match_id uuid not null,
+  group_id uuid not null,
+  photo_url text not null,
+  uploaded_by uuid,
+  caption text,
+  created_at timestamp with time zone default now()
+);
+create table public.match_stats (
+  id uuid default gen_random_uuid() not null,
+  match_id uuid not null,
+  group_id uuid not null,
+  member_id uuid not null,
+  goals integer default 0 not null,
+  assists integer default 0 not null,
+  created_at timestamp with time zone default now()
+);
+create table public.matches (
+  id uuid default gen_random_uuid() not null,
+  group_id uuid not null,
+  match_date date not null,
+  location text,
+  notes text,
+  created_at timestamp with time zone default now() not null,
+  updated_at timestamp with time zone default now() not null,
+  team_a_name text,
+  team_b_name text,
+  score_a integer,
+  score_b integer,
+  tournament_id uuid,
+  tournament_phase text,
+  max_players integer
+);
+create table public.monthly_fees (
+  id uuid default extensions.uuid_generate_v4() not null,
+  group_id uuid not null,
+  member_id uuid not null,
+  reference_month text not null,
+  amount numeric(10,2) not null,
+  due_date date not null,
+  paid_at timestamp with time zone,
+  payment_method text,
+  status text default 'pending'::text not null,
+  notes text,
+  created_at timestamp with time zone default now() not null,
+  receipt_url text,
+  carry_over numeric(10,2) default 0,
+  waiver_reason text
+);
+create table public.mvp_votes (
+  id uuid default gen_random_uuid() not null,
+  match_id uuid not null,
+  group_id uuid not null,
+  voter_id uuid not null,
+  voted_for_id uuid not null,
+  created_at timestamp with time zone default now()
+);
+create table public.profiles (
+  id uuid not null,
+  full_name text default ''::text not null,
+  phone text,
+  avatar_url text,
+  created_at timestamp with time zone default now() not null,
+  updated_at timestamp with time zone default now() not null,
+  is_master boolean default false
+);
+create table public.push_subscriptions (
+  id uuid default gen_random_uuid() not null,
+  profile_id uuid not null,
+  group_id uuid not null,
+  endpoint text not null,
+  p256dh text not null,
+  auth text not null,
+  created_at timestamp with time zone default now()
+);
+create table public.recurring_expenses (
+  id uuid default gen_random_uuid() not null,
+  group_id uuid not null,
+  category text default 'other'::text not null,
+  custom_category_id uuid,
+  description text not null,
+  amount numeric(10,2) not null,
+  day_of_month integer default 1,
+  active boolean default true,
+  last_generated_month text,
+  created_at timestamp with time zone default now()
+);
+create table public.revenues (
+  id uuid default gen_random_uuid() not null,
+  group_id uuid not null,
+  description text not null,
+  amount numeric(10,2) not null,
+  revenue_date date not null,
+  category text default 'other'::text not null,
+  notes text,
+  created_at timestamp with time zone default now()
+);
+create table public.team_members (
+  id uuid default gen_random_uuid() not null,
+  team_id uuid not null,
+  member_id uuid not null,
+  created_at timestamp with time zone default now() not null
+);
+create table public.teams (
+  id uuid default gen_random_uuid() not null,
+  group_id uuid not null,
+  name text not null,
+  color text default '#1B1F4B'::text,
+  logo_url text,
+  created_at timestamp with time zone default now() not null
+);
+create table public.tournament_teams (
+  id uuid default gen_random_uuid() not null,
+  tournament_id uuid not null,
+  team_id uuid not null,
+  created_at timestamp with time zone default now()
+);
+create table public.tournaments (
+  id uuid default gen_random_uuid() not null,
+  group_id uuid not null,
+  name text not null,
+  description text,
+  start_date date,
+  end_date date,
+  status text default 'active'::text not null,
+  points_win integer default 3 not null,
+  points_draw integer default 1 not null,
+  points_loss integer default 0 not null,
+  created_at timestamp with time zone default now() not null,
+  updated_at timestamp with time zone default now() not null,
+  format text default 'league'::text not null
+);
+
+alter table public.announcements add constraint announcements_pkey PRIMARY KEY (id);
+alter table public.audit_logs add constraint audit_logs_pkey PRIMARY KEY (id);
+alter table public.closed_months add constraint closed_months_pkey PRIMARY KEY (group_id, month);
+alter table public.custom_expense_categories add constraint custom_expense_categories_pkey PRIMARY KEY (id);
+alter table public.expenses add constraint expenses_pkey PRIMARY KEY (id);
+alter table public.group_invites add constraint group_invites_pkey PRIMARY KEY (id);
+alter table public.group_members add constraint group_members_pkey PRIMARY KEY (id);
+alter table public.group_prices add constraint group_prices_pkey PRIMARY KEY (id);
+alter table public.groups add constraint groups_pkey PRIMARY KEY (id);
+alter table public.guest_players add constraint guest_players_pkey PRIMARY KEY (id);
+alter table public.match_attendance add constraint match_attendance_pkey PRIMARY KEY (id);
+alter table public.match_confirmations add constraint match_confirmations_pkey PRIMARY KEY (id);
+alter table public.match_photos add constraint match_photos_pkey PRIMARY KEY (id);
+alter table public.match_stats add constraint match_stats_pkey PRIMARY KEY (id);
+alter table public.matches add constraint matches_pkey PRIMARY KEY (id);
+alter table public.monthly_fees add constraint monthly_fees_pkey PRIMARY KEY (id);
+alter table public.mvp_votes add constraint mvp_votes_pkey PRIMARY KEY (id);
+alter table public.profiles add constraint profiles_pkey PRIMARY KEY (id);
+alter table public.push_subscriptions add constraint push_subscriptions_pkey PRIMARY KEY (id);
+alter table public.recurring_expenses add constraint recurring_expenses_pkey PRIMARY KEY (id);
+alter table public.revenues add constraint revenues_pkey PRIMARY KEY (id);
+alter table public.team_members add constraint team_members_pkey PRIMARY KEY (id);
+alter table public.teams add constraint teams_pkey PRIMARY KEY (id);
+alter table public.tournament_teams add constraint tournament_teams_pkey PRIMARY KEY (id);
+alter table public.tournaments add constraint tournaments_pkey PRIMARY KEY (id);
+alter table public.custom_expense_categories add constraint custom_expense_categories_group_id_name_key UNIQUE (group_id, name);
+alter table public.group_invites add constraint group_invites_token_key UNIQUE (token);
+alter table public.group_prices add constraint group_prices_group_id_kind_valid_from_key UNIQUE (group_id, kind, valid_from);
+alter table public.groups add constraint groups_public_slug_key UNIQUE (public_slug);
+alter table public.match_attendance add constraint match_attendance_match_id_member_id_key UNIQUE (match_id, member_id);
+alter table public.match_confirmations add constraint match_confirmations_match_id_member_id_key UNIQUE (match_id, member_id);
+alter table public.mvp_votes add constraint mvp_votes_match_id_voter_id_key UNIQUE (match_id, voter_id);
+alter table public.push_subscriptions add constraint push_subscriptions_profile_id_endpoint_key UNIQUE (profile_id, endpoint);
+alter table public.team_members add constraint team_members_team_id_member_id_key UNIQUE (team_id, member_id);
+alter table public.tournament_teams add constraint tournament_teams_tournament_id_team_id_key UNIQUE (tournament_id, team_id);
+alter table public.closed_months add constraint closed_months_month_check CHECK ((month ~ '^\d{4}-\d{2}$'::text));
+alter table public.expenses add constraint expenses_category_check CHECK ((category = ANY (ARRAY['court_rental'::text, 'goalkeeper'::text, 'equipment'::text, 'drinks'::text, 'other'::text])));
+alter table public.group_members add constraint group_members_role_check CHECK ((role = ANY (ARRAY['admin'::text, 'treasurer'::text, 'member'::text])));
+alter table public.group_members add constraint group_members_status_check CHECK ((status = ANY (ARRAY['active'::text, 'inactive'::text])));
+alter table public.group_prices add constraint group_prices_amount_check CHECK ((amount >= (0)::numeric));
+alter table public.group_prices add constraint group_prices_kind_check CHECK ((kind = ANY (ARRAY['mensalidade'::text, 'avulso'::text])));
+alter table public.group_prices add constraint group_prices_valid_from_check CHECK ((valid_from ~ '^\d{4}-(0[1-9]|1[0-2])$'::text));
+alter table public.groups add constraint groups_due_day_check CHECK (((due_day >= 1) AND (due_day <= 28)));
+alter table public.groups add constraint groups_pix_key_type_check CHECK ((pix_key_type = ANY (ARRAY['cpf'::text, 'cnpj'::text, 'email'::text, 'phone'::text, 'random'::text])));
+alter table public.match_confirmations add constraint match_confirmations_status_check CHECK ((status = ANY (ARRAY['confirmed'::text, 'declined'::text, 'maybe'::text])));
+alter table public.tournaments add constraint tournaments_format_check CHECK ((format = ANY (ARRAY['league'::text, 'playoff'::text, 'best_of_4'::text])));
+alter table public.tournaments add constraint tournaments_status_check CHECK ((status = ANY (ARRAY['active'::text, 'finished'::text, 'cancelled'::text])));
+alter table public.announcements add constraint announcements_author_id_fkey FOREIGN KEY (author_id) REFERENCES public.group_members(id) ON DELETE SET NULL;
+alter table public.announcements add constraint announcements_group_id_fkey FOREIGN KEY (group_id) REFERENCES public.groups(id) ON DELETE CASCADE;
+alter table public.audit_logs add constraint audit_logs_group_id_fkey FOREIGN KEY (group_id) REFERENCES public.groups(id) ON DELETE CASCADE;
+alter table public.audit_logs add constraint audit_logs_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id);
+alter table public.closed_months add constraint closed_months_group_id_fkey FOREIGN KEY (group_id) REFERENCES public.groups(id) ON DELETE CASCADE;
+alter table public.custom_expense_categories add constraint custom_expense_categories_group_id_fkey FOREIGN KEY (group_id) REFERENCES public.groups(id) ON DELETE CASCADE;
+alter table public.expenses add constraint expenses_custom_category_id_fkey FOREIGN KEY (custom_category_id) REFERENCES public.custom_expense_categories(id) ON DELETE SET NULL;
+alter table public.expenses add constraint expenses_group_id_fkey FOREIGN KEY (group_id) REFERENCES public.groups(id) ON DELETE CASCADE;
+alter table public.expenses add constraint expenses_paid_by_member_id_fkey FOREIGN KEY (paid_by_member_id) REFERENCES public.group_members(id) ON DELETE SET NULL;
+alter table public.group_invites add constraint group_invites_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id);
+alter table public.group_invites add constraint group_invites_group_id_fkey FOREIGN KEY (group_id) REFERENCES public.groups(id) ON DELETE CASCADE;
+alter table public.group_members add constraint group_members_group_id_fkey FOREIGN KEY (group_id) REFERENCES public.groups(id) ON DELETE CASCADE;
+alter table public.group_members add constraint group_members_profile_id_fkey FOREIGN KEY (profile_id) REFERENCES auth.users(id) ON DELETE SET NULL;
+alter table public.group_members add constraint group_members_team_id_fkey FOREIGN KEY (team_id) REFERENCES public.teams(id) ON DELETE SET NULL;
+alter table public.group_prices add constraint group_prices_group_id_fkey FOREIGN KEY (group_id) REFERENCES public.groups(id) ON DELETE CASCADE;
+alter table public.groups add constraint groups_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id);
+alter table public.guest_players add constraint guest_players_group_id_fkey FOREIGN KEY (group_id) REFERENCES public.groups(id) ON DELETE CASCADE;
+alter table public.guest_players add constraint guest_players_match_id_fkey FOREIGN KEY (match_id) REFERENCES public.matches(id) ON DELETE CASCADE;
+alter table public.match_attendance add constraint match_attendance_match_id_fkey FOREIGN KEY (match_id) REFERENCES public.matches(id) ON DELETE CASCADE;
+alter table public.match_attendance add constraint match_attendance_member_id_fkey FOREIGN KEY (member_id) REFERENCES public.group_members(id) ON DELETE CASCADE;
+alter table public.match_confirmations add constraint match_confirmations_match_id_fkey FOREIGN KEY (match_id) REFERENCES public.matches(id) ON DELETE CASCADE;
+alter table public.match_confirmations add constraint match_confirmations_member_id_fkey FOREIGN KEY (member_id) REFERENCES public.group_members(id) ON DELETE CASCADE;
+alter table public.match_photos add constraint match_photos_group_id_fkey FOREIGN KEY (group_id) REFERENCES public.groups(id) ON DELETE CASCADE;
+alter table public.match_photos add constraint match_photos_match_id_fkey FOREIGN KEY (match_id) REFERENCES public.matches(id) ON DELETE CASCADE;
+alter table public.match_photos add constraint match_photos_uploaded_by_fkey FOREIGN KEY (uploaded_by) REFERENCES public.group_members(id) ON DELETE SET NULL;
+alter table public.match_stats add constraint match_stats_group_id_fkey FOREIGN KEY (group_id) REFERENCES public.groups(id) ON DELETE CASCADE;
+alter table public.match_stats add constraint match_stats_match_id_fkey FOREIGN KEY (match_id) REFERENCES public.matches(id) ON DELETE CASCADE;
+alter table public.match_stats add constraint match_stats_member_id_fkey FOREIGN KEY (member_id) REFERENCES public.group_members(id) ON DELETE CASCADE;
+alter table public.matches add constraint matches_group_id_fkey FOREIGN KEY (group_id) REFERENCES public.groups(id) ON DELETE CASCADE;
+alter table public.matches add constraint matches_tournament_id_fkey FOREIGN KEY (tournament_id) REFERENCES public.tournaments(id) ON DELETE SET NULL;
+alter table public.monthly_fees add constraint monthly_fees_group_id_fkey FOREIGN KEY (group_id) REFERENCES public.groups(id) ON DELETE CASCADE;
+alter table public.monthly_fees add constraint monthly_fees_member_id_fkey FOREIGN KEY (member_id) REFERENCES public.group_members(id) ON DELETE CASCADE;
+alter table public.mvp_votes add constraint mvp_votes_group_id_fkey FOREIGN KEY (group_id) REFERENCES public.groups(id) ON DELETE CASCADE;
+alter table public.mvp_votes add constraint mvp_votes_match_id_fkey FOREIGN KEY (match_id) REFERENCES public.matches(id) ON DELETE CASCADE;
+alter table public.mvp_votes add constraint mvp_votes_voted_for_id_fkey FOREIGN KEY (voted_for_id) REFERENCES public.group_members(id) ON DELETE CASCADE;
+alter table public.mvp_votes add constraint mvp_votes_voter_id_fkey FOREIGN KEY (voter_id) REFERENCES public.group_members(id) ON DELETE CASCADE;
+alter table public.profiles add constraint profiles_id_fkey FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE;
+alter table public.push_subscriptions add constraint push_subscriptions_group_id_fkey FOREIGN KEY (group_id) REFERENCES public.groups(id) ON DELETE CASCADE;
+alter table public.push_subscriptions add constraint push_subscriptions_profile_id_fkey FOREIGN KEY (profile_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+alter table public.recurring_expenses add constraint recurring_expenses_custom_category_id_fkey FOREIGN KEY (custom_category_id) REFERENCES public.custom_expense_categories(id) ON DELETE SET NULL;
+alter table public.recurring_expenses add constraint recurring_expenses_group_id_fkey FOREIGN KEY (group_id) REFERENCES public.groups(id) ON DELETE CASCADE;
+alter table public.revenues add constraint revenues_group_id_fkey FOREIGN KEY (group_id) REFERENCES public.groups(id) ON DELETE CASCADE;
+alter table public.team_members add constraint team_members_member_id_fkey FOREIGN KEY (member_id) REFERENCES public.group_members(id) ON DELETE CASCADE;
+alter table public.team_members add constraint team_members_team_id_fkey FOREIGN KEY (team_id) REFERENCES public.teams(id) ON DELETE CASCADE;
+alter table public.teams add constraint teams_group_id_fkey FOREIGN KEY (group_id) REFERENCES public.groups(id) ON DELETE CASCADE;
+alter table public.tournament_teams add constraint tournament_teams_team_id_fkey FOREIGN KEY (team_id) REFERENCES public.teams(id) ON DELETE CASCADE;
+alter table public.tournament_teams add constraint tournament_teams_tournament_id_fkey FOREIGN KEY (tournament_id) REFERENCES public.tournaments(id) ON DELETE CASCADE;
+alter table public.tournaments add constraint tournaments_group_id_fkey FOREIGN KEY (group_id) REFERENCES public.groups(id) ON DELETE CASCADE;
+
+CREATE INDEX idx_announcements_group ON public.announcements USING btree (group_id, created_at DESC);
+CREATE INDEX idx_audit_logs_entity ON public.audit_logs USING btree (entity_type, entity_id);
+CREATE INDEX idx_audit_logs_group ON public.audit_logs USING btree (group_id, created_at DESC);
+CREATE INDEX idx_expenses_group ON public.expenses USING btree (group_id);
+CREATE INDEX idx_group_invites_token ON public.group_invites USING btree (token);
+CREATE INDEX idx_group_members_group ON public.group_members USING btree (group_id);
+CREATE INDEX idx_group_members_team_id ON public.group_members USING btree (team_id);
+CREATE INDEX idx_groups_slug ON public.groups USING btree (public_slug);
+CREATE INDEX idx_guest_players_group ON public.guest_players USING btree (group_id);
+CREATE INDEX idx_match_attendance_match ON public.match_attendance USING btree (match_id);
+CREATE INDEX idx_match_confirmations_match ON public.match_confirmations USING btree (match_id);
+CREATE INDEX idx_matches_group_date ON public.matches USING btree (group_id, match_date DESC);
+CREATE INDEX idx_matches_tournament_id ON public.matches USING btree (tournament_id);
+CREATE INDEX idx_monthly_fees_group ON public.monthly_fees USING btree (group_id);
+CREATE INDEX idx_monthly_fees_member ON public.monthly_fees USING btree (member_id);
+CREATE INDEX idx_monthly_fees_month ON public.monthly_fees USING btree (reference_month);
+CREATE UNIQUE INDEX idx_monthly_fees_unique ON public.monthly_fees USING btree (group_id, member_id, reference_month);
+CREATE INDEX idx_revenues_group_date ON public.revenues USING btree (group_id, revenue_date);
+CREATE INDEX idx_team_members_member_id ON public.team_members USING btree (member_id);
+CREATE INDEX idx_team_members_team_id ON public.team_members USING btree (team_id);
+CREATE INDEX idx_teams_group_id ON public.teams USING btree (group_id);
+CREATE INDEX idx_tournament_teams_team ON public.tournament_teams USING btree (team_id);
+CREATE INDEX idx_tournament_teams_tournament ON public.tournament_teams USING btree (tournament_id);
+CREATE INDEX idx_tournaments_group_id ON public.tournaments USING btree (group_id);
+
+CREATE OR REPLACE FUNCTION public.accept_invite(p_token text)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare v public.group_invites; uname text;
+begin
+  if auth.uid() is null then raise exception 'login necessário'; end if;
+  select * into v from public.group_invites where token = p_token for update;
+  if not found or v.expires_at < now() or v.uses >= v.max_uses then raise exception 'convite inválido'; end if;
+  if exists(select 1 from public.group_members where group_id = v.group_id and profile_id = auth.uid() and status = 'active') then
+    return v.group_id;
+  end if;
+  select coalesce(nullif(full_name, ''), 'Membro') into uname from public.profiles where id = auth.uid();
+  insert into public.group_members (group_id, profile_id, name, role, member_type)
+    values (v.group_id, auth.uid(), coalesce(uname, 'Membro'), 'member', 'mensalista');
+  update public.group_invites set uses = uses + 1 where id = v.id;
+  return v.group_id;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.check_cron_secret(p text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'vault'
+AS $function$
+  select coalesce(p, '') <> '' and exists (
+    select 1 from vault.decrypted_secrets where name = 'peladeiro_cron_secret' and decrypted_secret = p);
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.generate_slug()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public'
+AS $function$
+BEGIN
+  IF NEW.public_slug IS NULL THEN
+    NEW.public_slug := LOWER(REPLACE(NEW.name, ' ', '-')) || '-' || SUBSTR(NEW.id::TEXT, 1, 8);
+  END IF;
+  RETURN NEW;
+END;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.get_invite(p_token text)
+ RETURNS json
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare v public.group_invites; g public.groups; member boolean := false;
+begin
+  select * into v from public.group_invites where token = p_token;
+  if not found then return json_build_object('status', 'invalid'); end if;
+  if v.expires_at < now() then return json_build_object('status', 'expired'); end if;
+  if v.uses >= v.max_uses then return json_build_object('status', 'full'); end if;
+  select * into g from public.groups where id = v.group_id;
+  if auth.uid() is not null then
+    select exists(select 1 from public.group_members where group_id = v.group_id and profile_id = auth.uid() and status = 'active') into member;
+  end if;
+  return json_build_object('status', case when member then 'member' else 'valid' end,
+    'group_id', g.id, 'group_name', g.name, 'description', g.description);
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.get_public_group_name(p_slug text)
+ RETURNS text
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select name from public.groups where public_slug = p_slug
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.get_public_report(p_slug text)
+ RETURNS json
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select json_build_object(
+    'group', json_build_object(
+      'id', g.id,
+      'name', g.name,
+      'initial_balance', g.initial_balance,
+      'pix_key', g.pix_key,
+      'pix_key_type', g.pix_key_type,
+      'pix_beneficiary_name', g.pix_beneficiary_name,
+      'badge_url', g.badge_url
+    ),
+    'fees', coalesce((select json_agg(json_build_object(
+        'reference_month', f.reference_month, 'amount', f.amount, 'status', f.status,
+        'waiver_reason', f.waiver_reason, 'paid_at', f.paid_at))
+      from monthly_fees f where f.group_id = g.id), '[]'::json),
+    'guests', coalesce((select json_agg(json_build_object(
+        'match_date', gp.match_date, 'amount', gp.amount, 'paid', gp.paid))
+      from guest_players gp where gp.group_id = g.id), '[]'::json),
+    'expenses', coalesce((select json_agg(json_build_object(
+        'expense_date', e.expense_date, 'amount', e.amount, 'category', e.category,
+        'custom_category', c.name, 'description', e.description))
+      from expenses e left join custom_expense_categories c on c.id = e.custom_category_id
+      where e.group_id = g.id), '[]'::json),
+    'revenues', coalesce((select json_agg(json_build_object(
+        'revenue_date', r.revenue_date, 'amount', r.amount, 'category', r.category,
+        'description', r.description))
+      from revenues r where r.group_id = g.id), '[]'::json)
+  )
+  from groups g
+  where g.public_slug = p_slug
+  limit 1;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.guard_closed_month()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  col text := case tg_table_name
+    when 'monthly_fees' then 'reference_month'
+    when 'expenses' then 'expense_date'
+    when 'guest_players' then 'match_date'
+    when 'revenues' then 'revenue_date' end;
+  r jsonb;
+  m text;
+begin
+  foreach r in array (case tg_op
+      when 'INSERT' then array[to_jsonb(new)]
+      when 'DELETE' then array[to_jsonb(old)]
+      else array[to_jsonb(new), to_jsonb(old)] end) loop
+    m := left(r->>col, 7);
+    if exists (select 1 from closed_months where group_id = (r->>'group_id')::uuid and month = m) then
+      raise exception 'O mês % está fechado. Reabra o mês para alterar.', m using errcode = 'P0001';
+    end if;
+  end loop;
+  return coalesce(new, old);
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.handle_new_user()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+BEGIN
+  INSERT INTO public.profiles (id, full_name)
+  VALUES (NEW.id, COALESCE(NEW.raw_user_meta_data->>'full_name', ''));
+  RETURN NEW;
+END;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.is_group_admin(gid uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  SELECT EXISTS (
+    SELECT 1 FROM groups WHERE id = gid AND created_by = auth.uid()
+  ) OR EXISTS (
+    SELECT 1 FROM group_members 
+    WHERE group_id = gid AND profile_id = auth.uid() AND role IN ('admin', 'treasurer')
+  );
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.is_group_creator(gid uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  SELECT EXISTS (
+    SELECT 1 FROM groups 
+    WHERE id = gid AND created_by = auth.uid()
+  );
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.is_group_member(gid uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  SELECT EXISTS (
+    SELECT 1 FROM group_members 
+    WHERE group_id = gid 
+      AND profile_id = auth.uid() 
+      AND status = 'active'
+  );
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.is_group_public(gid uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  SELECT EXISTS (
+    SELECT 1 FROM groups WHERE id = gid AND public_slug IS NOT NULL
+  );
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.is_master_user()
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  SELECT COALESCE(
+    (SELECT is_master FROM public.profiles WHERE id = auth.uid()),
+    false
+  );
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.mark_overdue_fees()
+ RETURNS integer
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  with u as (
+    update monthly_fees f set status = 'overdue'
+    where f.status = 'pending' and f.due_date < current_date
+      and not exists (select 1 from closed_months c where c.group_id = f.group_id and c.month = f.reference_month)
+    returning 1)
+  select count(*)::int from u;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.update_updated_at()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public'
+AS $function$
+BEGIN
+  NEW.updated_at = NOW();
+  RETURN NEW;
+END;
+$function$
+;
+
+CREATE TRIGGER guard_closed_month BEFORE INSERT OR DELETE OR UPDATE ON public.expenses FOR EACH ROW EXECUTE FUNCTION public.guard_closed_month();
+CREATE TRIGGER before_group_insert BEFORE INSERT ON public.groups FOR EACH ROW EXECUTE FUNCTION public.generate_slug();
+CREATE TRIGGER update_groups_updated_at BEFORE UPDATE ON public.groups FOR EACH ROW EXECUTE FUNCTION public.update_updated_at();
+CREATE TRIGGER guard_closed_month BEFORE INSERT OR DELETE OR UPDATE ON public.guest_players FOR EACH ROW EXECUTE FUNCTION public.guard_closed_month();
+CREATE TRIGGER update_matches_updated_at BEFORE UPDATE ON public.matches FOR EACH ROW EXECUTE FUNCTION public.update_updated_at();
+CREATE TRIGGER guard_closed_month BEFORE INSERT OR DELETE OR UPDATE ON public.monthly_fees FOR EACH ROW EXECUTE FUNCTION public.guard_closed_month();
+CREATE TRIGGER update_profiles_updated_at BEFORE UPDATE ON public.profiles FOR EACH ROW EXECUTE FUNCTION public.update_updated_at();
+CREATE TRIGGER guard_closed_month BEFORE INSERT OR DELETE OR UPDATE ON public.revenues FOR EACH ROW EXECUTE FUNCTION public.guard_closed_month();
+CREATE TRIGGER on_auth_user_created AFTER INSERT ON auth.users FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
+
+alter table public.announcements enable row level security;
+alter table public.audit_logs enable row level security;
+alter table public.closed_months enable row level security;
+alter table public.custom_expense_categories enable row level security;
+alter table public.expenses enable row level security;
+alter table public.group_invites enable row level security;
+alter table public.group_members enable row level security;
+alter table public.group_prices enable row level security;
+alter table public.groups enable row level security;
+alter table public.guest_players enable row level security;
+alter table public.match_attendance enable row level security;
+alter table public.match_confirmations enable row level security;
+alter table public.match_photos enable row level security;
+alter table public.match_stats enable row level security;
+alter table public.matches enable row level security;
+alter table public.monthly_fees enable row level security;
+alter table public.mvp_votes enable row level security;
+alter table public.profiles enable row level security;
+alter table public.push_subscriptions enable row level security;
+alter table public.recurring_expenses enable row level security;
+alter table public.revenues enable row level security;
+alter table public.team_members enable row level security;
+alter table public.teams enable row level security;
+alter table public.tournament_teams enable row level security;
+alter table public.tournaments enable row level security;
+create policy announcements_delete on public.announcements as permissive for DELETE to public using (public.is_group_admin(group_id));
+create policy announcements_insert on public.announcements as permissive for INSERT to public with check (public.is_group_admin(group_id));
+create policy announcements_select on public.announcements as permissive for SELECT to public using ((public.is_group_member(group_id) OR public.is_group_public(group_id)));
+create policy announcements_update on public.announcements as permissive for UPDATE to public using (public.is_group_admin(group_id));
+create policy audit_logs_insert on public.audit_logs as permissive for INSERT to public with check (public.is_group_member(group_id));
+create policy audit_logs_select on public.audit_logs as permissive for SELECT to public using ((public.is_group_member(group_id) OR public.is_master_user()));
+create policy closed_months_manage on public.closed_months as permissive for ALL to public using ((public.is_group_admin(group_id) OR public.is_master_user())) with check ((public.is_group_admin(group_id) OR public.is_master_user()));
+create policy closed_months_select on public.closed_months as permissive for SELECT to public using ((public.is_group_member(group_id) OR public.is_group_admin(group_id) OR public.is_master_user()));
+create policy categories_manage on public.custom_expense_categories as permissive for ALL to public using (public.is_group_admin(group_id));
+create policy categories_select on public.custom_expense_categories as permissive for SELECT to public using (public.is_group_member(group_id));
+create policy expenses_delete on public.expenses as permissive for DELETE to public using ((public.is_group_admin(group_id) OR public.is_master_user()));
+create policy expenses_insert on public.expenses as permissive for INSERT to public with check ((public.is_group_admin(group_id) OR public.is_master_user()));
+create policy expenses_select on public.expenses as permissive for SELECT to public using ((public.is_group_member(group_id) OR public.is_master_user()));
+create policy expenses_update on public.expenses as permissive for UPDATE to public using ((public.is_group_admin(group_id) OR public.is_master_user()));
+create policy invites_delete on public.group_invites as permissive for DELETE to public using (public.is_group_admin(group_id));
+create policy invites_insert on public.group_invites as permissive for INSERT to public with check (public.is_group_admin(group_id));
+create policy invites_select on public.group_invites as permissive for SELECT to public using (public.is_group_admin(group_id));
+create policy group_members_delete on public.group_members as permissive for DELETE to public using ((public.is_group_admin(group_id) OR public.is_master_user()));
+create policy group_members_insert on public.group_members as permissive for INSERT to public with check ((public.is_group_admin(group_id) OR public.is_master_user()));
+create policy group_members_select on public.group_members as permissive for SELECT to public using ((public.is_group_member(group_id) OR public.is_master_user()));
+create policy group_members_self_join on public.group_members as permissive for INSERT to public with check (((profile_id = auth.uid()) AND (role = 'member'::text) AND (EXISTS ( SELECT 1
+   FROM public.group_invites
+  WHERE ((group_invites.group_id = group_members.group_id) AND (group_invites.expires_at > now()) AND (group_invites.uses < group_invites.max_uses))))));
+create policy group_members_update on public.group_members as permissive for UPDATE to public using ((public.is_group_admin(group_id) OR public.is_master_user()));
+create policy group_prices_manage on public.group_prices as permissive for ALL to public using ((public.is_group_admin(group_id) OR public.is_master_user())) with check ((public.is_group_admin(group_id) OR public.is_master_user()));
+create policy group_prices_select on public.group_prices as permissive for SELECT to public using ((public.is_group_member(group_id) OR public.is_group_admin(group_id) OR public.is_master_user()));
+create policy groups_delete on public.groups as permissive for DELETE to public using (((created_by = auth.uid()) OR public.is_master_user()));
+create policy groups_insert on public.groups as permissive for INSERT to public with check ((auth.uid() = created_by));
+create policy groups_select on public.groups as permissive for SELECT to public using (((created_by = auth.uid()) OR public.is_group_member(id) OR public.is_master_user()));
+create policy groups_update on public.groups as permissive for UPDATE to public using (((created_by = auth.uid()) OR public.is_group_admin(id) OR public.is_master_user()));
+create policy guest_players_delete on public.guest_players as permissive for DELETE to public using ((public.is_group_admin(group_id) OR public.is_master_user()));
+create policy guest_players_insert on public.guest_players as permissive for INSERT to public with check ((public.is_group_admin(group_id) OR public.is_master_user()));
+create policy guest_players_select on public.guest_players as permissive for SELECT to public using ((public.is_group_member(group_id) OR public.is_master_user()));
+create policy guest_players_update on public.guest_players as permissive for UPDATE to public using ((public.is_group_admin(group_id) OR public.is_master_user()));
+create policy match_attendance_delete on public.match_attendance as permissive for DELETE to public using ((EXISTS ( SELECT 1
+   FROM public.matches m
+  WHERE ((m.id = match_attendance.match_id) AND public.is_group_admin(m.group_id)))));
+create policy match_attendance_insert on public.match_attendance as permissive for INSERT to public with check ((EXISTS ( SELECT 1
+   FROM public.matches m
+  WHERE ((m.id = match_attendance.match_id) AND public.is_group_admin(m.group_id)))));
+create policy match_attendance_select on public.match_attendance as permissive for SELECT to public using ((EXISTS ( SELECT 1
+   FROM public.matches m
+  WHERE ((m.id = match_attendance.match_id) AND public.is_group_member(m.group_id)))));
+create policy match_attendance_update on public.match_attendance as permissive for UPDATE to public using ((EXISTS ( SELECT 1
+   FROM public.matches m
+  WHERE ((m.id = match_attendance.match_id) AND public.is_group_admin(m.group_id)))));
+create policy match_confirmations_delete on public.match_confirmations as permissive for DELETE to public using ((EXISTS ( SELECT 1
+   FROM (public.matches m
+     JOIN public.group_members gm ON (((gm.group_id = m.group_id) AND (gm.profile_id = auth.uid()) AND (gm.status = 'active'::text))))
+  WHERE ((m.id = match_confirmations.match_id) AND ((match_confirmations.member_id = gm.id) OR (gm.role = ANY (ARRAY['admin'::text, 'treasurer'::text])))))));
+create policy match_confirmations_insert on public.match_confirmations as permissive for INSERT to public with check ((EXISTS ( SELECT 1
+   FROM public.matches m
+  WHERE ((m.id = match_confirmations.match_id) AND public.is_group_member(m.group_id)))));
+create policy match_confirmations_select on public.match_confirmations as permissive for SELECT to public using ((EXISTS ( SELECT 1
+   FROM public.matches m
+  WHERE ((m.id = match_confirmations.match_id) AND public.is_group_member(m.group_id)))));
+create policy match_confirmations_update on public.match_confirmations as permissive for UPDATE to public using ((EXISTS ( SELECT 1
+   FROM (public.matches m
+     JOIN public.group_members gm ON (((gm.group_id = m.group_id) AND (gm.profile_id = auth.uid()) AND (gm.status = 'active'::text))))
+  WHERE ((m.id = match_confirmations.match_id) AND ((match_confirmations.member_id = gm.id) OR (gm.role = ANY (ARRAY['admin'::text, 'treasurer'::text])))))));
+create policy match_photos_delete on public.match_photos as permissive for DELETE to public using ((public.is_group_member(group_id) OR public.is_master_user()));
+create policy match_photos_insert on public.match_photos as permissive for INSERT to public with check ((public.is_group_member(group_id) OR public.is_master_user()));
+create policy match_photos_select on public.match_photos as permissive for SELECT to public using ((public.is_group_member(group_id) OR public.is_master_user()));
+create policy match_stats_delete on public.match_stats as permissive for DELETE to public using ((public.is_group_member(group_id) OR public.is_master_user()));
+create policy match_stats_insert on public.match_stats as permissive for INSERT to public with check ((public.is_group_member(group_id) OR public.is_master_user()));
+create policy match_stats_select on public.match_stats as permissive for SELECT to public using ((public.is_group_member(group_id) OR public.is_master_user()));
+create policy match_stats_update on public.match_stats as permissive for UPDATE to public using ((public.is_group_member(group_id) OR public.is_master_user()));
+create policy matches_delete on public.matches as permissive for DELETE to public using ((public.is_group_member(group_id) OR public.is_master_user()));
+create policy matches_insert on public.matches as permissive for INSERT to public with check ((public.is_group_member(group_id) OR public.is_master_user()));
+create policy matches_select on public.matches as permissive for SELECT to public using ((public.is_group_member(group_id) OR public.is_master_user()));
+create policy matches_update on public.matches as permissive for UPDATE to public using ((public.is_group_member(group_id) OR public.is_master_user()));
+create policy monthly_fees_delete on public.monthly_fees as permissive for DELETE to public using ((public.is_group_admin(group_id) OR public.is_master_user()));
+create policy monthly_fees_insert on public.monthly_fees as permissive for INSERT to public with check ((public.is_group_admin(group_id) OR public.is_master_user()));
+create policy monthly_fees_select on public.monthly_fees as permissive for SELECT to public using ((public.is_group_member(group_id) OR public.is_master_user()));
+create policy monthly_fees_update on public.monthly_fees as permissive for UPDATE to public using ((public.is_group_admin(group_id) OR public.is_master_user()));
+create policy mvp_votes_delete on public.mvp_votes as permissive for DELETE to public using ((public.is_group_member(group_id) OR public.is_master_user()));
+create policy mvp_votes_insert on public.mvp_votes as permissive for INSERT to public with check ((public.is_group_member(group_id) OR public.is_master_user()));
+create policy mvp_votes_select on public.mvp_votes as permissive for SELECT to public using ((public.is_group_member(group_id) OR public.is_master_user()));
+create policy "Users can update own profile" on public.profiles as permissive for UPDATE to public using ((auth.uid() = id));
+create policy "Users can view own profile" on public.profiles as permissive for SELECT to public using ((auth.uid() = id));
+create policy profiles_select on public.profiles as permissive for SELECT to public using (((id = auth.uid()) OR public.is_master_user()));
+create policy push_subs_delete on public.push_subscriptions as permissive for DELETE to public using ((profile_id = auth.uid()));
+create policy push_subs_insert on public.push_subscriptions as permissive for INSERT to public with check ((profile_id = auth.uid()));
+create policy push_subs_select on public.push_subscriptions as permissive for SELECT to public using (((profile_id = auth.uid()) OR public.is_master_user()));
+create policy recurring_manage on public.recurring_expenses as permissive for ALL to public using ((public.is_group_admin(group_id) OR public.is_master_user())) with check ((public.is_group_admin(group_id) OR public.is_master_user()));
+create policy recurring_select on public.recurring_expenses as permissive for SELECT to public using (public.is_group_member(group_id));
+create policy revenues_delete on public.revenues as permissive for DELETE to public using ((public.is_group_admin(group_id) OR public.is_master_user()));
+create policy revenues_insert on public.revenues as permissive for INSERT to public with check ((public.is_group_admin(group_id) OR public.is_master_user()));
+create policy revenues_select on public.revenues as permissive for SELECT to public using ((public.is_group_member(group_id) OR public.is_master_user()));
+create policy revenues_update on public.revenues as permissive for UPDATE to public using ((public.is_group_admin(group_id) OR public.is_master_user()));
+create policy team_members_delete on public.team_members as permissive for DELETE to public using (((EXISTS ( SELECT 1
+   FROM (public.teams t
+     JOIN public.group_members gm ON ((gm.group_id = t.group_id)))
+  WHERE ((t.id = team_members.team_id) AND (gm.profile_id = auth.uid()) AND (gm.role = ANY (ARRAY['admin'::text, 'treasurer'::text]))))) OR (EXISTS ( SELECT 1
+   FROM (public.teams t
+     JOIN public.groups g ON ((g.id = t.group_id)))
+  WHERE ((t.id = team_members.team_id) AND (g.created_by = auth.uid()))))));
+create policy team_members_insert on public.team_members as permissive for INSERT to public with check (((EXISTS ( SELECT 1
+   FROM (public.teams t
+     JOIN public.group_members gm ON ((gm.group_id = t.group_id)))
+  WHERE ((t.id = team_members.team_id) AND (gm.profile_id = auth.uid()) AND (gm.role = ANY (ARRAY['admin'::text, 'treasurer'::text]))))) OR (EXISTS ( SELECT 1
+   FROM (public.teams t
+     JOIN public.groups g ON ((g.id = t.group_id)))
+  WHERE ((t.id = team_members.team_id) AND (g.created_by = auth.uid()))))));
+create policy team_members_select on public.team_members as permissive for SELECT to public using (((EXISTS ( SELECT 1
+   FROM (public.teams t
+     JOIN public.group_members gm ON ((gm.group_id = t.group_id)))
+  WHERE ((t.id = team_members.team_id) AND (gm.profile_id = auth.uid())))) OR (EXISTS ( SELECT 1
+   FROM (public.teams t
+     JOIN public.groups g ON ((g.id = t.group_id)))
+  WHERE ((t.id = team_members.team_id) AND (g.created_by = auth.uid()))))));
+create policy teams_delete on public.teams as permissive for DELETE to public using ((public.is_group_member(group_id) OR public.is_master_user()));
+create policy teams_insert on public.teams as permissive for INSERT to public with check ((public.is_group_member(group_id) OR public.is_master_user()));
+create policy teams_select on public.teams as permissive for SELECT to public using ((public.is_group_member(group_id) OR public.is_master_user()));
+create policy teams_update on public.teams as permissive for UPDATE to public using ((public.is_group_member(group_id) OR public.is_master_user()));
+create policy tournament_teams_delete on public.tournament_teams as permissive for DELETE to public using (((EXISTS ( SELECT 1
+   FROM (public.tournaments t
+     JOIN public.group_members gm ON ((gm.group_id = t.group_id)))
+  WHERE ((t.id = tournament_teams.tournament_id) AND (gm.profile_id = auth.uid()) AND (gm.role = ANY (ARRAY['admin'::text, 'treasurer'::text]))))) OR (EXISTS ( SELECT 1
+   FROM (public.tournaments t
+     JOIN public.groups g ON ((g.id = t.group_id)))
+  WHERE ((t.id = tournament_teams.tournament_id) AND (g.created_by = auth.uid()))))));
+create policy tournament_teams_insert on public.tournament_teams as permissive for INSERT to public with check (((EXISTS ( SELECT 1
+   FROM (public.tournaments t
+     JOIN public.group_members gm ON ((gm.group_id = t.group_id)))
+  WHERE ((t.id = tournament_teams.tournament_id) AND (gm.profile_id = auth.uid()) AND (gm.role = ANY (ARRAY['admin'::text, 'treasurer'::text]))))) OR (EXISTS ( SELECT 1
+   FROM (public.tournaments t
+     JOIN public.groups g ON ((g.id = t.group_id)))
+  WHERE ((t.id = tournament_teams.tournament_id) AND (g.created_by = auth.uid()))))));
+create policy tournament_teams_select on public.tournament_teams as permissive for SELECT to public using (((EXISTS ( SELECT 1
+   FROM (public.tournaments t
+     JOIN public.group_members gm ON ((gm.group_id = t.group_id)))
+  WHERE ((t.id = tournament_teams.tournament_id) AND (gm.profile_id = auth.uid())))) OR (EXISTS ( SELECT 1
+   FROM (public.tournaments t
+     JOIN public.groups g ON ((g.id = t.group_id)))
+  WHERE ((t.id = tournament_teams.tournament_id) AND (g.created_by = auth.uid()))))));
+create policy tournaments_delete on public.tournaments as permissive for DELETE to public using ((public.is_group_member(group_id) OR public.is_master_user()));
+create policy tournaments_insert on public.tournaments as permissive for INSERT to public with check ((public.is_group_member(group_id) OR public.is_master_user()));
+create policy tournaments_select on public.tournaments as permissive for SELECT to public using ((public.is_group_member(group_id) OR public.is_master_user()));
+create policy tournaments_update on public.tournaments as permissive for UPDATE to public using ((public.is_group_member(group_id) OR public.is_master_user()));
+
+revoke execute on function public.accept_invite(p_token text) from public, anon, authenticated;
+grant execute on function public.accept_invite(p_token text) to authenticated;
+revoke execute on function public.check_cron_secret(p text) from public, anon, authenticated;
+revoke execute on function public.generate_slug() from public, anon, authenticated;
+grant execute on function public.generate_slug() to anon;
+grant execute on function public.generate_slug() to authenticated;
+revoke execute on function public.get_invite(p_token text) from public, anon, authenticated;
+grant execute on function public.get_invite(p_token text) to anon;
+grant execute on function public.get_invite(p_token text) to authenticated;
+revoke execute on function public.get_public_group_name(p_slug text) from public, anon, authenticated;
+grant execute on function public.get_public_group_name(p_slug text) to anon;
+grant execute on function public.get_public_group_name(p_slug text) to authenticated;
+revoke execute on function public.get_public_report(p_slug text) from public, anon, authenticated;
+grant execute on function public.get_public_report(p_slug text) to anon;
+grant execute on function public.get_public_report(p_slug text) to authenticated;
+revoke execute on function public.guard_closed_month() from public, anon, authenticated;
+revoke execute on function public.handle_new_user() from public, anon, authenticated;
+revoke execute on function public.is_group_admin(gid uuid) from public, anon, authenticated;
+grant execute on function public.is_group_admin(gid uuid) to anon;
+grant execute on function public.is_group_admin(gid uuid) to authenticated;
+revoke execute on function public.is_group_creator(gid uuid) from public, anon, authenticated;
+grant execute on function public.is_group_creator(gid uuid) to anon;
+grant execute on function public.is_group_creator(gid uuid) to authenticated;
+revoke execute on function public.is_group_member(gid uuid) from public, anon, authenticated;
+grant execute on function public.is_group_member(gid uuid) to anon;
+grant execute on function public.is_group_member(gid uuid) to authenticated;
+revoke execute on function public.is_group_public(gid uuid) from public, anon, authenticated;
+grant execute on function public.is_group_public(gid uuid) to anon;
+grant execute on function public.is_group_public(gid uuid) to authenticated;
+revoke execute on function public.is_master_user() from public, anon, authenticated;
+grant execute on function public.is_master_user() to anon;
+grant execute on function public.is_master_user() to authenticated;
+revoke execute on function public.mark_overdue_fees() from public, anon, authenticated;
+revoke execute on function public.update_updated_at() from public, anon, authenticated;
+grant execute on function public.update_updated_at() to anon;
+grant execute on function public.update_updated_at() to authenticated;
+grant execute on function public.handle_new_user() to supabase_auth_admin;
+revoke insert, update on public.profiles from anon, authenticated;
+grant update (full_name, phone, avatar_url) on public.profiles to authenticated;
+
+insert into storage.buckets (id, name, public) values ('avatars', 'avatars', false) on conflict (id) do nothing;
+insert into storage.buckets (id, name, public) values ('receipts', 'receipts', false) on conflict (id) do nothing;

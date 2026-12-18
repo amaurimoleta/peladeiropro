@@ -1,3 +1,4 @@
+-- Inclui também os ajustes registrados no banco como 20261218035443_endurecimento_funcoes e 20261218035521_cadastro_auth_admin.
 -- Correções de acesso (18/12/2026)
 -- 1. Usuário só pode alterar nome, telefone e foto do próprio perfil (antes podia se marcar como master).
 revoke insert, update on public.profiles from anon, authenticated;

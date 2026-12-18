@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Aplica supabase/schema.sql num Postgres vazio e roda o teste de uso.
+# Uso: DATABASE_URL=postgres://postgres@localhost:5432/postgres scripts/test-schema-restore.sh
+set -euo pipefail
+URL="${DATABASE_URL:?defina DATABASE_URL}"
+DIR="$(cd "$(dirname "$0")/.." && pwd)"
+psql "$URL" -v ON_ERROR_STOP=1 -q -c "drop database if exists restore_test" -c "create database restore_test"
+DB="${URL%/*}/restore_test"
+psql "$DB" -v ON_ERROR_STOP=1 -q -f "$DIR/supabase/tools/local_stubs.sql"
+psql "$DB" -v ON_ERROR_STOP=1 -q -f "$DIR/supabase/schema.sql"
+OUT=$(psql "$DB" -v ON_ERROR_STOP=1 -tA -f "$DIR/supabase/tools/smoke_test.sql")
+echo "$OUT" | grep -E "perfil criado|slug gerado|atrasadas|outro usuario"
+echo "$OUT" | grep -q "perfil criado: Admin Teste"
+echo "$OUT" | grep -q "slug gerado: true"
+echo "$OUT" | grep -q "atrasadas marcadas: 1"
+echo "$OUT" | grep -q "outro usuario ve grupos: 0"
+echo "Estrutura restaurada e testada."
