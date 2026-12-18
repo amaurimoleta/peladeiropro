@@ -295,7 +295,7 @@ function Grade({ month }: { month: Month }) {
   const [player, setPlayer] = useState<string | null>(null)
   const months = Array.from({ length: 6 }, (_, i) => addMonths(month, i - 5))
   const people = d.members
-    .filter(m => m.member_type !== 'avulso' && (m.status === 'active' || d.fees.some(f => f.member_id === m.id && months.includes(f.reference_month))))
+    .filter(m => m.member_type === 'mensalista' && (m.status === 'active' || d.fees.some(f => f.member_id === m.id && months.includes(f.reference_month))))
     .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
   const cell = new Map(d.fees.map(f => [`${f.member_id}|${f.reference_month}`, f]))
   const tone = (f?: FinFee) => {

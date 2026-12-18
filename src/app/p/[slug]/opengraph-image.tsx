@@ -28,13 +28,13 @@ export default async function Image({ params }: { params: Promise<{ slug: string
           <span>Peladeiro</span><span style={{ color: '#00E676' }}>Pro</span>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <div style={{ fontSize: 30, color: 'rgba(255,255,255,0.75)' }}>Prestação de contas · {monthName(month, { capital: true })}</div>
-          <div style={{ fontSize: 76, fontWeight: 800, lineHeight: 1.05, marginTop: 12 }}>{name}</div>
+          <div style={{ display: 'flex', fontSize: 30, color: 'rgba(255,255,255,0.75)' }}>{`Prestação de contas · ${monthName(month, { capital: true })}`}</div>
+          <div style={{ display: 'flex', fontSize: 76, fontWeight: 800, lineHeight: 1.05, marginTop: 12 }}>{name}</div>
         </div>
         <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             <div style={{ fontSize: 28, color: 'rgba(255,255,255,0.75)' }}>Saldo em caixa</div>
-            <div style={{ fontSize: 88, fontWeight: 800, color: saldo !== null && saldo < 0 ? '#FF8FA3' : 'white' }}>
+            <div style={{ display: 'flex', fontSize: 88, fontWeight: 800, color: saldo !== null && saldo < 0 ? '#FF8FA3' : 'white' }}>
               {saldo === null ? '—' : (saldo < 0 ? '− ' : '') + money(Math.abs(saldo)).replace('\u00A0', ' ')}
             </div>
           </div>

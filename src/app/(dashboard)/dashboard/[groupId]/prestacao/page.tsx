@@ -114,7 +114,7 @@ function PlanVsActual({ month }: { month: Month }) {
         ))}
       </div>
       <div className="mt-1 grid grid-cols-6 gap-2 text-center text-sm text-muted-foreground">
-        {rows.map(r => <span key={r.m}>{monthShort(r.m)}</span>)}
+        {rows.map(r => <span key={r.m}><span className="sm:hidden">{monthShort(r.m).split('/')[0]}</span><span className="hidden sm:inline">{monthShort(r.m)}</span></span>)}
       </div>
       <p className="mt-3 text-base">Média realizada: <span className="font-semibold tabular-nums">{money(avg)}</span>/mês</p>
     </Panel>
