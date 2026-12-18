@@ -102,6 +102,8 @@ export interface FinData {
   prices: FinPrice[]
   categories: FinCategory[]
   recurring: FinRecurring[]
+  /** Meses fechados (prestação apresentada): não aceitam lançamentos. */
+  closedMonths: Month[]
 }
 
 interface Ctx {
@@ -143,7 +145,7 @@ export function FinanceProvider({ groupId, isMaster, children }: { groupId: stri
   const today = todayISO()
 
   const reload = useCallback(async () => {
-    const [g, m, f, gu, e, r, p, c, rec] = await Promise.all([
+    const [g, m, f, gu, e, r, p, c, rec, cm] = await Promise.all([
       supabase.from('groups').select('id, name, monthly_fee_amount, due_day, initial_balance, goalkeeper_pays_fee, public_slug, pix_key, pix_key_type, pix_beneficiary_name, created_by').eq('id', groupId).single(),
       supabase.from('group_members').select('id, name, phone, role, status, member_type, position, joined_at, profile_id').eq('group_id', groupId).order('name'),
       fetchAll<FinFee>((a, b) => supabase.from('monthly_fees').select('id, member_id, reference_month, amount, due_date, status, paid_at, waiver_reason, notes').eq('group_id', groupId).order('reference_month').order('id').range(a, b)),
@@ -153,8 +155,9 @@ export function FinanceProvider({ groupId, isMaster, children }: { groupId: stri
       supabase.from('group_prices').select('id, kind, amount, valid_from').eq('group_id', groupId).order('valid_from'),
       supabase.from('custom_expense_categories').select('id, name, color').eq('group_id', groupId).order('name'),
       supabase.from('recurring_expenses').select('id, category, custom_category_id, description, amount, day_of_month, active, last_generated_month').eq('group_id', groupId).order('day_of_month'),
+      supabase.from('closed_months').select('month').eq('group_id', groupId).order('month'),
     ])
-    const firstError = [g, m, f, gu, e, r, p, c, rec].find(x => x.error)?.error
+    const firstError = [g, m, f, gu, e, r, p, c, rec, cm].find(x => x.error)?.error
     if (firstError || !g.data) {
       const msg = firstError?.message || 'Grupo não encontrado'
       setError(msg)
@@ -173,6 +176,7 @@ export function FinanceProvider({ groupId, isMaster, children }: { groupId: stri
       prices: num(p.data as FinPrice[]),
       categories: (c.data || []) as FinCategory[],
       recurring: num(rec.data as FinRecurring[]),
+      closedMonths: ((cm.data || []) as { month: Month }[]).map(x => x.month),
     })
     setError(null)
     setLoading(false)

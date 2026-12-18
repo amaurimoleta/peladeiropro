@@ -151,7 +151,7 @@ export interface AuditLog {
   action: string
   entity_type: string
   entity_id: string | null
-  details: Record<string, any> | null
+  details: Record<string, unknown> | null
   created_at: string
 }
 

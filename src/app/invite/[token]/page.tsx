@@ -6,7 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { toast } from 'sonner'
-import { Logo } from '@/components/shared/logo'
+import { AuthShell } from '@/components/fin/auth-shell'
 import { UserPlus, AlertCircle, CheckCircle2, Loader2 } from 'lucide-react'
 import type { GroupInvite, Group } from '@/lib/types'
 
@@ -26,7 +26,7 @@ export default function InvitePage({
   const { token } = use(params)
   const [state, setState] = useState<InviteState>({ status: 'loading' })
   const router = useRouter()
-  const supabase = createClient()
+  const [supabase] = useState(() => createClient())
 
   useEffect(() => {
     async function validateInvite() {
@@ -38,7 +38,7 @@ export default function InvitePage({
         .single()
 
       if (inviteError || !invite) {
-        setState({ status: 'error', message: 'Link de convite invalido ou não encontrado.' })
+        setState({ status: 'error', message: 'Link de convite inválido ou não encontrado.' })
         return
       }
 
@@ -50,7 +50,7 @@ export default function InvitePage({
 
       // Check max uses
       if (invite.uses >= invite.max_uses) {
-        setState({ status: 'error', message: 'Este convite atingiu o limite maximo de usos.' })
+        setState({ status: 'error', message: 'Este convite atingiu o limite máximo de usos.' })
         return
       }
 
@@ -92,7 +92,7 @@ export default function InvitePage({
     }
 
     validateInvite()
-  }, [token])
+  }, [token, supabase])
 
   async function handleJoin() {
     if (state.status !== 'valid' || !state.isLoggedIn) return
@@ -102,7 +102,7 @@ export default function InvitePage({
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) {
       toast.error('Você precisa estar logado para entrar no grupo.')
-      setState({ status: 'error', message: 'Sessao expirada. Faca login novamente.' })
+      setState({ status: 'error', message: 'Sessão expirada. Entre de novo.' })
       return
     }
 
@@ -116,7 +116,7 @@ export default function InvitePage({
       .single()
 
     if (existingMember) {
-      toast.info('Você ja faz parte deste grupo!')
+      toast.info('Você já faz parte deste grupo!')
       router.push(`/dashboard/${state.invite.group_id}`)
       return
     }
@@ -168,133 +168,52 @@ export default function InvitePage({
     router.push(`/register?redirect=${encodeURIComponent(redirectUrl)}`)
   }
 
+  const btn = 'btn-modern-green flex h-12 w-full items-center justify-center gap-2 text-base text-brand-navy'
+  const groupName = 'group' in state ? state.group.name.trim() : ''
+
+  if (state.status === 'loading' || state.status === 'joining') {
+    return (
+      <AuthShell title={state.status === 'loading' ? 'Abrindo convite…' : 'Entrando no grupo…'}>
+        <Loader2 className="size-8 animate-spin text-muted-foreground" aria-label="Carregando" />
+      </AuthShell>
+    )
+  }
+  if (state.status === 'error') {
+    return (
+      <AuthShell title="Convite indisponível" subtitle={state.message}>
+        <div className="grid gap-4">
+          <AlertCircle className="size-8 txt-debito" aria-hidden />
+          <Link href="/login" className={btn}>Ir para o login</Link>
+        </div>
+      </AuthShell>
+    )
+  }
+  if (state.status === 'joined') {
+    return (
+      <AuthShell title="Você entrou no grupo!" subtitle="Abrindo o grupo…">
+        <CheckCircle2 className="size-8 txt-gramado" aria-hidden />
+      </AuthShell>
+    )
+  }
+  if (state.status === 'already_member') {
+    return (
+      <AuthShell title="Você já está no grupo" subtitle={`Você já faz parte do ${groupName}.`}>
+        <Link href={`/dashboard/${state.group.id}`} className={btn}>Abrir o grupo</Link>
+      </AuthShell>
+    )
+  }
   return (
-    <div className="min-h-screen flex items-center justify-center gradient-surface mesh-bg px-4">
-      <div className="w-full max-w-md relative z-10">
-        <div className="flex justify-center mb-8">
-          <Link href="/"><Logo size="lg" /></Link>
+    <AuthShell title={groupName} subtitle="Você foi convidado para entrar neste grupo.">
+      {state.isLoggedIn ? (
+        <button type="button" onClick={handleJoin} className={btn}><UserPlus className="size-5" /> Entrar no grupo</button>
+      ) : (
+        <div className="grid gap-4">
+          <button type="button" onClick={handleRedirectToRegister} className={btn}><UserPlus className="size-5" /> Criar conta e entrar</button>
+          <Link href={`/login?redirect=${encodeURIComponent(`/invite/${token}`)}`} className="text-center text-base font-semibold txt-gramado hover:underline">
+            Já tenho conta
+          </Link>
         </div>
-        <div className="card-modern-elevated p-8">
-          {/* Loading */}
-          {state.status === 'loading' && (
-            <div className="flex flex-col items-center gap-4 py-8">
-              <Loader2 className="h-8 w-8 animate-spin text-brand-green" />
-              <p className="text-muted-foreground text-sm">Verificando convite...</p>
-            </div>
-          )}
-
-          {/* Error */}
-          {state.status === 'error' && (
-            <div className="flex flex-col items-center gap-4 py-8 text-center">
-              <div className="h-14 w-14 rounded-full bg-red-50 flex items-center justify-center">
-                <AlertCircle className="h-7 w-7 text-red-500" />
-              </div>
-              <div>
-                <h1 className="text-xl font-extrabold text-brand-navy tracking-tight">Convite invalido</h1>
-                <p className="text-muted-foreground text-sm mt-2">{state.message}</p>
-              </div>
-              <Link
-                href="/login"
-                className="btn-modern-green inline-flex items-center justify-center gap-2 mt-2 px-6"
-              >
-                Ir para o login
-              </Link>
-            </div>
-          )}
-
-          {/* Already a member */}
-          {state.status === 'already_member' && (
-            <div className="flex flex-col items-center gap-4 py-8 text-center">
-              <div className="h-14 w-14 rounded-full bg-green-50 flex items-center justify-center">
-                <CheckCircle2 className="h-7 w-7 text-green-600" />
-              </div>
-              <div>
-                <h1 className="text-xl font-extrabold text-brand-navy tracking-tight">Você ja esta no grupo!</h1>
-                <p className="text-muted-foreground text-sm mt-2">
-                  Você ja faz parte do grupo <strong>{state.group.name}</strong>.
-                </p>
-              </div>
-              <Link
-                href={`/dashboard/${state.group.id}`}
-                className="btn-modern-green inline-flex items-center justify-center gap-2 mt-2 px-6"
-              >
-                Ir para o grupo
-              </Link>
-            </div>
-          )}
-
-          {/* Valid invite */}
-          {state.status === 'valid' && (
-            <div className="flex flex-col items-center gap-4 py-4 text-center">
-              <div className="h-14 w-14 rounded-full bg-brand-green/10 flex items-center justify-center">
-                <UserPlus className="h-7 w-7 text-brand-green" />
-              </div>
-              <div>
-                <h1 className="text-xl font-extrabold text-brand-navy tracking-tight">
-                  Convite para grupo
-                </h1>
-                <p className="text-muted-foreground text-sm mt-2">
-                  Você foi convidado para participar do grupo
-                </p>
-                <p className="text-lg font-bold text-brand-navy mt-1">{state.group.name}</p>
-                {state.group.description && (
-                  <p className="text-muted-foreground text-xs mt-1">{state.group.description}</p>
-                )}
-              </div>
-
-              {state.isLoggedIn ? (
-                <button
-                  onClick={handleJoin}
-                  className="btn-modern-green w-full flex items-center justify-center gap-2 mt-2"
-                >
-                  <UserPlus className="h-4 w-4" />
-                  Entrar no Grupo
-                </button>
-              ) : (
-                <div className="w-full space-y-3 mt-2">
-                  <p className="text-sm text-muted-foreground">
-                    Faca login ou crie uma conta para entrar no grupo.
-                  </p>
-                  <button
-                    onClick={handleRedirectToRegister}
-                    className="btn-modern-green w-full flex items-center justify-center gap-2"
-                  >
-                    <UserPlus className="h-4 w-4" />
-                    Criar conta e entrar
-                  </button>
-                  <Link
-                    href={`/login?redirect=${encodeURIComponent(`/invite/${token}`)}`}
-                    className="block w-full text-center text-sm text-brand-green hover:underline font-semibold"
-                  >
-                    Ja tenho conta - Fazer login
-                  </Link>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Joining */}
-          {state.status === 'joining' && (
-            <div className="flex flex-col items-center gap-4 py-8">
-              <Loader2 className="h-8 w-8 animate-spin text-brand-green" />
-              <p className="text-muted-foreground text-sm">Entrando no grupo...</p>
-            </div>
-          )}
-
-          {/* Joined */}
-          {state.status === 'joined' && (
-            <div className="flex flex-col items-center gap-4 py-8 text-center">
-              <div className="h-14 w-14 rounded-full bg-green-50 flex items-center justify-center">
-                <CheckCircle2 className="h-7 w-7 text-green-600" />
-              </div>
-              <div>
-                <h1 className="text-xl font-extrabold text-brand-navy tracking-tight">Você entrou no grupo!</h1>
-                <p className="text-muted-foreground text-sm mt-2">Redirecionando para o dashboard...</p>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
+      )}
+    </AuthShell>
   )
 }

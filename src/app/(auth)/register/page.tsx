@@ -1,111 +1,70 @@
 'use client'
 
 import { useState } from 'react'
-import { createClient } from '@/lib/supabase/client'
-import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { ArrowRight } from 'lucide-react'
+import { createClient } from '@/lib/supabase/client'
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { toast } from 'sonner'
-import { Logo } from '@/components/shared/logo'
-import { ArrowRight } from 'lucide-react'
+import { AuthShell } from '@/components/fin/auth-shell'
+
+function authMessage(msg: string) {
+  if (/already registered|already exists/i.test(msg)) return 'Já existe uma conta com este e-mail. Entre com ela ou use outro e-mail.'
+  if (/password/i.test(msg) && /6|short|weak/i.test(msg)) return 'A senha precisa ter pelo menos 6 caracteres.'
+  if (/network|fetch/i.test(msg)) return 'Sem conexão com o servidor. Verifique a internet e tente de novo.'
+  return msg
+}
 
 export default function RegisterPage() {
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const router = useRouter()
-  const supabase = createClient()
 
   async function handleRegister(e: React.FormEvent) {
     e.preventDefault()
+    if (password.length < 6) return setError('A senha precisa ter pelo menos 6 caracteres.')
     setLoading(true)
-
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: { data: { full_name: fullName } },
-    })
-
+    setError(null)
+    const { error } = await createClient().auth.signUp({ email: email.trim(), password, options: { data: { full_name: fullName.trim() } } })
     if (error) {
-      toast.error('Erro ao criar conta', { description: error.message })
+      setError(authMessage(error.message))
       setLoading(false)
       return
     }
-
-    toast.success('Conta criada com sucesso!')
     router.push('/dashboard')
     router.refresh()
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center gradient-surface mesh-bg px-4">
-      <div className="w-full max-w-md relative z-10">
-        <div className="flex justify-center mb-8">
-          <Link href="/"><Logo size="lg" /></Link>
+    <AuthShell
+      title="Criar conta"
+      subtitle="Só quem cuida do dinheiro precisa de conta. Os jogadores recebem o link da prestação."
+      footer={<>Já tem conta? <Link href="/login" className="font-semibold txt-gramado underline-offset-4 hover:underline">Entrar</Link></>}
+    >
+      <form onSubmit={handleRegister} className="grid gap-5">
+        <div className="grid gap-2">
+          <Label htmlFor="name" className="text-base font-semibold">Seu nome</Label>
+          <Input id="name" autoComplete="name" value={fullName} onChange={e => setFullName(e.target.value)} required />
         </div>
-        <div className="card-modern-elevated p-8">
-          <div className="text-center mb-6">
-            <h1 className="text-2xl font-extrabold text-brand-navy tracking-tight">Criar sua conta</h1>
-            <p className="text-muted-foreground text-sm mt-1">Comece a gerenciar sua pelada agora</p>
-          </div>
-          <form onSubmit={handleRegister} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="name" className="text-sm font-semibold">Nome completo</Label>
-              <Input
-                id="name"
-                type="text"
-                placeholder="Seu nome"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                required
-                className="h-11 rounded-xl border-gray-200 focus:border-brand-green focus:ring-brand-green/20"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="email" className="text-sm font-semibold">E-mail</Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="seu@email.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                className="h-11 rounded-xl border-gray-200 focus:border-brand-green focus:ring-brand-green/20"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="password" className="text-sm font-semibold">Senha</Label>
-              <Input
-                id="password"
-                type="password"
-                placeholder="Mínimo 6 caracteres"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                minLength={6}
-                className="h-11 rounded-xl border-gray-200 focus:border-brand-green focus:ring-brand-green/20"
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={loading}
-              className="btn-modern-green w-full flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {loading ? 'Criando conta...' : (
-                <>Criar conta grátis <ArrowRight className="h-4 w-4" /></>
-              )}
-            </button>
-          </form>
-          <div className="mt-6 text-center text-sm text-muted-foreground">
-            Já tem conta?{' '}
-            <Link href="/login" className="text-brand-green hover:underline font-semibold">
-              Entrar
-            </Link>
-          </div>
+        <div className="grid gap-2">
+          <Label htmlFor="email" className="text-base font-semibold">E-mail</Label>
+          <Input id="email" type="email" autoComplete="email" inputMode="email" placeholder="seu@email.com" value={email} onChange={e => setEmail(e.target.value)} required />
         </div>
-      </div>
-    </div>
+        <div className="grid gap-2">
+          <Label htmlFor="password" className="text-base font-semibold">Senha</Label>
+          <Input id="password" type="password" autoComplete="new-password" minLength={6} aria-describedby="pw-hint" value={password} onChange={e => setPassword(e.target.value)} required />
+          <p id="pw-hint" className="text-sm text-muted-foreground">Pelo menos 6 caracteres.</p>
+        </div>
+        {error && <p role="alert" className="rounded-xl bg-debito/10 px-4 py-3 text-base txt-debito">{error}</p>}
+        <Button type="submit" disabled={loading} className="btn-modern-green h-12 text-base text-brand-navy">
+          {loading ? 'Criando…' : <>Criar conta <ArrowRight className="size-5" /></>}
+        </Button>
+      </form>
+    </AuthShell>
   )
 }

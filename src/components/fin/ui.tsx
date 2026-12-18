@@ -7,7 +7,7 @@ import { type Month, addMonths, monthName, money } from '@/lib/finance/core'
 
 export function PageTitle({ title, subtitle, action }: { title: string; subtitle?: string; action?: React.ReactNode }) {
   return (
-    <div className="mb-5 flex items-end justify-between gap-3">
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
         <h1 className="text-[1.75rem] font-bold leading-tight text-brand-navy dark:text-white">{title}</h1>
         {subtitle && <p className="mt-1 text-base text-muted-foreground">{subtitle}</p>}
@@ -22,8 +22,8 @@ export function Panel({ title, action, children, className }: { title?: string; 
     <section className={cn('card-modern p-4 sm:p-5', className)}>
       {(title || action) && (
         <div className="mb-3 flex items-center justify-between gap-3">
-          {title && <h2 className="text-lg font-bold text-brand-navy dark:text-white">{title}</h2>}
-          {action}
+          {title && <h2 className="min-w-0 text-lg font-bold text-brand-navy dark:text-white">{title}</h2>}
+          {action && <div className="shrink-0 whitespace-nowrap">{action}</div>}
         </div>
       )}
       {children}
@@ -35,7 +35,7 @@ export function Amount({ value, tone, className }: { value: number; tone?: 'in' 
   const t = tone === 'auto' ? (value < 0 ? 'out' : 'in') : tone
   return (
     <span className={cn('tabular-nums whitespace-nowrap', t === 'in' && 'txt-gramado', t === 'out' && 'txt-debito', className)}>
-      {t === 'in' ? '+ ' : t === 'out' ? '− ' : ''}
+      {t === 'in' ? '+\u00A0' : t === 'out' ? '−\u00A0' : ''}
       {money(t ? Math.abs(value) : value)}
     </span>
   )
@@ -52,7 +52,7 @@ export function MonthNav({ month, onChange, max }: { month: Month; onChange: (m:
       <button type="button" aria-label="Mês anterior" onClick={() => onChange(addMonths(month, -1))} className="grid size-11 place-items-center rounded-lg hover:bg-muted">
         <ChevronLeft className="size-5" />
       </button>
-      <span className="min-w-[9.5rem] text-center text-base font-semibold capitalize">{monthName(month)}</span>
+      <span className="min-w-[9.5rem] whitespace-nowrap text-center text-base font-semibold">{monthName(month, { capital: true })}</span>
       <button
         type="button"
         aria-label="Próximo mês"

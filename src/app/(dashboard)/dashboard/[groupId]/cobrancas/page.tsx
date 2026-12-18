@@ -2,13 +2,13 @@
 
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { Plus } from 'lucide-react'
+import { ListChecks, Lock, MessageCircle, Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useFinance, type FinFee, type FinGuest } from '@/components/fin/finance-provider'
 import { Amount, Chip, Empty, Field, FilterChips, LoadingPage, Modal, MonthNav, NativeSelect, PageTitle, Segmented, parseAmount } from '@/components/fin/ui'
-import { type Month, WAIVER_LABELS, WAIVER_REASONS, type WaiverReason, addMonths, formatDateBR, monthName, money, priceAt, waiverLabel } from '@/lib/finance/core'
+import { MEMBER_TYPE_LABELS, type Month, WAIVER_LABELS, WAIVER_REASONS, type WaiverReason, addMonths, formatDateBR, monthName, monthShort, money, priceAt, waiverLabel } from '@/lib/finance/core'
 import * as A from '@/lib/finance/actions'
 
 type Filter = 'todos' | 'aberto' | 'pago' | 'disp'
@@ -17,7 +17,8 @@ export default function CobrancasPage() {
   const params = useSearchParams()
   const { data, thisMonth, error } = useFinance()
   const [month, setMonth] = useState<Month>(thisMonth)
-  const [tab, setTab] = useState<'mensalistas' | 'avulsos'>(params.get('aba') === 'avulsos' ? 'avulsos' : 'mensalistas')
+  const aba = params.get('aba')
+  const [tab, setTab] = useState<'mensalistas' | 'grade' | 'avulsos'>(aba === 'avulsos' ? 'avulsos' : aba === 'grade' ? 'grade' : 'mensalistas')
 
   if (error) return <p className="txt-debito">Erro ao carregar: {error}</p>
   if (!data) return <LoadingPage />
@@ -27,9 +28,9 @@ export default function CobrancasPage() {
       <PageTitle title="Cobranças" subtitle="Mensalidades e avulsos do mês" />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <MonthNav month={month} onChange={setMonth} max={addMonths(thisMonth, 2)} />
-        <Segmented value={tab} onChange={setTab} options={[{ value: 'mensalistas', label: 'Mensalistas' }, { value: 'avulsos', label: 'Avulsos' }]} />
+        <Segmented value={tab} onChange={setTab} options={[{ value: 'mensalistas', label: 'Mensalistas' }, { value: 'grade', label: 'Grade' }, { value: 'avulsos', label: 'Avulsos' }]} />
       </div>
-      {tab === 'mensalistas' ? <Mensalistas month={month} /> : <Avulsos month={month} />}
+      {tab === 'mensalistas' ? <Mensalistas month={month} /> : tab === 'grade' ? <Grade month={month} /> : <Avulsos month={month} />}
     </div>
   )
 }
@@ -38,8 +39,13 @@ function Mensalistas({ month }: { month: Month }) {
   const { data, supabase, reload, today } = useFinance()
   const [filter, setFilter] = useState<Filter>('todos')
   const [sel, setSel] = useState<FinFee | null>(null)
+  const [player, setPlayer] = useState<string | null>(null)
+  const [picking, setPicking] = useState(false)
+  const [picked, setPicked] = useState<Set<string>>(new Set())
+  const [batchOpen, setBatchOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const d = data!
+  const closed = A.isClosed(d, month)
 
   const byId = useMemo(() => new Map(d.members.map(m => [m.id, m])), [d.members])
   const fees = d.fees.filter(f => f.reference_month === month).sort((a, b) => (byId.get(a.member_id)?.name || '').localeCompare(byId.get(b.member_id)?.name || '', 'pt-BR'))
@@ -51,6 +57,8 @@ function Mensalistas({ month }: { month: Month }) {
     disp: fees.filter(f => f.status === 'waived' || f.status === 'dm_leave'),
   }
   const shown = filter === 'todos' ? fees : groups[filter]
+  const charged = groups.aberto.length + groups.pago.length
+  const pct = charged ? Math.round((groups.pago.length / charged) * 100) : 0
 
   async function generate() {
     setBusy(true)
@@ -65,29 +73,54 @@ function Mensalistas({ month }: { month: Month }) {
     }
   }
 
+  function toggle(id: string) {
+    setPicked(prev => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+  function stopPicking() {
+    setPicking(false)
+    setPicked(new Set())
+  }
+
   return (
-    <div className="grid gap-4">
-      {missing.length > 0 && (
-        <div className="card-modern flex flex-wrap items-center gap-3 border-l-0 p-4">
-          <p className="flex-1 text-base">
+    <div className="grid grid-cols-1 gap-4">
+      {closed && <ClosedNotice month={month} />}
+      {!closed && missing.length > 0 && (
+        <div className="card-modern flex flex-wrap items-center gap-3 p-4">
+          <p className="min-w-[12rem] flex-1 text-base">
             {fees.length === 0 ? 'As cobranças deste mês ainda não foram geradas.' : `${missing.length} mensalista${missing.length > 1 ? 's' : ''} sem cobrança neste mês.`}
             <span className="block text-sm text-muted-foreground">
               {missing.length} × {price !== null ? money(price) : 'valor não definido'} (valor vigente em {monthName(month, { year: false })})
             </span>
           </p>
-          <Button onClick={generate} disabled={busy || price === null} className="btn-modern-green h-11 text-brand-navy">
+          <Button onClick={generate} disabled={busy || price === null} className="btn-modern-green h-11 w-full text-brand-navy sm:w-auto">
             Gerar {missing.length} cobrança{missing.length > 1 ? 's' : ''}
           </Button>
         </div>
       )}
 
       {fees.length > 0 && (
-        <>
-          <div className="grid grid-cols-3 gap-3">
-            <Stat label="Pagas" value={money(groups.pago.reduce((s, f) => s + f.amount, 0))} sub={`${groups.pago.length} jogadores`} tone="in" />
-            <Stat label="Em aberto" value={money(groups.aberto.reduce((s, f) => s + f.amount, 0))} sub={`${groups.aberto.length} jogadores`} tone="out" />
-            <Stat label="Dispensados" value={String(groups.disp.length)} sub="no mês" />
+        <div className="card-modern grid gap-3 p-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <p className="text-base"><span className="font-heading text-2xl font-extrabold tabular-nums">{groups.pago.length}</span> de {charged} pagas</p>
+            <p className="text-sm text-muted-foreground">
+              <span className="whitespace-nowrap txt-gramado font-semibold">{money(groups.pago.reduce((s, f) => s + f.amount, 0))}</span> recebido
+              {groups.aberto.length > 0 && <> · <span className="whitespace-nowrap txt-debito font-semibold">{money(groups.aberto.reduce((s, f) => s + f.amount, 0))}</span> em aberto</>}
+            </p>
           </div>
+          <div className="h-3 overflow-hidden rounded-full bg-[#FF0039]/15" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Mensalidades pagas">
+            <div className="h-full rounded-full bg-brand-green" style={{ width: `${pct}%` }} />
+          </div>
+          {groups.disp.length > 0 && <p className="text-sm text-muted-foreground">{groups.disp.length} dispensado{groups.disp.length > 1 ? 's' : ''} no mês (fora da conta).</p>}
+        </div>
+      )}
+
+      {fees.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <FilterChips
             value={filter}
             onChange={setFilter}
@@ -98,45 +131,213 @@ function Mensalistas({ month }: { month: Month }) {
               { value: 'disp', label: 'Dispensados', count: groups.disp.length },
             ]}
           />
-        </>
+          {!closed && groups.aberto.length > 1 && (
+            picking
+              ? <Button variant="outline" onClick={stopPicking}>Cancelar seleção</Button>
+              : <Button variant="outline" onClick={() => { setPicking(true); setFilter('aberto') }}><ListChecks className="size-5" /> Marcar vários</Button>
+          )}
+        </div>
       )}
 
       {fees.length === 0 && missing.length === 0 ? (
         <Empty title="Nenhum mensalista neste mês" text="Cadastre mensalistas na aba Grupo ou diga ao copiloto: “adiciona Lucas Prado como mensalista”." />
-      ) : (
-        <ul className="card-modern divide-y overflow-hidden p-0">
-          {shown.map(f => {
-            const m = byId.get(f.member_id)
-            return (
-              <li key={f.id}>
-                <button type="button" onClick={() => setSel(f)} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-muted/60">
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-base font-medium">{m?.name || 'Jogador removido'}</span>
-                    <span className="text-sm text-muted-foreground">
-                      {f.status === 'paid' && f.paid_at ? `Pago em ${formatDateBR(f.paid_at)}` : f.status === 'waived' || f.status === 'dm_leave' ? waiverLabel(f) : `Vence ${formatDateBR(f.due_date)}`}
+      ) : fees.length > 0 && (
+        <div className="card-modern overflow-hidden p-0">
+          <div className="hidden grid-cols-[minmax(0,1fr)_9rem_8rem_8rem] gap-3 border-b px-4 py-2 text-sm font-semibold text-muted-foreground sm:grid">
+            <span>Jogador</span><span>Data</span><span>Situação</span><span className="text-right">Valor</span>
+          </div>
+          <ul className="divide-y">
+            {shown.map(f => {
+              const m = byId.get(f.member_id)
+              const isOpen = f.status === 'pending' || f.status === 'overdue'
+              const canPick = picking && isOpen
+              const info = f.status === 'paid' && f.paid_at ? `Pago em ${formatDateBR(f.paid_at)}` : f.status === 'waived' || f.status === 'dm_leave' ? waiverLabel(f) : `Vence ${formatDateBR(f.due_date)}`
+              return (
+                <li key={f.id} className="flex items-stretch">
+                  {picking && (
+                    <label className={`grid w-12 shrink-0 place-items-center ${canPick ? 'cursor-pointer' : 'opacity-30'}`}>
+                      <input type="checkbox" disabled={!canPick} checked={picked.has(f.id)} onChange={() => toggle(f.id)} aria-label={`Selecionar ${m?.name || 'jogador'}`} className="size-5 accent-[#00C853]" />
+                    </label>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => (canPick ? toggle(f.id) : picking ? undefined : setSel(f))}
+                    className={`flex min-w-0 flex-1 items-center gap-3 py-3 text-left hover:bg-muted/60 sm:grid sm:grid-cols-[minmax(0,1fr)_9rem_8rem_8rem] ${picking ? 'pr-4' : 'px-4'}`}
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-base font-medium leading-snug">{m?.name || 'Jogador removido'}</span>
+                      <span className="block text-sm text-muted-foreground sm:hidden">{info}</span>
                     </span>
-                  </span>
-                  <StatusChip fee={f} today={today} />
-                  <span className="w-24 text-right text-base font-semibold tabular-nums">{f.status === 'waived' || f.status === 'dm_leave' ? '—' : money(f.amount)}</span>
-                </button>
-              </li>
-            )
-          })}
-          {shown.length === 0 && <li className="px-4 py-6 text-center text-base text-muted-foreground">Nada aqui neste filtro.</li>}
-        </ul>
+                    <span className="hidden text-sm text-muted-foreground sm:block">{info}</span>
+                    <span className="hidden sm:block"><StatusChip fee={f} today={today} /></span>
+                    <span className="flex shrink-0 flex-col items-end gap-1">
+                      <span className="whitespace-nowrap text-base font-semibold tabular-nums">{f.status === 'waived' || f.status === 'dm_leave' ? '—' : money(f.amount)}</span>
+                      <span className="sm:hidden"><StatusChip fee={f} today={today} /></span>
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+            {shown.length === 0 && <li className="px-4 py-6 text-center text-base text-muted-foreground">Nada aqui neste filtro.</li>}
+          </ul>
+        </div>
       )}
 
-      {sel && <FeeSheet fee={sel} onClose={() => setSel(null)} />}
+      {picking && picked.size > 0 && (
+        <div className="sticky bottom-24 z-30 flex items-center justify-between gap-3 rounded-2xl bg-brand-navy p-3 pl-4 text-white shadow-lg md:bottom-4">
+          <span className="text-base">{picked.size} selecionada{picked.size > 1 ? 's' : ''} · {money(fees.filter(f => picked.has(f.id)).reduce((s, f) => s + f.amount, 0))}</span>
+          <Button onClick={() => setBatchOpen(true)} className="btn-modern-green h-11 text-brand-navy">Marcar como pagas</Button>
+        </div>
+      )}
+
+      {sel && <FeeSheet fee={sel} onClose={() => setSel(null)} onOpenPlayer={id => { setSel(null); setPlayer(id) }} />}
+      {player && <PlayerSheet memberId={player} onClose={() => setPlayer(null)} />}
+      {batchOpen && <BatchPay feeIds={[...picked]} onClose={() => setBatchOpen(false)} onDone={stopPicking} />}
     </div>
   )
 }
 
-function Stat({ label, value, sub, tone }: { label: string; value: string; sub: string; tone?: 'in' | 'out' }) {
+function ClosedNotice({ month }: { month: Month }) {
   return (
-    <div className="card-modern p-3 sm:p-4">
-      <p className="text-sm text-muted-foreground">{label}</p>
-      <p className={`mt-0.5 text-lg font-bold tabular-nums sm:text-xl ${tone === 'in' ? 'txt-gramado' : tone === 'out' ? 'txt-debito' : ''}`}>{value}</p>
-      <p className="text-sm text-muted-foreground">{sub}</p>
+    <div className="card-modern flex items-start gap-3 p-4">
+      <Lock className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden />
+      <p className="text-base">
+        {monthName(month, { capital: true })} está fechado. Para alterar lançamentos, reabra o mês na Prestação de contas.
+      </p>
+    </div>
+  )
+}
+
+function BatchPay({ feeIds, onClose, onDone }: { feeIds: string[]; onClose: () => void; onDone: () => void }) {
+  const { data, supabase, reload, today } = useFinance()
+  const d = data!
+  const [date, setDate] = useState(today)
+  const [busy, setBusy] = useState(false)
+  const fees = d.fees.filter(f => feeIds.includes(f.id))
+  const names = fees.map(f => d.members.find(m => m.id === f.member_id)?.name.split(' ')[0] || '?')
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault()
+    setBusy(true)
+    try {
+      const undo = await A.payFeesBatch(supabase, d, { feeIds, date })
+      await reload()
+      toast.success(`${fees.length} mensalidades pagas`, {
+        action: { label: 'Desfazer', onClick: () => void undo().then(reload).then(() => toast('Lançamento desfeito')) },
+      })
+      onDone()
+      onClose()
+    } catch (err) {
+      toast.error('Não consegui salvar', { description: (err as Error).message })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Modal open onOpenChange={o => !o && onClose()} title={`Marcar ${fees.length} como pagas`} description={`${names.join(', ')} · total ${money(fees.reduce((s, f) => s + f.amount, 0))}`}>
+      <form onSubmit={submit} className="grid gap-4">
+        <Field label="Pagas em"><Input type="date" value={date} max={today} onChange={e => setDate(e.target.value)} required /></Field>
+        <Button type="submit" disabled={busy} className="btn-modern-green h-12 text-base text-brand-navy">Confirmar</Button>
+      </form>
+    </Modal>
+  )
+}
+
+/** Ficha do jogador: histórico mês a mês, quanto deve e atalho para cobrar. */
+function PlayerSheet({ memberId, onClose }: { memberId: string; onClose: () => void }) {
+  const { data, today } = useFinance()
+  const d = data!
+  const member = d.members.find(m => m.id === memberId)
+  if (!member) return null
+  const history = d.fees.filter(f => f.member_id === memberId).sort((a, b) => b.reference_month.localeCompare(a.reference_month))
+  const open = A.openFeesOf(d, memberId)
+  const owed = open.reduce((s, f) => s + f.amount, 0)
+  const paid = history.filter(f => f.status === 'paid')
+  const link = open.length ? A.whatsappLink(member.phone, A.chargeMessage(d, member, open)) : null
+
+  return (
+    <Modal open onOpenChange={o => !o && onClose()} title={member.name} description={`${MEMBER_TYPE_LABELS[member.member_type] || member.member_type} · ${paid.length} mensalidade${paid.length === 1 ? '' : 's'} paga${paid.length === 1 ? '' : 's'}`}>
+      <div className="grid gap-4">
+        <div className="rounded-xl bg-muted p-4">
+          {owed > 0 ? (
+            <p className="text-base">Deve <span className="whitespace-nowrap font-heading text-xl font-extrabold txt-debito">{money(owed)}</span> em {open.length} mês{open.length > 1 ? 'es' : ''}</p>
+          ) : (
+            <p className="text-base font-semibold txt-gramado">Em dia</p>
+          )}
+        </div>
+        {open.length > 0 && (link ? (
+          <a href={link} target="_blank" rel="noreferrer" className="btn-modern-green flex h-12 items-center justify-center gap-2 text-base text-brand-navy"><MessageCircle className="size-5" /> Cobrar no WhatsApp</a>
+        ) : (
+          <p className="text-sm text-muted-foreground">Sem telefone cadastrado. Cadastre na aba Grupo para cobrar pelo WhatsApp.</p>
+        ))}
+        <ul className="max-h-72 divide-y overflow-y-auto rounded-xl border">
+          {history.map(f => (
+            <li key={f.id} className="flex items-center justify-between gap-3 px-3 py-2">
+              <span className="text-base">{monthName(f.reference_month, { capital: true })}</span>
+              <span className="flex items-center gap-2">
+                <span className="whitespace-nowrap text-sm tabular-nums">{f.status === 'waived' || f.status === 'dm_leave' ? '—' : money(f.amount)}</span>
+                <StatusChip fee={f} today={today} />
+              </span>
+            </li>
+          ))}
+          {history.length === 0 && <li className="px-3 py-4 text-center text-base text-muted-foreground">Nenhuma mensalidade ainda.</li>}
+        </ul>
+      </div>
+    </Modal>
+  )
+}
+
+/** Grade jogador × mês: últimos 6 meses até o mês escolhido, com o total devido. */
+function Grade({ month }: { month: Month }) {
+  const { data, today } = useFinance()
+  const d = data!
+  const [player, setPlayer] = useState<string | null>(null)
+  const months = Array.from({ length: 6 }, (_, i) => addMonths(month, i - 5))
+  const people = d.members
+    .filter(m => m.member_type === 'mensalista' && (m.status === 'active' || d.fees.some(f => f.member_id === m.id && months.includes(f.reference_month))))
+    .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+  const cell = new Map(d.fees.map(f => [`${f.member_id}|${f.reference_month}`, f]))
+  const tone = (f?: FinFee) => {
+    if (!f) return { cls: 'bg-muted text-muted-foreground', label: '·', title: 'Sem cobrança' }
+    if (f.status === 'paid') return { cls: 'bg-brand-green/25 text-brand-navy dark:text-white', label: '✓', title: 'Pago' }
+    if (f.status === 'waived' || f.status === 'dm_leave') return { cls: 'bg-muted text-muted-foreground', label: f.status === 'dm_leave' ? 'DM' : 'D', title: waiverLabel(f) }
+    return f.due_date < today ? { cls: 'bg-[#FF0039] text-white', label: '!', title: 'Atrasado' } : { cls: 'bg-[#FF0039]/20 txt-debito', label: '○', title: 'Em aberto' }
+  }
+
+  if (!people.length) return <Empty title="Nenhum mensalista" text="Cadastre jogadores na aba Grupo." />
+  return (
+    <div className="grid grid-cols-1 gap-3">
+      <p className="text-sm text-muted-foreground">✓ pago · ○ em aberto · ! atrasado · DM/D dispensado. Toque no nome para ver a ficha.</p>
+      <div className="card-modern overflow-x-auto p-0">
+        <table className="w-full min-w-[34rem] border-collapse text-sm">
+          <thead>
+            <tr className="border-b text-muted-foreground">
+              <th scope="col" className="sticky left-0 bg-card px-3 py-2 text-left font-semibold">Jogador</th>
+              {months.map(m => <th key={m} scope="col" className="px-1 py-2 text-center font-semibold">{monthShort(m)}</th>)}
+              <th scope="col" className="px-3 py-2 text-right font-semibold">Deve</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y">
+            {people.map(p => {
+              const owed = A.openFeesOf(d, p.id).reduce((s, f) => s + f.amount, 0)
+              return (
+                <tr key={p.id}>
+                  <th scope="row" className="sticky left-0 max-w-[9rem] bg-card px-3 py-1.5 text-left font-medium">
+                    <button type="button" onClick={() => setPlayer(p.id)} className="block w-full truncate text-left text-base hover:underline">{p.name}</button>
+                  </th>
+                  {months.map(m => {
+                    const t = tone(cell.get(`${p.id}|${m}`))
+                    return <td key={m} className="px-1 py-1.5 text-center"><span title={t.title} className={`inline-grid size-8 place-items-center rounded-lg text-xs font-bold ${t.cls}`}>{t.label}</span></td>
+                  })}
+                  <td className={`whitespace-nowrap px-3 py-1.5 text-right font-semibold tabular-nums ${owed > 0 ? 'txt-debito' : 'text-muted-foreground'}`}>{owed > 0 ? money(owed) : '—'}</td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+      {player && <PlayerSheet memberId={player} onClose={() => setPlayer(null)} />}
     </div>
   )
 }
@@ -147,7 +348,7 @@ function StatusChip({ fee, today }: { fee: FinFee; today: string }) {
   return <Chip kind="aberto">{fee.due_date < today ? 'Atrasado' : 'Em aberto'}</Chip>
 }
 
-function FeeSheet({ fee, onClose }: { fee: FinFee; onClose: () => void }) {
+function FeeSheet({ fee, onClose, onOpenPlayer }: { fee: FinFee; onClose: () => void; onOpenPlayer: (memberId: string) => void }) {
   const { data, supabase, reload, today } = useFinance()
   const d = data!
   const member = d.members.find(m => m.id === fee.member_id)
@@ -175,27 +376,34 @@ function FeeSheet({ fee, onClose }: { fee: FinFee; onClose: () => void }) {
   const title = `${member?.name || 'Jogador'} · ${monthName(fee.reference_month, { year: false })}`
   const isOpen = fee.status === 'pending' || fee.status === 'overdue'
   const isWaived = fee.status === 'waived' || fee.status === 'dm_leave'
+  const closed = A.isClosed(d, fee.reference_month)
+  const wa = isOpen && member ? A.whatsappLink(member.phone, A.chargeMessage(d, member, A.openFeesOf(d, member.id))) : null
 
   return (
     <Modal open onOpenChange={o => !o && onClose()} title={title} description={isWaived ? `Dispensado: ${waiverLabel(fee)}` : fee.status === 'paid' ? `Pago em ${formatDateBR(fee.paid_at || '')} · ${money(fee.amount)}` : `Em aberto · ${money(fee.amount)}`}>
       {mode === 'menu' && (
         <div className="grid gap-2">
-          {isOpen && (
+          {closed && <p className="text-base text-muted-foreground">Mês fechado. Reabra na Prestação de contas para alterar.</p>}
+          {!closed && isOpen && (
             <>
               <Button onClick={() => setMode('pagar')} className="btn-modern-green h-12 text-base text-brand-navy">Marcar como pago</Button>
               <Button variant="outline" onClick={() => setMode('dispensar')} className="h-12">Dispensar neste mês</Button>
             </>
           )}
-          {fee.status === 'paid' && (
+          {wa && (
+            <a href={wa} target="_blank" rel="noreferrer" className="flex h-12 items-center justify-center gap-2 rounded-xl border text-base font-semibold hover:bg-muted"><MessageCircle className="size-5" /> Cobrar no WhatsApp</a>
+          )}
+          {!closed && fee.status === 'paid' && (
             <Button variant="outline" disabled={busy} onClick={() => run(() => A.unpayFee(supabase, d, fee), 'Pagamento desfeito')} className="h-12">
               Desfazer pagamento
             </Button>
           )}
-          {isWaived && (
+          {!closed && isWaived && (
             <Button variant="outline" disabled={busy} onClick={() => run(() => A.unwaiveFee(supabase, d, fee), 'Voltou a cobrar')} className="h-12">
               Voltar a cobrar ({money(priceAt(d.prices, 'mensalidade', fee.reference_month) ?? 0)})
             </Button>
           )}
+          {member && <Button variant="ghost" onClick={() => onOpenPlayer(member.id)} className="h-11">Ver ficha de {member.name.split(' ')[0]}</Button>}
         </div>
       )}
 
@@ -248,6 +456,7 @@ function Avulsos({ month }: { month: Month }) {
   const d = data!
   const [adding, setAdding] = useState(false)
   const [busyId, setBusyId] = useState<string | null>(null)
+  const closed = A.isClosed(d, month)
   const list = d.guests.filter(g => g.match_date.slice(0, 7) === month)
   const paid = list.filter(g => g.paid)
   const open = list.filter(g => !g.paid)
@@ -279,13 +488,14 @@ function Avulsos({ month }: { month: Month }) {
   }
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
+      {closed && <ClosedNotice month={month} />}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-base">
           <Amount value={paid.reduce((s, g) => s + g.amount, 0)} tone="in" className="font-semibold" /> recebido
           {open.length > 0 && <> · <Amount value={open.reduce((s, g) => s + g.amount, 0)} className="font-semibold txt-debito" /> em aberto</>}
         </p>
-        <Button onClick={() => setAdding(true)} className="bg-brand-navy text-white hover:bg-brand-navy-light">
+        <Button onClick={() => setAdding(true)} disabled={closed} className="bg-brand-navy text-white hover:bg-brand-navy-light">
           <Plus className="size-5" /> Avulso do dia
         </Button>
       </div>
@@ -295,16 +505,20 @@ function Avulsos({ month }: { month: Month }) {
       ) : (
         <ul className="card-modern divide-y overflow-hidden p-0">
           {list.map(g => (
-            <li key={g.id} className="flex items-center gap-3 px-4 py-3">
+            <li key={g.id} className="flex items-center gap-2 py-2 pl-4 pr-2 sm:gap-3">
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-base font-medium">{g.name}</span>
-                <span className="text-sm text-muted-foreground">Jogo em {formatDateBR(g.match_date)}</span>
+                <span className="block text-base font-medium leading-snug">{g.name}</span>
+                <span className="block text-sm text-muted-foreground">Jogo em {formatDateBR(g.match_date)}</span>
               </span>
-              <button type="button" disabled={busyId === g.id} onClick={() => toggle(g)} aria-label={g.paid ? 'Marcar como em aberto' : 'Marcar como pago'} className="min-h-11">
-                {g.paid ? <Chip kind="pago">Pago</Chip> : <Chip kind="aberto">Em aberto</Chip>}
+              <span className="flex shrink-0 flex-col items-end gap-1">
+                <span className="whitespace-nowrap text-base font-semibold tabular-nums">{money(g.amount)}</span>
+                <button type="button" disabled={closed || busyId === g.id} onClick={() => toggle(g)} aria-label={g.paid ? 'Marcar como em aberto' : 'Marcar como pago'}>
+                  {g.paid ? <Chip kind="pago">Pago</Chip> : <Chip kind="aberto">Em aberto</Chip>}
+                </button>
+              </span>
+              <button type="button" onClick={() => remove(g)} disabled={closed || busyId === g.id} aria-label={`Apagar avulso de ${g.name}`} className="grid size-11 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:txt-debito">
+                <Trash2 className="size-5" />
               </button>
-              <span className="w-20 text-right text-base font-semibold tabular-nums">{money(g.amount)}</span>
-              <button type="button" onClick={() => remove(g)} disabled={busyId === g.id} className="text-sm text-muted-foreground hover:txt-debito">Apagar</button>
             </li>
           ))}
         </ul>

@@ -45,6 +45,7 @@ export type Row = { k: string; v: string }
 
 export type Intent =
   | { type: 'fee_payment'; memberId: string; name: string; month: Month; feeId: string | null; date: string; amount: number }
+  | { type: 'fee_batch'; date: string; items: { memberId: string; name: string; month: Month; feeId: string | null; amount: number }[] }
   | { type: 'waive'; memberId: string; name: string; months: Month[]; reason: WaiverReason; feeIds: (string | null)[] }
   | { type: 'guest'; memberId: string | null; name: string; date: string; amount: number; paid: boolean }
   | { type: 'expense'; date: string; description: string; amount: number; category: string; customCategoryId: string | null }
@@ -340,6 +341,63 @@ export function parseCommand(text: string, ctx: CopilotContext): ParseResult {
         { k: 'Data', v: dateRow },
         G,
       ],
+    }
+  }
+
+  // ── Vários pagamentos numa frase: "Bruno, Diego e Rafael pagaram dezembro" ──
+  if (hits.length > 1 && /(,|\se\s)/.test(t)) {
+    const segs = t.split(/,|\se\s/).map(x => ' ' + x + ' ')
+    const people: CopilotMember[] = []
+    // As vírgulas já saíram na normalização: em cada trecho, tira primeiro os nomes completos
+    // e depois procura nome ou sobrenome em cada palavra que sobrou.
+    for (const seg of segs) {
+      let rest = seg
+      for (const p of active.filter(p => word(norm(p.name).trim()).test(seg))) {
+        if (!people.includes(p)) people.push(p)
+        rest = stripName(rest, p.name)
+      }
+      for (const w of rest.trim().split(/\s+/).filter(x => x.length > 2)) {
+        const f = findMembers(' ' + w + ' ', active)
+        if (f.length > 1) return err(`Achei mais de um: ${f.map(p => p.name).join(', ')}. Escreva nome e sobrenome.`)
+        if (f.length === 1 && !people.includes(f[0])) people.push(f[0])
+      }
+    }
+    if (people.length > 1) {
+      const pos = (p: CopilotMember) => { const i = t.indexOf(norm(p.name).trim()); return i >= 0 ? i : t.indexOf(norm(p.name).split(/\s+/)[0]) }
+      people.sort((a, b) => pos(a) - pos(b))
+      let rest = t
+      for (const p of people) rest = stripName(rest, p.name)
+      const ms = mesesNoTexto(rest)
+      const problems: string[] = []
+      const items = people.map(p => {
+        if (p.member_type !== 'mensalista') { problems.push(`${p.name} é ${MEMBER_TYPE_LABELS[p.member_type]?.toLowerCase() || p.member_type}`); return null }
+        const mine = ctx.fees.filter(f => f.member_id === p.id)
+        let month: Month
+        if (ms.length) month = resolveMonth(ms[0].mo, ms[0].year, thisMonth)
+        else {
+          const open = mine.filter(f => f.status === 'pending' || f.status === 'overdue').sort((a, b) => (a.reference_month < b.reference_month ? -1 : 1))
+          if (!open.length) { problems.push(`${p.name} não tem mensalidade em aberto`); return null }
+          month = open[0].reference_month
+        }
+        const fee = mine.find(f => f.reference_month === month) || null
+        if (fee?.status === 'paid') { problems.push(`${p.name} já pagou ${monthName(month, { year: false })}`); return null }
+        if (fee && (fee.status === 'waived' || fee.status === 'dm_leave')) { problems.push(`${p.name} está dispensado em ${monthName(month, { year: false })}`); return null }
+        return { memberId: p.id, name: p.name, month, feeId: fee?.id || null, amount: amount ?? priceAt(ctx.prices, 'mensalidade', month) ?? 0 }
+      })
+      if (problems.length) return err(problems.join('; ') + '. Tire esses da frase e tente de novo.')
+      const list = items.filter((x): x is NonNullable<typeof x> => !!x)
+      const total = list.reduce((s, x) => s + x.amount, 0)
+      return {
+        ok: true,
+        intent: { type: 'fee_batch', date, items: list },
+        rows: [
+          { k: 'Ação', v: `${list.length} mensalidades pagas` },
+          ...list.map(x => ({ k: x.name, v: `${monthName(x.month, { capital: true })} · ${money(x.amount)}` })),
+          { k: 'Pago em', v: dateRow },
+          { k: 'Total', v: money(total) },
+          G,
+        ],
+      }
     }
   }
 

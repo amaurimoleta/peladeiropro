@@ -1,11 +1,11 @@
 'use client'
 
 import Link from 'next/link'
-import { ArrowRight, FileText, Repeat } from 'lucide-react'
+import { AlertTriangle, ArrowRight, FileText, Lock, Repeat } from 'lucide-react'
 import { useFinance } from '@/components/fin/finance-provider'
 import { Amount, Chip, LoadingPage, Panel } from '@/components/fin/ui'
-import { balanceUntil, buildReport, formatDateBR, monthName, money, priceAt, expenseCategoryLabel } from '@/lib/finance/core'
-import { missingFees, pendingRecurring } from '@/lib/finance/actions'
+import { addMonths, balanceUntil, buildReport, monthName, money, priceAt } from '@/lib/finance/core'
+import { isClosed, missingFees, pendingRecurring } from '@/lib/finance/actions'
 
 export default function ResumoPage() {
   const { data, ledger, thisMonth, groupId, error } = useFinance()
@@ -24,30 +24,28 @@ export default function ResumoPage() {
   const toGenerate = missingFees(data, thisMonth)
   const fixas = pendingRecurring(data, thisMonth)
   const mens = priceAt(data.prices, 'mensalidade', thisMonth)
+  const prev = addMonths(thisMonth, -1)
+  const prevToClose = !isClosed(data, prev) && data.fees.some(f => f.reference_month === prev)
   const pct = c.paidCount + c.openCount ? Math.round((c.paidCount / (c.paidCount + c.openCount)) * 100) : 0
-  const catName = new Map(data.categories.map(x => [x.id, x.name]))
 
-  // Últimos lançamentos (pagamentos, avulsos, despesas)
-  const recent = [
-    ...data.fees.filter(f => f.status === 'paid' && f.paid_at).map(f => ({ date: f.paid_at!.slice(0, 10), label: `${byId.get(f.member_id)?.name || 'Jogador'} · ${monthName(f.reference_month, { year: false })}`, value: f.amount, tone: 'in' as const })),
-    ...data.guests.filter(g => g.paid).map(g => ({ date: g.match_date, label: `${g.name} · avulso`, value: g.amount, tone: 'in' as const })),
-    ...data.expenses.map(e => ({ date: e.expense_date, label: (() => { const cat = expenseCategoryLabel({ category: e.category, custom_category: e.custom_category_id ? catName.get(e.custom_category_id) : null }); return e.description === cat ? cat : `${e.description} · ${cat}` })(), value: e.amount, tone: 'out' as const })),
-  ]
-    .sort((a, b) => (a.date < b.date ? 1 : -1))
-    .slice(0, 6)
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <h1 className="sr-only">Resumo</h1>
 
       {/* Cartão-placar */}
       <section className="gradient-brand relative overflow-hidden rounded-2xl p-5 text-white shadow-lg sm:p-6">
         <p className="text-sm font-medium text-white/75">Saldo em caixa</p>
-        <p className="mt-1 font-heading text-[2.5rem] font-extrabold leading-none tabular-nums">{money(saldo)}</p>
-        <p className="mt-2 flex flex-wrap gap-x-3 gap-y-0.5 text-base text-white/80">
-          <span>Em {monthName(thisMonth, { year: false })}:</span>
-          <span className="font-semibold tabular-nums text-brand-green-light">+ {money(c.income)}</span>
-          <span className="font-semibold tabular-nums text-[#FF8FA3]">− {money(c.expenses)}</span>
+        <p className={`mt-1 font-heading text-[2.5rem] font-extrabold leading-none tabular-nums ${saldo < 0 ? 'text-[#FF8FA3]' : ''}`}>{saldo < 0 ? '−\u00A0' + money(-saldo) : money(saldo)}</p>
+        {saldo < 0 && (
+          <p className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-[#FF0039] px-2.5 py-1 text-sm font-semibold text-white">
+            <AlertTriangle className="size-4" aria-hidden /> Caixa negativo: as saídas passaram as entradas
+          </p>
+        )}
+        <p className="mt-3 text-sm text-white/75">Em {monthName(thisMonth, { year: false })}</p>
+        <p className="flex flex-wrap gap-x-4 gap-y-0.5 text-base">
+          <span className="whitespace-nowrap font-semibold tabular-nums text-brand-green-light">+&nbsp;{money(c.income)}</span>
+          <span className="whitespace-nowrap font-semibold tabular-nums text-[#FF8FA3]">−&nbsp;{money(c.expenses)}</span>
         </p>
         <div className="mt-5 flex flex-wrap gap-2">
           <Link href={`${base}/prestacao`} className="inline-flex h-11 items-center gap-2 rounded-xl bg-white/15 px-4 text-base font-semibold hover:bg-white/25">
@@ -56,7 +54,7 @@ export default function ResumoPage() {
         </div>
       </section>
 
-      {(toGenerate.length > 0 || fixas.length > 0) && (
+      {(toGenerate.length > 0 || fixas.length > 0 || prevToClose) && (
         <div className="grid gap-3 sm:grid-cols-2">
           {toGenerate.length > 0 && (
             <Link href={`${base}/cobrancas`} className="card-modern lift flex items-center gap-3 p-4">
@@ -74,6 +72,13 @@ export default function ResumoPage() {
               <span className="flex-1 text-base">
                 {fixas.length} despesa{fixas.length > 1 ? 's' : ''} fixa{fixas.length > 1 ? 's' : ''} a lançar em {monthName(thisMonth, { year: false })}
               </span>
+              <ArrowRight className="size-5 text-muted-foreground" />
+            </Link>
+          )}
+          {prevToClose && (
+            <Link href={`${base}/prestacao`} className="card-modern lift flex items-center gap-3 p-4">
+              <Lock className="size-5 text-muted-foreground" />
+              <span className="flex-1 text-base">Apresentar e fechar {monthName(prev, { year: false })}</span>
               <ArrowRight className="size-5 text-muted-foreground" />
             </Link>
           )}
@@ -136,43 +141,6 @@ export default function ResumoPage() {
             <Link href={`${base}/cobrancas`} className="mt-2 inline-block text-sm font-semibold txt-gramado hover:underline">
               Ver todos os {new Set(openFees.map(f => f.member_id)).size}
             </Link>
-          )}
-        </Panel>
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-2">
-        <Panel title="Últimos 3 meses">
-          <ul className="divide-y">
-            {report.lastMonths.map(s => (
-              <li key={s.month} className="grid grid-cols-[1fr_auto_auto] items-center gap-3 py-2.5 text-base">
-                <span className="capitalize">{monthName(s.month, { year: false })}</span>
-                <Amount value={s.income} tone="in" />
-                <Amount value={s.expenses} tone="out" />
-              </li>
-            ))}
-            <li className="grid grid-cols-[1fr_auto_auto] items-center gap-3 py-2.5 text-base font-semibold">
-              <span>Média mensal</span>
-              <Amount value={report.avgIncome} tone="in" />
-              <Amount value={report.avgExpenses} tone="out" />
-            </li>
-          </ul>
-        </Panel>
-
-        <Panel title="Últimos lançamentos">
-          {recent.length === 0 ? (
-            <p className="text-base text-muted-foreground">Nada lançado ainda. Use o copiloto para começar.</p>
-          ) : (
-            <ul className="divide-y">
-              {recent.map((r, i) => (
-                <li key={i} className="flex items-center justify-between gap-3 py-2.5">
-                  <span className="min-w-0">
-                    <span className="block truncate text-base">{r.label}</span>
-                    <span className="text-sm text-muted-foreground">{formatDateBR(r.date)}</span>
-                  </span>
-                  <Amount value={r.value} tone={r.tone} className="text-base font-semibold" />
-                </li>
-              ))}
-            </ul>
           )}
         </Panel>
       </div>

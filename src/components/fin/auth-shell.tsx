@@ -1,0 +1,30 @@
+import Link from 'next/link'
+import { Logo } from '@/components/shared/logo'
+
+// Moldura das telas de entrada (login, cadastro, convite): marca à esquerda no
+// computador, faixa no topo no celular, formulário em destaque.
+export function AuthShell({ title, subtitle, children, footer }: { title: string; subtitle?: string; children: React.ReactNode; footer?: React.ReactNode }) {
+  return (
+    <div className="grid min-h-dvh bg-background lg:grid-cols-[1fr_1.1fr]">
+      <aside className="gradient-brand flex flex-col justify-between px-6 py-5 text-white lg:px-12 lg:py-10">
+        <Link href="/" aria-label="PeladeiroPro, página inicial" className="w-fit">
+          <Logo size="sm" variant="white" />
+        </Link>
+        <div className="hidden max-w-md lg:block">
+          <p className="text-balance font-heading text-[2.5rem] font-extrabold leading-[1.1] tracking-tight">A tesouraria da pelada, sem planilha e sem climão.</p>
+          <p className="mt-4 text-lg text-white/75">Mensalidades, avulsos, despesas e prestação de contas do grupo num lugar só.</p>
+        </div>
+        <p className="hidden text-sm text-white/60 lg:block">Grátis. Jogador não precisa de conta.</p>
+      </aside>
+
+      <main className="flex items-start justify-center px-4 py-10 sm:items-center sm:px-6">
+        <div className="w-full max-w-sm">
+          <h1 className="font-heading text-[1.75rem] font-extrabold tracking-tight text-brand-navy dark:text-white">{title}</h1>
+          {subtitle && <p className="mt-1 text-base text-muted-foreground">{subtitle}</p>}
+          <div className="mt-8">{children}</div>
+          {footer && <div className="mt-8 text-base text-muted-foreground">{footer}</div>}
+        </div>
+      </main>
+    </div>
+  )
+}

@@ -2,7 +2,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { logAudit } from '@/lib/audit'
-import { type Month, type PriceKind, type WaiverReason, priceAt, toMonth } from './core'
+import { EXPENSE_CATEGORY_LABELS, type Month, type PriceKind, type WaiverReason, monthName, priceAt, toMonth } from './core'
 import type { FinData, FinFee, FinMember } from '@/components/fin/finance-provider'
 
 export type Undo = () => Promise<void>
@@ -275,4 +275,81 @@ export async function launchRecurring(sb: SupabaseClient, data: FinData, m: Mont
   check(await sb.from('recurring_expenses').update({ last_generated_month: m }).in('id', list.map(r => r.id)))
   await logAudit(sb, { groupId: data.group.id, action: 'generate_recurring', entityType: 'expense', details: { month: m, count: list.length } })
   return list.length
+}
+
+// ---------------------------------------------------------------------------
+// Lote, fechamento do mês, cobrança no WhatsApp e exportação
+
+export const isClosed = (data: FinData, m: Month) => data.closedMonths.includes(m)
+
+/** Marca várias mensalidades como pagas de uma vez, com um único desfazer. */
+export async function payFeesBatch(sb: SupabaseClient, data: FinData, p: { feeIds: string[]; date: string }): Promise<Undo> {
+  const before = data.fees.filter(f => p.feeIds.includes(f.id))
+  if (!before.length) return async () => {}
+  check(await sb.from('monthly_fees').update({ status: 'paid', paid_at: paidAtISO(p.date), payment_method: 'pix' }).in('id', before.map(f => f.id)))
+  await logAudit(sb, { groupId: data.group.id, action: 'mark_fee_paid', entityType: 'monthly_fee', details: { count: before.length, months: [...new Set(before.map(f => f.reference_month))] } })
+  return async () => {
+    for (const f of before) check(await sb.from('monthly_fees').update({ status: f.status, paid_at: f.paid_at }).eq('id', f.id))
+  }
+}
+
+export async function closeMonth(sb: SupabaseClient, data: FinData, m: Month): Promise<Undo> {
+  check(await sb.from('closed_months').insert({ group_id: data.group.id, month: m }))
+  await logAudit(sb, { groupId: data.group.id, action: 'close_month', entityType: 'month', details: { month: m } })
+  return async () => { check(await sb.from('closed_months').delete().eq('group_id', data.group.id).eq('month', m)) }
+}
+
+export async function reopenMonth(sb: SupabaseClient, data: FinData, m: Month): Promise<void> {
+  check(await sb.from('closed_months').delete().eq('group_id', data.group.id).eq('month', m))
+  await logAudit(sb, { groupId: data.group.id, action: 'reopen_month', entityType: 'month', details: { month: m } })
+}
+
+/** Mensalidades em aberto de um jogador (todas as competências), da mais antiga para a mais nova. */
+export function openFeesOf(data: FinData, memberId: string): FinFee[] {
+  return data.fees
+    .filter(f => f.member_id === memberId && (f.status === 'pending' || f.status === 'overdue'))
+    .sort((a, b) => a.reference_month.localeCompare(b.reference_month))
+}
+
+/** Texto de cobrança para o WhatsApp: meses, total e chave PIX do grupo. */
+export function chargeMessage(data: FinData, member: FinMember, fees: FinFee[]): string {
+  const first = member.name.trim().split(/\s+/)[0]
+  const brl = (n: number) => 'R$ ' + n.toFixed(2).replace('.', ',')
+  const total = fees.reduce((s, f) => s + f.amount, 0)
+  const meses = fees.map(f => `• ${monthName(f.reference_month)}: ${brl(f.amount)}`).join('\n')
+  const pix = data.group.pix_key
+    ? `\n\nChave PIX: ${data.group.pix_key}${data.group.pix_beneficiary_name ? `\nFavorecido: ${data.group.pix_beneficiary_name}` : ''}`
+    : ''
+  const head = fees.length === 1
+    ? `Fala, ${first}! Tá em aberto a mensalidade de ${monthName(fees[0].reference_month)} da ${data.group.name.trim()}: ${brl(total)}.`
+    : `Fala, ${first}! Tem ${fees.length} mensalidades em aberto na ${data.group.name.trim()}, total de ${brl(total)}:\n${meses}`
+  return `${head}${pix}\n\nQuando acertar, me manda o comprovante. Valeu! ⚽`
+}
+
+/** Link wa.me com o número no formato internacional (assume Brasil se vier sem DDI). */
+export function whatsappLink(phone: string | null, text: string): string | null {
+  const digits = (phone || '').replace(/\D/g, '')
+  if (digits.length < 10) return null
+  const full = digits.length <= 11 ? '55' + digits : digits
+  return `https://wa.me/${full}?text=${encodeURIComponent(text)}`
+}
+
+/** Planilha (CSV com ;) de todos os lançamentos do ano, para abrir no Excel. */
+export function yearCsv(data: FinData, year: string): string {
+  const byId = new Map(data.members.map(m => [m.id, m.name]))
+  const catName = new Map(data.categories.map(c => [c.id, c.name]))
+  const num = (n: number) => n.toFixed(2).replace('.', ',')
+  const br = (iso: string | null) => (iso ? iso.slice(0, 10).split('-').reverse().join('/') : '')
+  const esc = (s: string) => (/[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s)
+  const rows: string[][] = [['Tipo', 'Competência', 'Data', 'Descrição', 'Situação', 'Valor (R$)']]
+  const status: Record<string, string> = { paid: 'Pago', pending: 'Em aberto', overdue: 'Atrasado', waived: 'Dispensado', dm_leave: 'DM' }
+  for (const f of data.fees.filter(f => f.reference_month.startsWith(year)))
+    rows.push(['Mensalidade', f.reference_month, br(f.paid_at), byId.get(f.member_id) || 'Jogador removido', (f.waiver_reason && f.status !== 'paid' ? f.waiver_reason : status[f.status]) || f.status, num(f.amount)])
+  for (const g of data.guests.filter(g => g.match_date.startsWith(year)))
+    rows.push(['Avulso', g.match_date.slice(0, 7), br(g.match_date), g.name, g.paid ? 'Pago' : 'Em aberto', num(g.amount)])
+  for (const r of data.revenues.filter(r => r.revenue_date.startsWith(year)))
+    rows.push(['Outra entrada', r.revenue_date.slice(0, 7), br(r.revenue_date), r.description, 'Recebido', num(r.amount)])
+  for (const e of data.expenses.filter(e => e.expense_date.startsWith(year)))
+    rows.push(['Despesa', e.expense_date.slice(0, 7), br(e.expense_date), `${e.custom_category_id ? catName.get(e.custom_category_id) : (EXPENSE_CATEGORY_LABELS[e.category] || e.category)}: ${e.description}`, 'Pago', num(-e.amount)])
+  return '\uFEFF' + rows.map(r => r.map(esc).join(';')).join('\r\n')
 }

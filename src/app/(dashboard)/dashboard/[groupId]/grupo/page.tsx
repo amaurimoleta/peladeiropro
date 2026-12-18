@@ -15,7 +15,7 @@ export default function GrupoPage() {
   if (error) return <p className="txt-debito">Erro ao carregar: {error}</p>
   if (!data) return <LoadingPage />
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <PageTitle title="Grupo" subtitle={data.group.name.trim()} />
       <Valores />
       <Jogadores />
