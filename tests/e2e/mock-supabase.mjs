@@ -97,6 +97,7 @@ function report(slug) {
   }
 }
 
+const links = {}
 const user = { id: USER, aud: 'authenticated', role: 'authenticated', email: 'admin@exemplo.com', app_metadata: {}, user_metadata: { full_name: 'Admin Teste' }, created_at: '2026-01-01T00:00:00Z' }
 
 http.createServer(async (req, res) => {
@@ -111,7 +112,32 @@ http.createServer(async (req, res) => {
   if (url.pathname === '/auth/v1/user') return send(200, user)
   if (url.pathname === '/auth/v1/logout') return send(204)
   if (url.pathname.startsWith('/auth/v1/token')) return send(200, { access_token: 'tok', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: 'r', user })
-  if (url.pathname === '/rest/v1/rpc/get_public_group_name') { const g = db.groups.find(x => x.public_slug === JSON.parse(body || '{}').p_slug); return send(200, g ? JSON.stringify(g.name) : 'null') }
+  if (url.pathname === '/rest/v1/rpc/get_public_group_name') { const g = db.groups.find(x => x.public_slug === JSON.parse(body || '{}').p_slug); return send(200, g ? g.name : null) }
+  if (url.pathname === '/rest/v1/rpc/player_link_token') {
+    const mid = JSON.parse(body || '{}').p_member
+    if (!links[mid]) links[mid] = 'tok' + String(Object.keys(links).length + 1).padStart(29, '0')
+    return send(200, links[mid])
+  }
+  if (url.pathname === '/rest/v1/rpc/get_player_status' || url.pathname === '/rest/v1/rpc/set_player_phone') {
+    const a = JSON.parse(body || '{}')
+    const mid = Object.keys(links).find(k => links[k] === a.p_token)
+    const mem = db.group_members.find(x => x.id === mid && x.status === 'active')
+    if (url.pathname.endsWith('set_player_phone')) {
+      const digits = String(a.p_phone || '').replace(/\D/g, '')
+      if (!mem || digits.length < 10) return send(400, { message: 'inválido' })
+      mem.phone = digits
+      return send(200, true)
+    }
+    if (!mem) return send(200, null)
+    const g = db.groups.find(x => x.id === mem.group_id)
+    const fees = db.monthly_fees.filter(f => f.member_id === mem.id)
+    return send(200, {
+      name: mem.name, member_type: mem.member_type, has_phone: String(mem.phone || '').replace(/\D/g, '').length >= 10,
+      group_name: g.name.trim(), pix_key: g.pix_key, pix_key_type: g.pix_key_type, pix_beneficiary_name: g.pix_beneficiary_name,
+      open: fees.filter(f => ['pending', 'overdue'].includes(f.status)).sort((x, y) => x.reference_month.localeCompare(y.reference_month)).map(f => ({ month: f.reference_month, amount: f.amount, due_date: f.due_date })),
+      paid: fees.filter(f => f.status === 'paid').sort((x, y) => y.reference_month.localeCompare(x.reference_month)).slice(0, 3).map(f => ({ month: f.reference_month, paid_at: f.paid_at })),
+    })
+  }
   if (url.pathname === '/rest/v1/rpc/get_public_report') return send(200, report(JSON.parse(body || '{}').p_slug))
   const m = url.pathname.match(/^\/rest\/v1\/(\w+)$/)
   if (!m) return send(404, { message: 'not found ' + url.pathname })

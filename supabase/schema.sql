@@ -194,6 +194,12 @@ create table public.mvp_votes (
   voted_for_id uuid not null,
   created_at timestamp with time zone default now()
 );
+create table public.player_links (
+  member_id uuid not null,
+  group_id uuid not null,
+  token text default encode(extensions.gen_random_bytes(16), 'hex'::text) not null,
+  created_at timestamp with time zone default now() not null
+);
 create table public.profiles (
   id uuid not null,
   full_name text default ''::text not null,
@@ -287,6 +293,7 @@ alter table public.match_stats add constraint match_stats_pkey PRIMARY KEY (id);
 alter table public.matches add constraint matches_pkey PRIMARY KEY (id);
 alter table public.monthly_fees add constraint monthly_fees_pkey PRIMARY KEY (id);
 alter table public.mvp_votes add constraint mvp_votes_pkey PRIMARY KEY (id);
+alter table public.player_links add constraint player_links_pkey PRIMARY KEY (member_id);
 alter table public.profiles add constraint profiles_pkey PRIMARY KEY (id);
 alter table public.push_subscriptions add constraint push_subscriptions_pkey PRIMARY KEY (id);
 alter table public.recurring_expenses add constraint recurring_expenses_pkey PRIMARY KEY (id);
@@ -302,6 +309,7 @@ alter table public.groups add constraint groups_public_slug_key UNIQUE (public_s
 alter table public.match_attendance add constraint match_attendance_match_id_member_id_key UNIQUE (match_id, member_id);
 alter table public.match_confirmations add constraint match_confirmations_match_id_member_id_key UNIQUE (match_id, member_id);
 alter table public.mvp_votes add constraint mvp_votes_match_id_voter_id_key UNIQUE (match_id, voter_id);
+alter table public.player_links add constraint player_links_token_key UNIQUE (token);
 alter table public.push_subscriptions add constraint push_subscriptions_profile_id_endpoint_key UNIQUE (profile_id, endpoint);
 alter table public.team_members add constraint team_members_team_id_member_id_key UNIQUE (team_id, member_id);
 alter table public.tournament_teams add constraint tournament_teams_tournament_id_team_id_key UNIQUE (tournament_id, team_id);
@@ -353,6 +361,8 @@ alter table public.mvp_votes add constraint mvp_votes_group_id_fkey FOREIGN KEY 
 alter table public.mvp_votes add constraint mvp_votes_match_id_fkey FOREIGN KEY (match_id) REFERENCES public.matches(id) ON DELETE CASCADE;
 alter table public.mvp_votes add constraint mvp_votes_voted_for_id_fkey FOREIGN KEY (voted_for_id) REFERENCES public.group_members(id) ON DELETE CASCADE;
 alter table public.mvp_votes add constraint mvp_votes_voter_id_fkey FOREIGN KEY (voter_id) REFERENCES public.group_members(id) ON DELETE CASCADE;
+alter table public.player_links add constraint player_links_group_id_fkey FOREIGN KEY (group_id) REFERENCES public.groups(id) ON DELETE CASCADE;
+alter table public.player_links add constraint player_links_member_id_fkey FOREIGN KEY (member_id) REFERENCES public.group_members(id) ON DELETE CASCADE;
 alter table public.profiles add constraint profiles_id_fkey FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE;
 alter table public.push_subscriptions add constraint push_subscriptions_group_id_fkey FOREIGN KEY (group_id) REFERENCES public.groups(id) ON DELETE CASCADE;
 alter table public.push_subscriptions add constraint push_subscriptions_profile_id_fkey FOREIGN KEY (profile_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
@@ -457,6 +467,32 @@ begin
   return json_build_object('status', case when member then 'member' else 'valid' end,
     'group_id', g.id, 'group_name', g.name, 'description', g.description);
 end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.get_player_status(p_token text)
+ RETURNS json
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select json_build_object(
+    'name', m.name,
+    'member_type', m.member_type,
+    'has_phone', coalesce(length(regexp_replace(m.phone, '\D', '', 'g')), 0) >= 10,
+    'group_name', trim(g.name),
+    'pix_key', g.pix_key,
+    'pix_key_type', g.pix_key_type,
+    'pix_beneficiary_name', g.pix_beneficiary_name,
+    'open', coalesce((select json_agg(json_build_object('month', f.reference_month, 'amount', f.amount, 'due_date', f.due_date) order by f.reference_month)
+                      from public.monthly_fees f where f.member_id = m.id and f.status in ('pending', 'overdue')), '[]'::json),
+    'paid', coalesce((select json_agg(json_build_object('month', x.reference_month, 'paid_at', x.paid_at) order by x.reference_month desc)
+                      from (select reference_month, paid_at from public.monthly_fees where member_id = m.id and status = 'paid'
+                            order by reference_month desc limit 3) x), '[]'::json))
+  from public.player_links l
+  join public.group_members m on m.id = l.member_id
+  join public.groups g on g.id = l.group_id
+  where l.token = p_token and m.status = 'active'
+$function$
 ;
 
 CREATE OR REPLACE FUNCTION public.get_public_group_name(p_slug text)
@@ -633,6 +669,41 @@ AS $function$
 $function$
 ;
 
+CREATE OR REPLACE FUNCTION public.player_link_token(p_member uuid)
+ RETURNS text
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare gid uuid; tok text;
+begin
+  select group_id into gid from public.group_members where id = p_member;
+  if gid is null or not (public.is_group_admin(gid) or public.is_master_user()) then raise exception 'sem permissão'; end if;
+  insert into public.player_links (member_id, group_id) values (p_member, gid) on conflict (member_id) do nothing;
+  select token into tok from public.player_links where member_id = p_member;
+  return tok;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.set_player_phone(p_token text, p_phone text)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare mid uuid; gid uuid; digits text := regexp_replace(coalesce(p_phone, ''), '\D', '', 'g');
+begin
+  if length(digits) < 10 or length(digits) > 13 then raise exception 'telefone inválido'; end if;
+  select l.member_id, l.group_id into mid, gid from public.player_links l
+    join public.group_members m on m.id = l.member_id where l.token = p_token and m.status = 'active';
+  if mid is null then raise exception 'link inválido'; end if;
+  update public.group_members set phone = digits where id = mid;
+  insert into public.audit_logs (group_id, user_name, action, entity_type, entity_id, details)
+    values (gid, 'Jogador (pelo link)', 'player_phone_set', 'group_member', mid, '{}'::jsonb);
+  return true;
+end $function$
+;
+
 CREATE OR REPLACE FUNCTION public.update_updated_at()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -672,6 +743,7 @@ alter table public.match_stats enable row level security;
 alter table public.matches enable row level security;
 alter table public.monthly_fees enable row level security;
 alter table public.mvp_votes enable row level security;
+alter table public.player_links enable row level security;
 alter table public.profiles enable row level security;
 alter table public.push_subscriptions enable row level security;
 alter table public.recurring_expenses enable row level security;
@@ -758,6 +830,7 @@ create policy monthly_fees_update on public.monthly_fees as permissive for UPDAT
 create policy mvp_votes_delete on public.mvp_votes as permissive for DELETE to public using ((public.is_group_member(group_id) OR public.is_master_user()));
 create policy mvp_votes_insert on public.mvp_votes as permissive for INSERT to public with check ((public.is_group_member(group_id) OR public.is_master_user()));
 create policy mvp_votes_select on public.mvp_votes as permissive for SELECT to public using ((public.is_group_member(group_id) OR public.is_master_user()));
+create policy player_links_admin on public.player_links as permissive for ALL to public using ((public.is_group_admin(group_id) OR public.is_master_user())) with check ((public.is_group_admin(group_id) OR public.is_master_user()));
 create policy "Users can update own profile" on public.profiles as permissive for UPDATE to public using ((auth.uid() = id));
 create policy "Users can view own profile" on public.profiles as permissive for SELECT to public using ((auth.uid() = id));
 create policy profiles_select on public.profiles as permissive for SELECT to public using (((id = auth.uid()) OR public.is_master_user()));
@@ -830,6 +903,9 @@ grant execute on function public.generate_slug() to authenticated;
 revoke execute on function public.get_invite(p_token text) from public, anon, authenticated;
 grant execute on function public.get_invite(p_token text) to anon;
 grant execute on function public.get_invite(p_token text) to authenticated;
+revoke execute on function public.get_player_status(p_token text) from public, anon, authenticated;
+grant execute on function public.get_player_status(p_token text) to anon;
+grant execute on function public.get_player_status(p_token text) to authenticated;
 revoke execute on function public.get_public_group_name(p_slug text) from public, anon, authenticated;
 grant execute on function public.get_public_group_name(p_slug text) to anon;
 grant execute on function public.get_public_group_name(p_slug text) to authenticated;
@@ -854,6 +930,11 @@ revoke execute on function public.is_master_user() from public, anon, authentica
 grant execute on function public.is_master_user() to anon;
 grant execute on function public.is_master_user() to authenticated;
 revoke execute on function public.mark_overdue_fees() from public, anon, authenticated;
+revoke execute on function public.player_link_token(p_member uuid) from public, anon, authenticated;
+grant execute on function public.player_link_token(p_member uuid) to authenticated;
+revoke execute on function public.set_player_phone(p_token text, p_phone text) from public, anon, authenticated;
+grant execute on function public.set_player_phone(p_token text, p_phone text) to anon;
+grant execute on function public.set_player_phone(p_token text, p_phone text) to authenticated;
 revoke execute on function public.update_updated_at() from public, anon, authenticated;
 grant execute on function public.update_updated_at() to anon;
 grant execute on function public.update_updated_at() to authenticated;

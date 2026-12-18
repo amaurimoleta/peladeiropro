@@ -1,8 +1,8 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { ListChecks, Lock, MessageCircle, Plus, Trash2 } from 'lucide-react'
+import { Link2, ListChecks, Lock, MessageCircle, Plus, Send, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -246,15 +246,23 @@ function BatchPay({ feeIds, onClose, onDone }: { feeIds: string[]; onClose: () =
 
 /** Ficha do jogador: histórico mês a mês, quanto deve e atalho para cobrar. */
 function PlayerSheet({ memberId, onClose }: { memberId: string; onClose: () => void }) {
-  const { data, today } = useFinance()
+  const { data, today, supabase } = useFinance()
   const d = data!
   const member = d.members.find(m => m.id === memberId)
+  const playerLink = usePlayerLink(supabase, memberId)
   if (!member) return null
   const history = d.fees.filter(f => f.member_id === memberId).sort((a, b) => b.reference_month.localeCompare(a.reference_month))
   const open = A.openFeesOf(d, memberId)
   const owed = open.reduce((s, f) => s + f.amount, 0)
   const paid = history.filter(f => f.status === 'paid')
-  const link = open.length ? A.whatsappLink(member.phone, A.chargeMessage(d, member, open)) : null
+  const link = open.length ? A.whatsappLink(member.phone, A.chargeMessage(d, member, open, playerLink)) : null
+  const shareLink = playerLink
+    ? (member.phone ? A.whatsappLink(member.phone, A.playerLinkMessage(d, member, playerLink)) : null) ?? A.whatsappShare(A.playerLinkMessage(d, member, playerLink))
+    : null
+  async function copyLink() {
+    if (!playerLink) return
+    try { await navigator.clipboard.writeText(playerLink); toast.success('Link do jogador copiado') } catch { toast.error('Não deu para copiar o link') }
+  }
 
   return (
     <Modal open onOpenChange={o => !o && onClose()} title={member.name} description={`${MEMBER_TYPE_LABELS[member.member_type] || member.member_type} · ${paid.length} mensalidade${paid.length === 1 ? '' : 's'} paga${paid.length === 1 ? '' : 's'}`}>
@@ -269,8 +277,19 @@ function PlayerSheet({ memberId, onClose }: { memberId: string; onClose: () => v
         {open.length > 0 && (link ? (
           <a href={link} target="_blank" rel="noreferrer" className="btn-modern-green flex h-12 items-center justify-center gap-2 text-base text-brand-navy"><MessageCircle className="size-5" /> Cobrar no WhatsApp</a>
         ) : (
-          <p className="text-sm text-muted-foreground">Sem telefone cadastrado. Cadastre na aba Grupo para cobrar pelo WhatsApp.</p>
+          <p className="text-sm text-muted-foreground">Sem telefone cadastrado. Mande o link do jogador para ele cadastrar o WhatsApp.</p>
         ))}
+        <div className="grid gap-2 rounded-xl border p-3">
+          <p className="text-sm text-muted-foreground">Link do jogador: ele vê o que está em aberto, copia o PIX{member.phone ? '' : ' e cadastra o WhatsApp'}, sem login.</p>
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="outline" className="h-11" disabled={!playerLink} onClick={copyLink}><Link2 className="size-4" /> Copiar link</Button>
+            {shareLink ? (
+              <a href={shareLink} target="_blank" rel="noreferrer" className="flex h-11 items-center justify-center gap-2 rounded-xl border text-base font-medium hover:bg-muted"><Send className="size-4" /> Enviar</a>
+            ) : (
+              <Button variant="outline" className="h-11" disabled><Send className="size-4" /> Enviar</Button>
+            )}
+          </div>
+        </div>
         <ul className="max-h-72 divide-y overflow-y-auto rounded-xl border">
           {history.map(f => (
             <li key={f.id} className="flex items-center justify-between gap-3 px-3 py-2">
@@ -286,6 +305,19 @@ function PlayerSheet({ memberId, onClose }: { memberId: string; onClose: () => v
       </div>
     </Modal>
   )
+}
+
+/** Pega (ou cria) o link pessoal do jogador. */
+function usePlayerLink(supabase: ReturnType<typeof useFinance>['supabase'], memberId: string): string | null {
+  const [link, setLink] = useState<string | null>(null)
+  useEffect(() => {
+    let alive = true
+    supabase.rpc('player_link_token', { p_member: memberId }).then(({ data }) => {
+      if (alive && data) setLink(`${window.location.origin}/j/${data}`)
+    })
+    return () => { alive = false }
+  }, [supabase, memberId])
+  return link
 }
 
 /** Grade jogador × mês: últimos 6 meses até o mês escolhido, com o total devido. */
