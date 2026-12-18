@@ -1,0 +1,19 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [
+      "/tmp/claude-0/s/940718899262/scratchpad/mock/project/Main.dc.html"
+    ],
+    "ignoreValues": [
+      {
+        "rule": "design-system-color",
+        "value": "*",
+        "files": [
+          "src/app/globals.css"
+        ],
+        "createdAt": "2026-12-18T03:40:14.867Z",
+        "reason": "Cores do visual atual mantido por escolha do usuário"
+      }
+    ]
+  }
+}

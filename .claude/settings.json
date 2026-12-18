@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep",
+      "WebFetch",
+      "mcp__Supabase",
+      "mcp__Vercel",
+      "mcp__claude-artifacts",
+      "mcp__claude-code-remote",
+      "mcp__memory"
+    ]
+  }
+}
