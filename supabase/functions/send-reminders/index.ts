@@ -23,8 +23,8 @@ Deno.serve(async (req) => {
 
   let count = 0
   for (const fee of fees ?? []) {
-    // deno-lint-ignore no-explicit-any
-    const member = fee.member as any, group = fee.group as any
+    const member = fee.member as unknown as { name: string } | null
+    const group = fee.group as unknown as { id: string; name: string; pix_key: string | null; pix_beneficiary_name: string | null } | null
     if (!member || !group) continue
     const type = types[fee.due_date]
     const pix = group.pix_key ? `\n\nChave PIX: ${group.pix_key}${group.pix_beneficiary_name ? `\nFavorecido: ${group.pix_beneficiary_name}` : ''}` : ''

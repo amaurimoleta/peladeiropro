@@ -312,7 +312,7 @@ export function openFeesOf(data: FinData, memberId: string): FinFee[] {
 }
 
 /** Texto de cobrança para o WhatsApp: meses, total e chave PIX do grupo. */
-export function chargeMessage(data: FinData, member: FinMember, fees: FinFee[]): string {
+export function chargeMessage(data: FinData, member: FinMember, fees: FinFee[], playerLink?: string | null): string {
   const first = member.name.trim().split(/\s+/)[0]
   const brl = (n: number) => 'R$ ' + n.toFixed(2).replace('.', ',')
   const total = fees.reduce((s, f) => s + f.amount, 0)
@@ -323,7 +323,8 @@ export function chargeMessage(data: FinData, member: FinMember, fees: FinFee[]):
   const head = fees.length === 1
     ? `Fala, ${first}! Tá em aberto a mensalidade de ${monthName(fees[0].reference_month)} da ${data.group.name.trim()}: ${brl(total)}.`
     : `Fala, ${first}! Tem ${fees.length} mensalidades em aberto na ${data.group.name.trim()}, total de ${brl(total)}:\n${meses}`
-  return `${head}${pix}\n\nQuando acertar, me manda o comprovante. Valeu! ⚽`
+  const link = playerLink ? `\n\nSua situação no grupo: ${playerLink}` : ''
+  return `${head}${pix}${link}\n\nQuando acertar, me manda o comprovante. Valeu! ⚽`
 }
 
 /** Link wa.me com o número no formato internacional (assume Brasil se vier sem DDI). */
@@ -352,4 +353,15 @@ export function yearCsv(data: FinData, year: string): string {
   for (const e of data.expenses.filter(e => e.expense_date.startsWith(year)))
     rows.push(['Despesa', e.expense_date.slice(0, 7), br(e.expense_date), `${e.custom_category_id ? catName.get(e.custom_category_id) : (EXPENSE_CATEGORY_LABELS[e.category] || e.category)}: ${e.description}`, 'Pago', num(-e.amount)])
   return '\uFEFF' + rows.map(r => r.map(esc).join(';')).join('\r\n')
+}
+
+/** Abre o WhatsApp para escolher o contato (quando o jogador ainda não tem telefone cadastrado). */
+export function whatsappShare(text: string): string {
+  return `https://wa.me/?text=${encodeURIComponent(text)}`
+}
+
+/** Mensagem que manda ao jogador o link pessoal (situação e cadastro do WhatsApp). */
+export function playerLinkMessage(data: FinData, member: FinMember, link: string): string {
+  const first = member.name.trim().split(/\s+/)[0]
+  return `Fala, ${first}! Esse é o seu link da ${data.group.name.trim()}: ${link}\n\nLá você vê se tem mensalidade em aberto, copia o PIX e cadastra seu WhatsApp. É pessoal, não repassa. ⚽`
 }
