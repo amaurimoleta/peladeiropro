@@ -1,182 +1,45 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { authorized, denied } from '../_shared/auth.ts'
 
-/**
- * Edge Function: send-reminders
- *
- * Runs daily via pg_cron. Finds overdue/pending fees and generates
- * reminder records. Groups can configure WhatsApp notification via
- * the reminders table.
- *
- * Logic:
- * - 3 days BEFORE due_date: "Lembrete amigavel"
- * - ON due_date: "Hoje vence sua mensalidade"
- * - 3 days AFTER due_date: "Sua mensalidade esta atrasada"
- * - 7+ days AFTER: "Urgente: mensalidade em atraso"
- */
-
-interface ReminderPayload {
-  group_id: string
-  group_name: string
-  member_id: string
-  member_name: string
-  member_phone: string | null
-  fee_id: string
-  amount: number
-  due_date: string
-  reference_month: string
-  reminder_type: 'pre_due' | 'due_day' | 'post_due' | 'urgent'
-  pix_key: string | null
-  pix_beneficiary_name: string | null
-  message: string
-}
-
-function buildMessage(
-  type: string,
-  memberName: string,
-  groupName: string,
-  amount: number,
-  monthLabel: string,
-  pixKey: string | null,
-  pixBeneficiary: string | null,
-): string {
-  const pixInfo = pixKey
-    ? `\n\n💰 Chave PIX: ${pixKey}${pixBeneficiary ? `\nFavorecido: ${pixBeneficiary}` : ''}`
-    : ''
-
-  switch (type) {
-    case 'pre_due':
-      return `Ola ${memberName}! 👋\n\nLembrete: sua mensalidade de ${monthLabel} no valor de R$ ${amount.toFixed(2)} vence em 3 dias.${pixInfo}\n\nObrigado! ⚽\n- ${groupName}`
-
-    case 'due_day':
-      return `Ola ${memberName}! ⚽\n\nHoje vence sua mensalidade de ${monthLabel} no valor de R$ ${amount.toFixed(2)}.${pixInfo}\n\nPague hoje e fique em dia!\n- ${groupName}`
-
-    case 'post_due':
-      return `Ola ${memberName}! ⚠️\n\nSua mensalidade de ${monthLabel} no valor de R$ ${amount.toFixed(2)} esta atrasada ha 3 dias.${pixInfo}\n\nRegularize para manter sua posicao no ranking! 📊\n- ${groupName}`
-
-    case 'urgent':
-      return `Ola ${memberName}! 🚨\n\nSua mensalidade de ${monthLabel} no valor de R$ ${amount.toFixed(2)} esta com mais de 7 dias de atraso.\n\nSeu ranking esta sendo impactado! Regularize o quanto antes.${pixInfo}\n\n- ${groupName}`
-
-    default:
-      return ''
-  }
-}
-
+// Gera os lembretes do dia (3 dias antes, no dia, 3 e 7 dias depois) e registra no histórico.
+// Responde só contagens: nada de nomes ou telefones na resposta.
 Deno.serve(async (req) => {
-  const supabaseUrl = Deno.env.get('SUPABASE_URL')!
-  const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-  const supabase = createClient(supabaseUrl, supabaseServiceKey)
+  const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
+  if (!(await authorized(req, supabase))) return denied()
 
-  const today = new Date()
-  const todayStr = today.toISOString().split('T')[0]
+  const iso = (d: Date) => d.toISOString().split('T')[0]
+  const shift = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d) }
+  const types: Record<string, string> = { [shift(3)]: 'pre_due', [shift(0)]: 'due_day', [shift(-3)]: 'post_due', [shift(-7)]: 'urgent' }
+  const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
+  const monthLabel = (m: string) => `${MONTHS[Number(m.slice(5, 7)) - 1]} de ${m.slice(0, 4)}`
+  const brl = (n: number) => 'R$ ' + n.toFixed(2).replace('.', ',')
 
-  // Calculate target dates
-  const in3Days = new Date(today)
-  in3Days.setDate(in3Days.getDate() + 3)
-  const in3DaysStr = in3Days.toISOString().split('T')[0]
-
-  const ago3Days = new Date(today)
-  ago3Days.setDate(ago3Days.getDate() - 3)
-  const ago3DaysStr = ago3Days.toISOString().split('T')[0]
-
-  const ago7Days = new Date(today)
-  ago7Days.setDate(ago7Days.getDate() - 7)
-  const ago7DaysStr = ago7Days.toISOString().split('T')[0]
-
-  // Get all pending/overdue fees with member and group info
-  const { data: fees, error: feesError } = await supabase
+  const { data: fees, error } = await supabase
     .from('monthly_fees')
-    .select(`
-      id, amount, due_date, reference_month, status,
-      member:group_members(id, name, phone),
-      group:groups(id, name, pix_key, pix_beneficiary_name)
-    `)
+    .select('id, amount, due_date, reference_month, member:group_members(id, name), group:groups(id, name, pix_key, pix_beneficiary_name)')
     .in('status', ['pending', 'overdue'])
+    .in('due_date', Object.keys(types))
+  if (error) return new Response(JSON.stringify({ error: error.message }), { status: 500, headers: { 'Content-Type': 'application/json' } })
 
-  if (feesError) {
-    return new Response(JSON.stringify({ error: feesError.message }), {
-      status: 500,
-      headers: { 'Content-Type': 'application/json' },
-    })
-  }
-
-  const reminders: ReminderPayload[] = []
-
-  for (const fee of fees || []) {
-    const member = fee.member as any
-    const group = fee.group as any
+  let count = 0
+  for (const fee of fees ?? []) {
+    // deno-lint-ignore no-explicit-any
+    const member = fee.member as any, group = fee.group as any
     if (!member || !group) continue
-
-    const dueDate = fee.due_date
-    let reminderType: string | null = null
-
-    if (dueDate === in3DaysStr) {
-      reminderType = 'pre_due'
-    } else if (dueDate === todayStr) {
-      reminderType = 'due_day'
-    } else if (dueDate === ago3DaysStr) {
-      reminderType = 'post_due'
-    } else if (dueDate === ago7DaysStr) {
-      reminderType = 'urgent'
-    }
-
-    if (!reminderType) continue
-
-    const monthLabel = fee.reference_month
-    const message = buildMessage(
-      reminderType,
-      member.name,
-      group.name,
-      Number(fee.amount),
-      monthLabel,
-      group.pix_key,
-      group.pix_beneficiary_name,
-    )
-
-    reminders.push({
-      group_id: group.id,
-      group_name: group.name,
-      member_id: member.id,
-      member_name: member.name,
-      member_phone: member.phone,
-      fee_id: fee.id,
-      amount: Number(fee.amount),
-      due_date: dueDate,
-      reference_month: fee.reference_month,
-      reminder_type: reminderType as any,
-      pix_key: group.pix_key,
-      pix_beneficiary_name: group.pix_beneficiary_name,
-      message,
-    })
-  }
-
-  // Store reminders in audit log for now (can be extended to send via WhatsApp API/email)
-  for (const reminder of reminders) {
+    const type = types[fee.due_date]
+    const pix = group.pix_key ? `\n\nChave PIX: ${group.pix_key}${group.pix_beneficiary_name ? `\nFavorecido: ${group.pix_beneficiary_name}` : ''}` : ''
+    const value = brl(Number(fee.amount)), month = monthLabel(fee.reference_month)
+    const text = {
+      pre_due: `Fala, ${member.name}! A mensalidade de ${month} (${value}) vence em 3 dias.`,
+      due_day: `Fala, ${member.name}! Hoje vence a mensalidade de ${month} (${value}).`,
+      post_due: `Fala, ${member.name}! A mensalidade de ${month} (${value}) está 3 dias atrasada.`,
+      urgent: `Fala, ${member.name}! A mensalidade de ${month} (${value}) está com mais de 7 dias de atraso.`,
+    }[type] + pix + `\n\n${group.name.trim()}`
     await supabase.from('audit_logs').insert({
-      group_id: reminder.group_id,
-      action: `reminder_${reminder.reminder_type}`,
-      entity_type: 'monthly_fee',
-      entity_id: reminder.fee_id,
-      user_name: 'Sistema',
-      details: {
-        member_name: reminder.member_name,
-        member_phone: reminder.member_phone,
-        amount: reminder.amount,
-        reference_month: reminder.reference_month,
-        message: reminder.message,
-        reminder_type: reminder.reminder_type,
-      },
+      group_id: group.id, action: `reminder_${type}`, entity_type: 'monthly_fee', entity_id: fee.id, user_name: 'Sistema',
+      details: { member_name: member.name, amount: Number(fee.amount), reference_month: fee.reference_month, message: text, reminder_type: type },
     })
+    count++
   }
-
-  return new Response(JSON.stringify({
-    processed: reminders.length,
-    reminders: reminders.map(r => ({
-      member: r.member_name,
-      type: r.reminder_type,
-      phone: r.member_phone,
-      month: r.reference_month,
-    })),
-  }), {
-    headers: { 'Content-Type': 'application/json' },
-  })
+  return new Response(JSON.stringify({ processed: count }), { headers: { 'Content-Type': 'application/json' } })
 })
