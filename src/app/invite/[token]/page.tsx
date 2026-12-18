@@ -8,15 +8,22 @@ import Link from 'next/link'
 import { toast } from 'sonner'
 import { AuthShell } from '@/components/fin/auth-shell'
 import { UserPlus, AlertCircle, CheckCircle2, Loader2 } from 'lucide-react'
-import type { GroupInvite, Group } from '@/lib/types'
+type InviteGroup = { id: string; name: string }
+type InviteInfo = { status: 'invalid' | 'expired' | 'full' | 'valid' | 'member'; group_id?: string; group_name?: string }
 
 type InviteState =
   | { status: 'loading' }
-  | { status: 'valid'; invite: GroupInvite; group: Group; isLoggedIn: boolean }
-  | { status: 'already_member'; group: Group }
+  | { status: 'valid'; group: InviteGroup; isLoggedIn: boolean }
+  | { status: 'already_member'; group: InviteGroup }
   | { status: 'error'; message: string }
   | { status: 'joining' }
   | { status: 'joined'; groupId: string }
+
+const ERRORS: Record<string, string> = {
+  invalid: 'Link de convite inválido ou não encontrado.',
+  expired: 'Este convite expirou. Peça um link novo ao administrador.',
+  full: 'Este convite atingiu o limite de usos. Peça um link novo ao administrador.',
+}
 
 export default function InvitePage({
   params,
@@ -30,65 +37,25 @@ export default function InvitePage({
 
   useEffect(() => {
     async function validateInvite() {
-      // Fetch invite by token
-      const { data: invite, error: inviteError } = await supabase
-        .from('group_invites')
-        .select('*')
-        .eq('token', token)
-        .single()
-
-      if (inviteError || !invite) {
-        setState({ status: 'error', message: 'Link de convite inválido ou não encontrado.' })
+      const [{ data, error }, { data: { user } }] = await Promise.all([
+        supabase.rpc('get_invite', { p_token: token }),
+        supabase.auth.getUser(),
+      ])
+      const info = data as InviteInfo | null
+      if (error || !info) {
+        setState({ status: 'error', message: 'Não foi possível abrir o convite. Tente de novo.' })
         return
       }
-
-      // Check expiration
-      if (new Date(invite.expires_at) < new Date()) {
-        setState({ status: 'error', message: 'Este convite expirou.' })
+      if (info.status in ERRORS) {
+        setState({ status: 'error', message: ERRORS[info.status] })
         return
       }
-
-      // Check max uses
-      if (invite.uses >= invite.max_uses) {
-        setState({ status: 'error', message: 'Este convite atingiu o limite máximo de usos.' })
-        return
-      }
-
-      // Fetch group info
-      const { data: group, error: groupError } = await supabase
-        .from('groups')
-        .select('*')
-        .eq('id', invite.group_id)
-        .single()
-
-      if (groupError || !group) {
-        setState({ status: 'error', message: 'Grupo não encontrado.' })
-        return
-      }
-
-      // Check if user is logged in
-      const { data: { user } } = await supabase.auth.getUser()
-
-      if (!user) {
-        setState({ status: 'valid', invite, group, isLoggedIn: false })
-        return
-      }
-
-      // Check if already a member
-      const { data: existingMember } = await supabase
-        .from('group_members')
-        .select('id')
-        .eq('group_id', invite.group_id)
-        .eq('profile_id', user.id)
-        .eq('status', 'active')
-        .single()
-
-      if (existingMember) {
+      const group = { id: info.group_id!, name: info.group_name ?? '' }
+      if (info.status === 'member') {
         setState({ status: 'already_member', group })
         return
       }
-
-      setState({ status: 'valid', invite, group, isLoggedIn: true })
+      setState({ status: 'valid', group, isLoggedIn: !!user })
     }
 
     validateInvite()
@@ -96,70 +63,20 @@ export default function InvitePage({
 
   async function handleJoin() {
     if (state.status !== 'valid' || !state.isLoggedIn) return
-
+    const group = state.group
     setState({ status: 'joining' })
-
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) {
-      toast.error('Você precisa estar logado para entrar no grupo.')
-      setState({ status: 'error', message: 'Sessão expirada. Entre de novo.' })
-      return
-    }
-
-    // Double-check membership
-    const { data: existingMember } = await supabase
-      .from('group_members')
-      .select('id')
-      .eq('group_id', state.invite.group_id)
-      .eq('profile_id', user.id)
-      .eq('status', 'active')
-      .single()
-
-    if (existingMember) {
-      toast.info('Você já faz parte deste grupo!')
-      router.push(`/dashboard/${state.invite.group_id}`)
-      return
-    }
-
-    // Get user profile name
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('full_name')
-      .eq('id', user.id)
-      .single()
-
-    const memberName = profile?.full_name || user.user_metadata?.full_name || user.email || 'Membro'
-
-    // Insert into group_members
-    const { error: memberError } = await supabase
-      .from('group_members')
-      .insert({
-        group_id: state.invite.group_id,
-        profile_id: user.id,
-        name: memberName,
-        role: 'member',
-        member_type: 'mensalista',
-      })
-
-    if (memberError) {
-      toast.error('Erro ao entrar no grupo', { description: memberError.message })
+    const { data, error } = await supabase.rpc('accept_invite', { p_token: token })
+    if (error || !data) {
+      toast.error('Erro ao entrar no grupo', { description: error?.message })
       setState({ status: 'error', message: 'Erro ao entrar no grupo. Tente novamente.' })
       return
     }
-
-    // Increment uses count
-    await supabase
-      .from('group_invites')
-      .update({ uses: state.invite.uses + 1 })
-      .eq('id', state.invite.id)
-
     toast.success('Você entrou no grupo!', {
-      description: `Bem-vindo ao ${state.group.name}`,
+      description: `Bem-vindo ao ${group.name.trim()}`,
       icon: <CheckCircle2 className="h-4 w-4" />,
     })
-
-    setState({ status: 'joined', groupId: state.invite.group_id })
-    router.push(`/dashboard/${state.invite.group_id}`)
+    setState({ status: 'joined', groupId: String(data) })
+    router.push(`/dashboard/${data}`)
   }
 
   function handleRedirectToRegister() {

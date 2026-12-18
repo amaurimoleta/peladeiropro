@@ -24,11 +24,11 @@ export const metadata: Metadata = {
   keywords: ['pelada', 'futebol', 'tesouraria', 'mensalidade', 'gestão financeira', 'grupo de futebol', 'peladeiro', 'controle financeiro', 'prestação de contas'],
   authors: [{ name: 'PeladeiroPro' }],
   creator: 'PeladeiroPro',
-  metadataBase: new URL('https://peladeiropro.vercel.app'),
+  metadataBase: new URL('https://peladeiropro.com.br'),
   openGraph: {
     type: 'website',
     locale: 'pt_BR',
-    url: 'https://peladeiropro.vercel.app',
+    url: 'https://peladeiropro.com.br',
     siteName: 'PeladeiroPro',
     title: 'PeladeiroPro - Agora o seu grupo também pode ser uma SAF',
     description: 'Chega de cobrar no WhatsApp e anotar no caderninho. Gerencie mensalidades, despesas e preste contas com transparência.',
@@ -80,6 +80,11 @@ export default function RootLayout({
         <link rel="apple-touch-icon" href="/logo.svg" />
       </head>
       <body className="min-h-full flex flex-col font-sans">
+        {process.env.VERCEL_ENV === 'preview' && (
+          <div role="alert" className="sticky top-0 z-[60] bg-[#D6002F] px-4 py-1.5 text-center text-sm font-semibold text-white">
+            Prévia de teste ligada ao banco real: o que você salvar aqui vale de verdade.
+          </div>
+        )}
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem>
           <I18nProvider>
             {children}
