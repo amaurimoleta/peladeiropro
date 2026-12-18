@@ -1,12 +1,12 @@
 'use client'
 
 import { useState } from 'react'
-import { Plus, Repeat } from 'lucide-react'
+import { Lock, Plus, Repeat, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useFinance } from '@/components/fin/finance-provider'
-import { Amount, Bars, Empty, Field, LoadingPage, Modal, MonthNav, NativeSelect, PageTitle, Panel, parseAmount } from '@/components/fin/ui'
+import { Amount, Empty, Field, LoadingPage, Modal, MonthNav, NativeSelect, PageTitle, Panel, parseAmount } from '@/components/fin/ui'
 import { EXPENSE_CATEGORY_LABELS, type Month, addMonths, expenseCategoryLabel, formatDateBR, monthName, money, summarizeMonth } from '@/lib/finance/core'
 import * as A from '@/lib/finance/actions'
 
@@ -23,9 +23,9 @@ export default function CaixaPage() {
 
   const s = summarizeMonth(ledger, month)
   const catName = new Map(data.categories.map(c => [c.id, c.name]))
-  const fixas = month === thisMonth ? A.pendingRecurring(data, month) : []
+  const closed = A.isClosed(data, month)
+  const fixas = month === thisMonth && !closed ? A.pendingRecurring(data, month) : []
 
-  const feesPaid = data.fees.filter(f => f.status === 'paid' && f.reference_month === month)
   const movs: Mov[] = [
     ...data.expenses
       .filter(e => e.expense_date.slice(0, 7) === month)
@@ -65,8 +65,8 @@ export default function CaixaPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <MonthNav month={month} onChange={setMonth} max={addMonths(thisMonth, 1)} />
         <div className="flex gap-2">
-          <Button variant="outline" onClick={() => setForm('entrada')}><Plus className="size-5" /> Entrada</Button>
-          <Button onClick={() => setForm('despesa')} className="bg-brand-navy text-white hover:bg-brand-navy-light"><Plus className="size-5" /> Despesa</Button>
+          <Button variant="outline" disabled={closed} onClick={() => setForm('entrada')}><Plus className="size-5" /> Entrada</Button>
+          <Button disabled={closed} onClick={() => setForm('despesa')} className="bg-brand-navy text-white hover:bg-brand-navy-light"><Plus className="size-5" /> Despesa</Button>
         </div>
       </div>
 
@@ -74,8 +74,17 @@ export default function CaixaPage() {
         <Line label="Saldo anterior" value={money(s.openingBalance)} />
         <Line label="Entradas" value={<Amount value={s.income} tone="in" />} />
         <Line label="Saídas" value={<Amount value={s.expenses} tone="out" />} />
-        <Line label="Saldo final" value={money(s.closingBalance)} strong />
+        <Line label="Saldo final" value={<span className={s.closingBalance < 0 ? 'txt-debito' : ''}>{money(s.closingBalance)}</span>} strong />
       </section>
+      <p className="-mt-2 text-sm text-muted-foreground">
+        Mensalidades pagas entram pela aba Cobranças ({money(s.fees)} neste mês). O detalhe por categoria está na Prestação de contas.
+      </p>
+      {closed && (
+        <div className="card-modern flex items-start gap-3 p-4">
+          <Lock className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden />
+          <p className="text-base">{monthName(month, { capital: true })} está fechado. Para alterar, reabra o mês na Prestação de contas.</p>
+        </div>
+      )}
 
       {fixas.length > 0 && (
         <div className="card-modern flex flex-wrap items-center gap-3 p-4">
@@ -86,19 +95,6 @@ export default function CaixaPage() {
           <Button onClick={launchFixas} disabled={busy} className="w-full bg-brand-navy text-white hover:bg-brand-navy-light sm:w-auto">Lançar agora</Button>
         </div>
       )}
-
-      <div className="grid gap-4 md:grid-cols-2">
-        <Panel title="Entradas">
-          <ul className="divide-y text-base">
-            <li className="flex justify-between py-2.5"><span>Mensalidades ({feesPaid.length})</span><Amount value={s.fees} tone="in" /></li>
-            <li className="flex justify-between py-2.5"><span>Avulsos</span><Amount value={s.guests} tone="in" /></li>
-            <li className="flex justify-between py-2.5"><span>Outras entradas</span><Amount value={s.otherIncome} tone="in" /></li>
-          </ul>
-        </Panel>
-        <Panel title="Saídas por categoria">
-          {s.expensesByCategory.length ? <Bars items={s.expensesByCategory} /> : <p className="text-base text-muted-foreground">Nenhuma despesa em {monthName(month, { year: false })}.</p>}
-        </Panel>
-      </div>
 
       <Panel title="Movimentos">
         {movs.length === 0 ? (
@@ -112,8 +108,8 @@ export default function CaixaPage() {
                   <span className="block text-sm text-muted-foreground">{formatDateBR(m.date)} · {m.sub}</span>
                 </span>
                 <Amount value={m.value} tone={m.value < 0 ? 'out' : 'in'} className="text-base font-semibold" />
-                {(m.kind === 'expense' || m.kind === 'revenue') && (
-                  <button type="button" onClick={() => remove(m)} className="min-h-11 px-1 text-sm text-muted-foreground hover:txt-debito">Apagar</button>
+                {!closed && (m.kind === 'expense' || m.kind === 'revenue') && (
+                  <button type="button" onClick={() => remove(m)} aria-label={`Apagar ${m.label}`} className="grid size-11 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:txt-debito"><Trash2 className="size-5" /></button>
                 )}
               </li>
             ))}
