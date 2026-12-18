@@ -14,18 +14,15 @@ export async function generateMetadata({
   const { slug } = await params
   const supabase = await createClient()
 
-  const { data: group } = await supabase
-    .from('groups')
-    .select('name, description')
-    .eq('public_slug', slug)
-    .single()
+  const { data: name } = await supabase.rpc('get_public_group_name', { p_slug: slug })
 
-  if (!group) {
+  if (!name) {
     return {
       title: 'Grupo não encontrado | PeladeiroPro',
     }
   }
 
+  const group = { name: String(name).trim(), description: null as string | null }
   const title = `${group.name} | PeladeiroPro`
   const description =
     group.description ||
