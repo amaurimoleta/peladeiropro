@@ -12,7 +12,21 @@
       "mcp__Vercel",
       "mcp__claude-artifacts",
       "mcp__claude-code-remote",
-      "mcp__memory"
+      "mcp__memory",
+      "NotebookEdit",
+      "WebSearch",
+      "Agent",
+      "Skill",
+      "TaskCreate",
+      "TaskUpdate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "ToolSearch",
+      "Monitor",
+      "SendUserFile",
+      "mcp__Claude_Docs",
+      "mcp__github"
     ]
   }
 }

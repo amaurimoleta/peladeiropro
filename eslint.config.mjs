@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Scripts de teste de navegador em CommonJS, verificados pela própria execução.
+    "tests/e2e/**",
+    "test-results/**",
   ]),
 ]);
 
