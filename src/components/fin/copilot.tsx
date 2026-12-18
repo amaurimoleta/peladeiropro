@@ -19,6 +19,7 @@ let seq = 0
 function summary(i: Intent): string {
   switch (i.type) {
     case 'fee_payment': return `${i.name} pagou ${monthName(i.month, { year: false })} (${money(i.amount)}).`
+    case 'fee_batch': return `${i.items.length} mensalidades pagas (${money(i.items.reduce((s, x) => s + x.amount, 0))}).`
     case 'waive': return `${i.name}: mensalidade dispensada em ${i.months.map(m => monthName(m, { year: false })).join(' e ')}.`
     case 'guest': return `Avulso de ${i.name} lançado${i.paid ? ', pago' : ', em aberto'}.`
     case 'expense': return `${i.description}: ${money(i.amount)} lançado no caixa.`
@@ -109,6 +110,11 @@ export function Copilot({ open, onOpenChange }: { open: boolean; onOpenChange: (
     if (!data) throw new Error('Sem dados')
     switch (i.type) {
       case 'fee_payment': return A.payFee(supabase, data, i)
+      case 'fee_batch': {
+        const undos: (() => Promise<void>)[] = []
+        for (const it of i.items) undos.push(await A.payFee(supabase, data, { ...it, date: i.date }))
+        return async () => { for (const u of undos.reverse()) await u() }
+      }
       case 'waive': return A.waiveFees(supabase, data, i)
       case 'guest': return A.addGuest(supabase, data, i)
       case 'expense': return A.addExpense(supabase, data, i)

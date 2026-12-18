@@ -143,3 +143,21 @@ test('prestação de contas', () => {
   assert.match(w, /Saldo final: R\$ 155,00/)
   assert.doesNotMatch(w, /Marcos/)
 })
+
+test('vários jogadores pagam numa frase', () => {
+  const i = ok('Marcos, Rafael Costa e Rafael Souza pagaram dezembro') as { type: string; items: { memberId: string; month: string; feeId: string | null; amount: number }[] }
+  assert.equal(i.type, 'fee_batch')
+  assert.deepEqual(i.items.map(x => x.memberId), ['m1', 'm5', 'm6'])
+  assert.ok(i.items.every(x => x.month === '2026-12' && x.amount === 85))
+  assert.equal(i.items[0].feeId, 'f2')
+})
+
+test('lote recusa quem já pagou e nome ambíguo', () => {
+  assert.match(fail('Marcos e Eduardo pagaram dezembro'), /Eduardo Lima já pagou/)
+  assert.match(fail('Marcos e Rafael pagaram dezembro'), /mais de um/)
+})
+
+test('nome com "e" não vira lote por engano quando só há um jogador', () => {
+  const i = ok('Marcos pagou novembro e dezembro')
+  assert.equal(i.type, 'fee_payment')
+})
