@@ -185,7 +185,7 @@ function Mensalistas({ month }: { month: Month }) {
       )}
 
       {picking && picked.size > 0 && (
-        <div className="sticky bottom-24 z-30 flex items-center justify-between gap-3 rounded-2xl bg-brand-navy p-3 pl-4 text-white shadow-lg md:bottom-4">
+        <div className="sticky bottom-24 z-30 flex items-center justify-between gap-3 rounded-2xl bg-brand-navy p-3 pl-4 text-white shadow-lg min-[450px]:bottom-4">
           <span className="text-base">{picked.size} selecionada{picked.size > 1 ? 's' : ''} · {money(fees.filter(f => picked.has(f.id)).reduce((s, f) => s + f.amount, 0))}</span>
           <Button onClick={() => setBatchOpen(true)} className="btn-modern-green h-11 text-brand-navy">Marcar como pagas</Button>
         </div>

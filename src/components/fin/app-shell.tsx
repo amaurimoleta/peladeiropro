@@ -99,7 +99,7 @@ export function AppShell({ groupId, groupName, groups, userName, isMaster, child
         </div>
       </header>
 
-      <div className="mx-auto flex max-w-6xl gap-6 px-4 lg:px-6">
+      <div className="mx-auto flex max-w-6xl gap-6 px-4 min-[450px]:max-lg:pr-[6.5rem] lg:px-6">
         {/* Menu lateral (computador) */}
         <nav aria-label="Principal" className="sticky top-16 hidden h-[calc(100dvh-4rem)] w-60 shrink-0 flex-col gap-1 py-6 lg:flex">
           <p className="px-3 pb-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground/80">Tesouraria</p>
@@ -134,11 +134,31 @@ export function AppShell({ groupId, groupName, groups, userName, isMaster, child
           <p className="mt-2 px-3 text-sm text-muted-foreground">Ex.: “Marcos pagou dezembro hoje”</p>
         </nav>
 
-        <main className="min-w-0 flex-1 pb-32 pt-5 lg:pb-12 lg:pt-6">{children}</main>
+        <main className="min-w-0 flex-1 pb-32 pt-5 min-[450px]:pb-12 lg:pt-6">{children}</main>
       </div>
 
+      {/* Trilho lateral direito: iPhone Duo (fechado e aberto), dobráveis, iPad e celular deitado */}
+      <nav
+        aria-label="Principal"
+        className="fixed bottom-0 right-0 top-16 z-40 hidden w-[5.5rem] flex-col items-center gap-1 border-l bg-card/95 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pr-[env(safe-area-inset-right)] backdrop-blur-xl min-[450px]:max-lg:flex"
+      >
+        {[...NAV, { href: '/prestacao', label: 'Prestação', icon: FileText }].map(item => (
+          <RailItem key={item.href} href={base + item.href} active={isActive(item.href)} label={item.label} icon={item.icon} />
+        ))}
+        <div className="flex-1" />
+        <button
+          type="button"
+          onClick={() => setCopilotOpen(true)}
+          aria-label="Abrir o copiloto"
+          className="grid size-[3.875rem] shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand-green-light to-brand-green text-brand-navy shadow-[0_4px_15px_rgba(0,200,83,0.3)] active:scale-95 [@media(max-height:499px)]:size-12"
+        >
+          <Sparkles className="size-7" />
+        </button>
+        <span className="text-sm font-bold text-muted-foreground [@media(max-height:499px)]:hidden">Copiloto</span>
+      </nav>
+
       {/* Barra inferior (celular) */}
-      <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 backdrop-blur-xl pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 backdrop-blur-xl pb-[env(safe-area-inset-bottom)] min-[450px]:hidden">
         <div className="mx-auto grid h-[4.25rem] max-w-md grid-cols-5 items-center">
           {NAV.slice(0, 2).map(item => (
             <BottomItem key={item.href} href={base + item.href} active={isActive(item.href)} label={item.label} icon={item.icon} />
@@ -161,6 +181,24 @@ export function AppShell({ groupId, groupName, groups, userName, isMaster, child
 
       <Copilot open={copilotOpen} onOpenChange={setCopilotOpen} />
     </div>
+  )
+}
+
+function RailItem({ href, active, label, icon: Icon }: { href: string; active: boolean; label: string; icon: typeof Receipt }) {
+  return (
+    <Link
+      href={href}
+      aria-current={active ? 'page' : undefined}
+      className={cn(
+        'flex min-h-[3.75rem] w-full flex-col items-center justify-center gap-1 text-sm font-bold [@media(max-height:499px)]:min-h-11',
+        active ? 'txt-gramado' : 'text-muted-foreground hover:text-foreground',
+      )}
+    >
+      <span className={cn('grid h-8 w-14 place-items-center rounded-full transition-colors', active && 'bg-brand-green/15 dark:bg-brand-green/20')}>
+        <Icon className="size-6" />
+      </span>
+      <span className="[@media(max-height:499px)]:sr-only">{label}</span>
+    </Link>
   )
 }
 

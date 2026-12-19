@@ -9,7 +9,7 @@ const session = { access_token: 'tok', refresh_token: 'r', token_type: 'bearer',
   await c.addCookies([{ name: 'sb-localhost-auth-token', value: 'base64-' + Buffer.from(JSON.stringify(session)).toString('base64url'), url: BASE }])
   const m = await c.newPage()
   await m.goto(`${BASE}/dashboard/${G1}`, { waitUntil: 'networkidle' })
-  await m.getByLabel('Abrir o copiloto').click()
+  await m.getByLabel('Abrir o copiloto').filter({ visible: true }).click()
   await m.getByLabel('Mensagem para o copiloto').fill('Rafael e Bruno pagaram janeiro')
   await m.getByLabel('Enviar').click()
   await m.getByText('Entendi assim. Confere?').waitFor()

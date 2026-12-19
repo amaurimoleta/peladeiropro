@@ -30,7 +30,7 @@ const cookieVal = 'base64-' + Buffer.from(JSON.stringify(session)).toString('bas
     await m.screenshot({ path: `${OUT}/m-resumo.png`, fullPage: true })
   })
   await step('copiloto: pagamento', async () => {
-    await m.getByLabel('Abrir o copiloto').click()
+    await m.getByLabel('Abrir o copiloto').filter({ visible: true }).click()
     await m.getByLabel('Mensagem para o copiloto').fill('Thiago pagou dezembro dia 15/12')
     await m.getByLabel('Enviar').click()
     await m.getByText('Entendi assim. Confere?').waitFor()
