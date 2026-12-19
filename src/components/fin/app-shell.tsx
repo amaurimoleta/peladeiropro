@@ -43,9 +43,9 @@ export function AppShell({ groupId, groupName, groups, userName, isMaster, child
   return (
     <div className="min-h-dvh bg-background">
       {/* Topo: marca + grupo aberto */}
-      <header className="gradient-brand sticky top-0 z-40 text-white shadow-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 sm:gap-3">
-          <Link href="/dashboard" aria-label="PeladeiroPro, início" className="shrink-0 max-[399px]:[&_img]:h-[18px] max-[399px]:[&_img]:w-auto">
+      <header className="gradient-brand sticky top-0 z-40 pt-[env(safe-area-inset-top)] text-white shadow-md">
+        <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 pl-[max(1rem,env(safe-area-inset-left))] sm:gap-3 min-[450px]:max-lg:pr-[calc(var(--rail-w)+0.5rem)]">
+          <Link href="/dashboard" aria-label="PeladeiroPro, início" className="shrink-0 max-[399px]:[&_img]:h-[18px] max-[399px]:[&_img]:w-auto min-[450px]:max-[559px]:[&_img]:h-[18px] min-[450px]:max-[559px]:[&_img]:w-auto">
             <Logo size="sm" variant="white" />
           </Link>
 
@@ -99,7 +99,7 @@ export function AppShell({ groupId, groupName, groups, userName, isMaster, child
         </div>
       </header>
 
-      <div className="mx-auto flex max-w-6xl gap-6 px-4 min-[450px]:max-lg:pr-[6.5rem] lg:px-6">
+      <div className="mx-auto flex max-w-6xl gap-6 px-4 pl-[max(1rem,env(safe-area-inset-left))] min-[450px]:max-lg:pr-[calc(var(--rail-w)+1rem)] lg:px-6">
         {/* Menu lateral (computador) */}
         <nav aria-label="Principal" className="sticky top-16 hidden h-[calc(100dvh-4rem)] w-60 shrink-0 flex-col gap-1 py-6 lg:flex">
           <p className="px-3 pb-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground/80">Tesouraria</p>
@@ -137,10 +137,10 @@ export function AppShell({ groupId, groupName, groups, userName, isMaster, child
         <main className="min-w-0 flex-1 pb-32 pt-5 min-[450px]:pb-12 lg:pt-6">{children}</main>
       </div>
 
-      {/* Trilho lateral direito: iPhone Duo (fechado e aberto), dobráveis, iPad e celular deitado */}
+      {/* Trilho lateral direito, em azul da marca: iPhone Duo (fechado e aberto), dobráveis, iPad e celular deitado */}
       <nav
         aria-label="Principal"
-        className="fixed bottom-0 right-0 top-16 z-40 hidden w-[5.5rem] flex-col items-center gap-1 border-l bg-card/95 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pr-[env(safe-area-inset-right)] backdrop-blur-xl min-[450px]:max-lg:flex"
+        className="nav-rail gradient-brand fixed inset-y-0 right-0 z-40 hidden flex-col items-center gap-1 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-white shadow-[-4px_0_16px_rgba(27,31,75,0.18)] min-[450px]:max-lg:flex"
       >
         {[...NAV, { href: '/prestacao', label: 'Prestação', icon: FileText }].map(item => (
           <RailItem key={item.href} href={base + item.href} active={isActive(item.href)} label={item.label} icon={item.icon} />
@@ -154,7 +154,7 @@ export function AppShell({ groupId, groupName, groups, userName, isMaster, child
         >
           <Sparkles className="size-7" />
         </button>
-        <span className="text-sm font-bold text-muted-foreground [@media(max-height:499px)]:hidden">Copiloto</span>
+        <span className="text-sm font-bold text-white/75 [@media(max-height:499px)]:hidden">Copiloto</span>
       </nav>
 
       {/* Barra inferior (celular) */}
@@ -191,10 +191,10 @@ function RailItem({ href, active, label, icon: Icon }: { href: string; active: b
       aria-current={active ? 'page' : undefined}
       className={cn(
         'flex min-h-[3.75rem] w-full flex-col items-center justify-center gap-1 text-sm font-bold [@media(max-height:499px)]:min-h-11',
-        active ? 'txt-gramado' : 'text-muted-foreground hover:text-foreground',
+        active ? 'text-brand-green-light' : 'text-white/70 hover:text-white',
       )}
     >
-      <span className={cn('grid h-8 w-14 place-items-center rounded-full transition-colors', active && 'bg-brand-green/15 dark:bg-brand-green/20')}>
+      <span className={cn('grid h-8 w-14 place-items-center rounded-full transition-colors', active && 'bg-brand-green/20')}>
         <Icon className="size-6" />
       </span>
       <span className="[@media(max-height:499px)]:sr-only">{label}</span>

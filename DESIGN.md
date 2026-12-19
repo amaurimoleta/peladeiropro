@@ -258,7 +258,7 @@ Cantos generosos e amigáveis, nunca retos: 12px em botões e campos, 16px em ca
 ### Navigation
 - **Computador:** menu lateral de 256px com vidro fosco. O item ativo tem fundo em degradê verde muito suave e texto verde; os outros itens ficam em Tinta Suave, com fundo cinza no hover.
 - **Celular (até 449px):** barra inferior fixa com quatro destinos (Resumo, Cobranças, Caixa, Grupo) e o botão do copiloto no centro. O destino ativo fica em Verde Gramado Texto.
-- **De 450px a 1023px (iPhone Duo fechado e aberto, dobráveis, iPad, celular deitado):** trilho vertical fixo na lateral direita, de 88px, com os cinco destinos (inclui Prestação) e o copiloto embaixo, ao alcance do polegar. Em telas com menos de 500px de altura, os rótulos somem e ficam só os ícones.
+- **De 450px a 1023px (iPhone Duo fechado e aberto, dobráveis, iPad, celular deitado):** trilho vertical fixo na lateral direita, em Azul Camisa 10 e da altura da tela, com 88px ou a largura da faixa segura da direita (no iPhone Duo fechado ele ocupa a faixa dos ícones de status, com os botões logo abaixo deles), com os cinco destinos (inclui Prestação) e o copiloto embaixo, ao alcance do polegar. Em telas com menos de 500px de altura, os rótulos somem e ficam só os ícones.
 - **Seletor de grupo:** no topo, sobre o azul Camisa 10, mostra o nome do grupo aberto; um grupo por vez.
 
 ### Cartão-Placar (assinatura)

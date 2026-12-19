@@ -376,3 +376,17 @@ svg.lucide { stroke-width: 2.2px; }
 .dark .avatar-pago { background: rgba(0,200,83,0.16); color: #00E676; }
 .dark .avatar-aberto { background: rgba(255,0,57,0.16); color: #FF6B85; }
 .dark .avatar-disp, .dark .avatar-isento { background: rgba(255,255,255,0.08); color: #C4C8D2; }
+
+/* Trilho lateral direito (450–1023px). Ocupa a faixa segura da direita quando ela existe
+   (iPhone Duo fechado) e desce os botões para abaixo dos ícones de status. */
+:root {
+  --inset-r: env(safe-area-inset-right, 0px);
+  --rail-w: max(5.5rem, var(--inset-r));
+}
+.nav-rail {
+  width: var(--rail-w);
+  padding-top: clamp(5rem, calc((var(--inset-r) - 2.5rem) * 1000), 11rem);
+}
+@media (max-height: 499px) {
+  .nav-rail { padding-top: 4.25rem; }
+}

@@ -1,8 +1,12 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect, notFound } from 'next/navigation'
+import type { Viewport } from 'next'
 import { AppShell } from '@/components/fin/app-shell'
 import { FinanceProvider } from '@/components/fin/finance-provider'
 import { loadFinance } from '@/lib/finance/load'
+
+// Ocupa a tela inteira (inclusive a faixa lateral do iPhone Duo fechado); as margens seguras ficam por conta do AppShell.
+export const viewport: Viewport = { viewportFit: 'cover', themeColor: '#1B1F4B' }
 
 export default async function GroupLayout({
   children,
