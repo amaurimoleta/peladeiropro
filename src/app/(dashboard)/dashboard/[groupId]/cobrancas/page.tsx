@@ -2,12 +2,12 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { Link2, ListChecks, Lock, MessageCircle, Plus, Send, Trash2 } from 'lucide-react'
+import { Link2, ListChecks, Lock, MessageCircle, Plus, Receipt, Send, Ticket, Trash2, UserRound } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useFinance, type FinFee, type FinGuest } from '@/components/fin/finance-provider'
-import { Amount, Chip, Empty, Field, FilterChips, LoadingPage, Modal, MonthNav, NativeSelect, PageTitle, Segmented, parseAmount } from '@/components/fin/ui'
+import { Amount, Avatar, Chip, Empty, Medal, Field, FilterChips, LoadingPage, Modal, MonthNav, NativeSelect, PageTitle, Segmented, parseAmount } from '@/components/fin/ui'
 import { MEMBER_TYPE_LABELS, type Month, WAIVER_LABELS, WAIVER_REASONS, type WaiverReason, addMonths, formatDateBR, monthName, monthShort, money, priceAt, waiverLabel } from '@/lib/finance/core'
 import * as A from '@/lib/finance/actions'
 
@@ -25,7 +25,7 @@ export default function CobrancasPage() {
 
   return (
     <div>
-      <PageTitle title="Cobranças" subtitle="Mensalidades e avulsos do mês" />
+      <PageTitle icon={Receipt} tone="gramado" title="Cobranças" subtitle="Mensalidades e avulsos do mês" />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <MonthNav month={month} onChange={setMonth} max={addMonths(thisMonth, 2)} />
         <Segmented value={tab} onChange={setTab} options={[{ value: 'mensalistas', label: 'Mensalistas' }, { value: 'grade', label: 'Grade' }, { value: 'avulsos', label: 'Avulsos' }]} />
@@ -140,7 +140,7 @@ function Mensalistas({ month }: { month: Month }) {
       )}
 
       {fees.length === 0 && missing.length === 0 ? (
-        <Empty title="Nenhum mensalista neste mês" text="Cadastre mensalistas na aba Grupo ou diga ao copiloto: “adiciona Lucas Prado como mensalista”." />
+        <Empty icon={UserRound} title="Nenhum mensalista neste mês" text="Cadastre mensalistas na aba Grupo ou diga ao copiloto: “adiciona Lucas Prado como mensalista”." />
       ) : fees.length > 0 && (
         <div className="card-modern overflow-hidden p-0">
           <div className="hidden grid-cols-[minmax(0,1fr)_9rem_8rem_8rem] gap-3 border-b px-4 py-2 text-sm font-semibold text-muted-foreground sm:grid">
@@ -162,8 +162,9 @@ function Mensalistas({ month }: { month: Month }) {
                   <button
                     type="button"
                     onClick={() => (canPick ? toggle(f.id) : picking ? undefined : setSel(f))}
-                    className={`flex min-w-0 flex-1 items-center gap-3 py-3 text-left hover:bg-muted/60 sm:grid sm:grid-cols-[minmax(0,1fr)_9rem_8rem_8rem] ${picking ? 'pr-4' : 'px-4'}`}
+                    className={`flex min-w-0 flex-1 items-center gap-3 py-3 text-left hover:bg-muted/60 sm:grid sm:grid-cols-[auto_minmax(0,1fr)_9rem_8rem_8rem] ${picking ? 'pr-4' : 'px-4'}`}
                   >
+                    <Avatar name={m?.name || '?'} status={f.status === 'paid' ? 'pago' : isOpen ? 'aberto' : 'disp'} />
                     <span className="min-w-0 flex-1">
                       <span className="block text-base font-medium leading-snug">{m?.name || 'Jogador removido'}</span>
                       <span className="block text-sm text-muted-foreground sm:hidden">{info}</span>
@@ -533,11 +534,12 @@ function Avulsos({ month }: { month: Month }) {
       </div>
 
       {list.length === 0 ? (
-        <Empty title="Nenhum avulso neste mês" text="Toque em “Avulso do dia” ou diga ao copiloto: “Pedro jogou de avulso hoje e pagou 30”." />
+        <Empty icon={Ticket} title="Nenhum avulso neste mês" text="Toque em “Avulso do dia” ou diga ao copiloto: “Pedro jogou de avulso hoje e pagou 30”." />
       ) : (
         <ul className="card-modern divide-y overflow-hidden p-0">
           {list.map(g => (
-            <li key={g.id} className="flex items-center gap-2 py-2 pl-4 pr-2 sm:gap-3">
+            <li key={g.id} className="flex items-center gap-3 py-2.5 pl-4 pr-2">
+              <Medal icon={Ticket} tone={g.paid ? 'gramado' : 'debito'} />
               <span className="min-w-0 flex-1">
                 <span className="block text-base font-medium leading-snug">{g.name}</span>
                 <span className="block text-sm text-muted-foreground">Jogo em {formatDateBR(g.match_date)}</span>

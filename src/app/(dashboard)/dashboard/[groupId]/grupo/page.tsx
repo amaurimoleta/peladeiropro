@@ -1,12 +1,12 @@
 'use client'
 
 import { useState } from 'react'
-import { Copy, Plus } from 'lucide-react'
+import { BadgeDollarSign, Copy, Plus, Repeat, Settings2, Shapes, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useFinance, type FinMember, type FinRecurring } from '@/components/fin/finance-provider'
-import { Chip, Field, FilterChips, LoadingPage, Modal, NativeSelect, PageTitle, Panel, parseAmount } from '@/components/fin/ui'
+import { Avatar, Chip, Field, useOrigin, Medal, categoryIcon, FilterChips, LoadingPage, Modal, NativeSelect, PageTitle, Panel, parseAmount } from '@/components/fin/ui'
 import { EXPENSE_CATEGORY_LABELS, MEMBER_TYPE_LABELS, type Month, type PriceKind, addMonths, monthName, money, pricePeriods, toMonth } from '@/lib/finance/core'
 import * as A from '@/lib/finance/actions'
 
@@ -16,7 +16,7 @@ export default function GrupoPage() {
   if (!data) return <LoadingPage />
   return (
     <div className="grid grid-cols-1 gap-4">
-      <PageTitle title="Grupo" subtitle={data.group.name.trim()} />
+      <PageTitle icon={Users} title="Grupo" subtitle={data.group.name.trim()} />
       <Valores />
       <Jogadores />
       <div className="grid gap-4 md:grid-cols-2">
@@ -55,7 +55,7 @@ function Valores() {
   const { busy, run } = useRun()
 
   return (
-    <Panel title="Valores" action={<Button variant="outline" size="sm" onClick={() => setOpen('mensalidade')}>Alterar valor</Button>}>
+    <Panel icon={BadgeDollarSign} tone="gramado" title="Valores" action={<Button variant="outline" size="sm" onClick={() => setOpen('mensalidade')}>Alterar valor</Button>}>
       <div className="grid gap-5 sm:grid-cols-2">
         {(['mensalidade', 'avulso'] as const).map(kind => {
           const periods = pricePeriods(d.prices, kind, thisMonth)
@@ -152,7 +152,7 @@ function Jogadores() {
     filter === 'ativos' ? active : filter === 'inativos' ? d.members.filter(m => m.status !== 'active') : active.filter(m => m.member_type === filter)
 
   return (
-    <Panel title={`Jogadores (${active.length})`} action={<Button size="sm" onClick={() => setEdit('novo')} className="bg-brand-navy text-white hover:bg-brand-navy-light"><Plus className="size-4" /> Adicionar</Button>}>
+    <Panel icon={Users} title={`Jogadores (${active.length})`} action={<Button size="sm" onClick={() => setEdit('novo')} className="bg-brand-navy text-white hover:bg-brand-navy-light"><Plus className="size-4" /> Adicionar</Button>}>
       <FilterChips
         value={filter}
         onChange={setFilter}
@@ -168,6 +168,7 @@ function Jogadores() {
         {list.map(m => (
           <li key={m.id}>
             <button type="button" onClick={() => setEdit(m)} className="flex w-full items-center gap-3 py-2.5 text-left hover:bg-muted/50">
+              <Avatar name={m.name} status={m.member_type === 'mensalista' ? undefined : 'isento'} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-base font-medium">{m.name}</span>
                 <span className="text-sm text-muted-foreground">
@@ -257,24 +258,27 @@ function Fixas() {
   const label = (r: FinRecurring) => (r.custom_category_id ? catName.get(r.custom_category_id) : EXPENSE_CATEGORY_LABELS[r.category]) || 'Outros'
 
   return (
-    <Panel title="Despesas fixas" action={<Button variant="outline" size="sm" onClick={() => setAdding(true)}><Plus className="size-4" /> Nova</Button>}>
+    <Panel icon={Repeat} tone="alerta" title="Despesas fixas" action={<Button variant="outline" size="sm" onClick={() => setAdding(true)}><Plus className="size-4" /> Nova</Button>}>
       <p className="mb-2 text-sm text-muted-foreground">Lançadas todo mês com um toque na tela Caixa.</p>
       <ul className="divide-y">
         {d.recurring.map(r => (
           <li key={r.id} className="flex items-center gap-3 py-2.5">
+            <Medal icon={categoryIcon(label(r))} tone={r.active ? 'debito' : 'neutro'} />
             <span className="min-w-0 flex-1">
               <span className={`block truncate text-base ${r.active ? '' : 'text-muted-foreground line-through'}`}>{r.description}</span>
               <span className="text-sm text-muted-foreground">{label(r)} · todo dia {r.day_of_month}</span>
             </span>
-            <span className="text-base font-semibold tabular-nums">{money(r.amount)}</span>
+            <span className="flex shrink-0 flex-col items-end">
+            <span className="whitespace-nowrap text-base font-semibold tabular-nums">{money(r.amount)}</span>
             <button
               type="button"
               disabled={busy}
               onClick={() => run(async () => { const { error } = await supabase.from('recurring_expenses').update({ active: !r.active }).eq('id', r.id); if (error) throw error }, r.active ? 'Despesa fixa pausada' : 'Despesa fixa reativada')}
-              className="min-h-11 text-sm font-semibold text-muted-foreground hover:text-foreground"
+              className="min-h-9 text-sm font-semibold text-muted-foreground hover:text-foreground"
             >
               {r.active ? 'Pausar' : 'Reativar'}
             </button>
+            </span>
           </li>
         ))}
         {d.recurring.length === 0 && <li className="py-3 text-base text-muted-foreground">Nenhuma ainda. Ex.: aluguel do campo, goleiro.</li>}
@@ -336,7 +340,7 @@ function Categorias() {
   const { busy, run } = useRun()
 
   return (
-    <Panel title="Categorias de despesa">
+    <Panel icon={Shapes} tone="previsto" title="Categorias de despesa">
       <div className="mb-3 flex flex-wrap gap-2">
         {Object.values(EXPENSE_CATEGORY_LABELS).map(l => <span key={l} className="chip chip-isento">{l}</span>)}
         {d.categories.map(c => (
@@ -381,11 +385,12 @@ function Dados() {
   const [pix, setPix] = useState(g.pix_key || '')
   const [pixName, setPixName] = useState(g.pix_beneficiary_name || '')
   const { busy, run } = useRun()
-  const link = typeof window !== 'undefined' && g.public_slug ? `${window.location.origin}/p/${g.public_slug}` : ''
+  const origin = useOrigin()
+  const link = origin && g.public_slug ? `${origin}/p/${g.public_slug}` : ''
   const admins = d.members.filter(m => m.role === 'admin' || m.role === 'treasurer')
 
   return (
-    <Panel title="Dados do grupo">
+    <Panel icon={Settings2} tone="neutro" title="Dados do grupo">
       <div className="grid gap-5 md:grid-cols-2">
         <form
           className="grid gap-4"

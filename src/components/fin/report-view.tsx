@@ -1,11 +1,11 @@
 'use client'
 
 import { useState } from 'react'
-import { Copy, Eye, EyeOff } from 'lucide-react'
+import { ArrowDownLeft, CalendarRange, ArrowUpRight, CircleDollarSign, Copy, Eye, EyeOff, Receipt, Scale, Ticket } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { type Report, monthName, money, reportToWhatsApp } from '@/lib/finance/core'
-import { Amount, Bars, MonthNav } from './ui'
+import { Amount, Bars, Medal, MonthNav } from './ui'
 import type { Month } from '@/lib/finance/core'
 
 interface Props {
@@ -45,9 +45,13 @@ export function ReportView({ groupName, report, month, onMonthChange, maxMonth, 
       </div>
 
       {/* A conta do mês, no placar */}
-      <section className="gradient-brand rounded-2xl p-5 text-white shadow-lg sm:p-6" aria-label="Resultado do mês">
-        <p className="text-sm font-medium text-white/75">{monthName(month, { capital: true })}</p>
-        <dl className="mt-3 grid gap-2 text-base">
+      <section className="gradient-brand relative overflow-hidden rounded-[1.25rem] p-5 text-white shadow-lg sm:p-6" aria-label="Resultado do mês">
+        <Scale aria-hidden className="pointer-events-none absolute -right-6 -top-6 size-44 rotate-[-10deg] text-white/[0.07] sm:size-52" />
+        <p className="relative flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-white/70">
+          <span className="medal medal-sm medal-solid medal-gramado !size-7 !rounded-lg"><Scale /></span>
+          {monthName(month, { capital: true })}
+        </p>
+        <dl className="relative mt-4 grid gap-2 text-base">
           <div className="flex justify-between gap-3"><dt className="text-white/80">Saldo anterior</dt><dd className="whitespace-nowrap tabular-nums">{money(c.openingBalance)}</dd></div>
           <div className="flex justify-between gap-3"><dt className="text-white/80">Entradas</dt><dd className="font-semibold whitespace-nowrap tabular-nums text-brand-green-light">+&nbsp;{money(c.income)}</dd></div>
           <div className="flex justify-between gap-3"><dt className="text-white/80">Saídas</dt><dd className="font-semibold whitespace-nowrap tabular-nums text-[#FF8FA3]">−&nbsp;{money(c.expenses)}</dd></div>
@@ -60,24 +64,24 @@ export function ReportView({ groupName, report, month, onMonthChange, maxMonth, 
 
       <div className="grid gap-4 md:grid-cols-2">
         <section className="card-modern p-4 sm:p-5">
-          <h2 className="mb-3 text-lg font-bold text-brand-navy dark:text-white">Entradas</h2>
+          <h2 className="mb-4 flex items-center gap-3 text-lg font-bold text-brand-navy dark:text-white"><Medal icon={ArrowDownLeft} tone="gramado" size="sm" />Entradas</h2>
           <ul className="divide-y text-base">
-            <li className="flex justify-between py-2.5"><span>Mensalidades</span><Amount value={c.fees} tone="in" /></li>
-            <li className="flex justify-between py-2.5"><span>Avulsos</span><Amount value={c.guests} tone="in" /></li>
-            {c.otherIncome > 0 && <li className="flex justify-between py-2.5"><span>Outras entradas</span><Amount value={c.otherIncome} tone="in" /></li>}
+            <li className="flex items-center justify-between gap-3 py-2.5"><span className="flex items-center gap-2.5"><Receipt className="size-5 text-muted-foreground" aria-hidden />Mensalidades</span><Amount value={c.fees} tone="in" /></li>
+            <li className="flex items-center justify-between gap-3 py-2.5"><span className="flex items-center gap-2.5"><Ticket className="size-5 text-muted-foreground" aria-hidden />Avulsos</span><Amount value={c.guests} tone="in" /></li>
+            {c.otherIncome > 0 && <li className="flex items-center justify-between gap-3 py-2.5"><span className="flex items-center gap-2.5"><CircleDollarSign className="size-5 text-muted-foreground" aria-hidden />Outras entradas</span><Amount value={c.otherIncome} tone="in" /></li>}
             <li className="flex justify-between py-2.5 font-semibold"><span>Total</span><Amount value={c.income} tone="in" /></li>
           </ul>
         </section>
 
         <section className="card-modern p-4 sm:p-5">
-          <h2 className="mb-3 text-lg font-bold text-brand-navy dark:text-white">Saídas por categoria</h2>
-          {c.expensesByCategory.length ? <Bars items={c.expensesByCategory} /> : <p className="text-base text-muted-foreground">Nenhuma saída no mês.</p>}
+          <h2 className="mb-4 flex items-center gap-3 text-lg font-bold text-brand-navy dark:text-white"><Medal icon={ArrowUpRight} tone="debito" size="sm" />Saídas por categoria</h2>
+          {c.expensesByCategory.length ? <Bars items={c.expensesByCategory} withIcons /> : <p className="text-base text-muted-foreground">Nenhuma saída no mês.</p>}
           <p className="mt-4 flex justify-between border-t pt-3 text-base font-semibold"><span>Total</span><Amount value={c.expenses} tone="out" /></p>
         </section>
       </div>
 
       <section className="card-modern p-4 sm:p-5">
-        <h2 className="mb-3 text-lg font-bold text-brand-navy dark:text-white">Mensalidades do mês</h2>
+        <h2 className="mb-4 flex items-center gap-3 text-lg font-bold text-brand-navy dark:text-white"><Medal icon={Receipt} tone="navy" size="sm" />Mensalidades do mês</h2>
         <div className="grid grid-cols-3 gap-3 text-center">
           <div><p className="font-heading text-2xl font-bold txt-gramado tabular-nums">{c.paidCount}</p><p className="text-sm text-muted-foreground">pagas</p></div>
           <div><p className="font-heading text-2xl font-bold txt-debito tabular-nums">{c.openCount}</p><p className="text-sm text-muted-foreground">em aberto</p></div>
@@ -110,7 +114,7 @@ export function ReportView({ groupName, report, month, onMonthChange, maxMonth, 
       </section>
 
       <section className="card-modern overflow-x-auto p-4 sm:p-5">
-        <h2 className="text-lg font-bold text-brand-navy dark:text-white">Últimos {report.lastMonths.length} meses</h2>
+        <h2 className="flex items-center gap-3 text-lg font-bold text-brand-navy dark:text-white"><Medal icon={CalendarRange} tone="previsto" size="sm" />Últimos {report.lastMonths.length} meses</h2>
         <p className="mb-3 text-sm text-muted-foreground">Valores em R$</p>
         <table className="w-full text-sm tabular-nums min-[400px]:text-base">
           <thead>

@@ -1,9 +1,9 @@
 'use client'
 
 import Link from 'next/link'
-import { AlertTriangle, ArrowRight, FileText, Lock, Repeat } from 'lucide-react'
+import { AlertTriangle, ArrowDownLeft, ArrowUpRight, CalendarPlus, ChevronRight, FileText, HandCoins, Lock, Receipt, Repeat, Wallet } from 'lucide-react'
 import { useFinance } from '@/components/fin/finance-provider'
-import { Amount, Chip, LoadingPage, Panel } from '@/components/fin/ui'
+import { Amount, Avatar, Chip, LoadingPage, Medal, Panel } from '@/components/fin/ui'
 import { addMonths, balanceUntil, buildReport, monthName, money, priceAt } from '@/lib/finance/core'
 import { isClosed, missingFees, pendingRecurring } from '@/lib/finance/actions'
 
@@ -34,22 +34,31 @@ export default function ResumoPage() {
       <h1 className="sr-only">Resumo</h1>
 
       {/* Cartão-placar */}
-      <section className="gradient-brand relative overflow-hidden rounded-2xl p-5 text-white shadow-lg sm:p-6">
-        <p className="text-sm font-medium text-white/75">Saldo em caixa</p>
-        <p className={`mt-1 font-heading text-[2.5rem] font-extrabold leading-none tabular-nums ${saldo < 0 ? 'text-[#FF8FA3]' : ''}`}>{saldo < 0 ? '−\u00A0' + money(-saldo) : money(saldo)}</p>
-        {saldo < 0 && (
-          <p className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-[#FF0039] px-2.5 py-1 text-sm font-semibold text-white">
-            <AlertTriangle className="size-4" aria-hidden /> Caixa negativo: as saídas passaram as entradas
+      <section className="gradient-brand relative overflow-hidden rounded-[1.25rem] p-5 text-white shadow-lg sm:p-6">
+        <Wallet aria-hidden className="pointer-events-none absolute -right-6 -top-4 size-44 rotate-[-12deg] text-white/[0.07] sm:size-52" />
+        <div className="relative">
+          <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-white/70">
+            <span className="medal medal-sm medal-solid medal-gramado !size-7 !rounded-lg"><Wallet /></span>
+            Saldo em caixa
           </p>
-        )}
-        <p className="mt-3 text-sm text-white/75">Em {monthName(thisMonth, { year: false })}</p>
-        <p className="flex flex-wrap gap-x-4 gap-y-0.5 text-base">
-          <span className="whitespace-nowrap font-semibold tabular-nums text-brand-green-light">+&nbsp;{money(c.income)}</span>
-          <span className="whitespace-nowrap font-semibold tabular-nums text-[#FF8FA3]">−&nbsp;{money(c.expenses)}</span>
-        </p>
-        <div className="mt-5 flex flex-wrap gap-2">
-          <Link href={`${base}/prestacao`} className="inline-flex h-11 items-center gap-2 rounded-xl bg-white/15 px-4 text-base font-semibold hover:bg-white/25">
-            <FileText className="size-5" /> Prestação de contas
+          <p className={`mt-3 font-heading text-[2.5rem] font-extrabold leading-none tabular-nums sm:text-5xl ${saldo < 0 ? 'text-[#FF8FA3]' : ''}`}>{saldo < 0 ? '−\u00A0' + money(-saldo) : money(saldo)}</p>
+          {saldo < 0 && (
+            <p className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-[#FF0039] px-2.5 py-1 text-sm font-semibold text-white">
+              <AlertTriangle className="size-4" aria-hidden /> Caixa negativo: as saídas passaram as entradas
+            </p>
+          )}
+          <div className="mt-5 grid grid-cols-2 gap-2.5 sm:max-w-md">
+            <div className="rounded-xl bg-white/10 p-3 ring-1 ring-white/10">
+              <p className="flex items-center gap-1.5 text-sm text-white/75"><ArrowDownLeft className="size-4 text-brand-green-light" aria-hidden /> Entrou em {monthName(thisMonth, { year: false }).slice(0, 3)}</p>
+              <p className="mt-1 whitespace-nowrap text-lg font-bold tabular-nums text-brand-green-light">+&nbsp;{money(c.income)}</p>
+            </div>
+            <div className="rounded-xl bg-white/10 p-3 ring-1 ring-white/10">
+              <p className="flex items-center gap-1.5 text-sm text-white/75"><ArrowUpRight className="size-4 text-[#FF8FA3]" aria-hidden /> Saiu em {monthName(thisMonth, { year: false }).slice(0, 3)}</p>
+              <p className="mt-1 whitespace-nowrap text-lg font-bold tabular-nums text-[#FF8FA3]">−&nbsp;{money(c.expenses)}</p>
+            </div>
+          </div>
+          <Link href={`${base}/prestacao`} className="mt-4 inline-flex h-11 items-center gap-2 rounded-xl bg-white/15 px-4 text-base font-semibold ring-1 ring-white/15 transition-colors hover:bg-white/25">
+            <FileText className="size-5" /> Prestação de contas <ChevronRight className="size-4 opacity-70" />
           </Link>
         </div>
       </section>
@@ -58,35 +67,35 @@ export default function ResumoPage() {
         <div className="grid gap-3 sm:grid-cols-2">
           {toGenerate.length > 0 && (
             <Link href={`${base}/cobrancas`} className="card-modern lift flex items-center gap-3 p-4">
-              <span className="chip chip-agendado">A fazer</span>
+              <Medal icon={CalendarPlus} tone="alerta" />
               <span className="flex-1 text-base">
                 Gerar {toGenerate.length} cobrança{toGenerate.length > 1 ? 's' : ''} de {monthName(thisMonth, { year: false })}
                 {mens !== null && <span className="text-muted-foreground"> · {money(mens)}</span>}
               </span>
-              <ArrowRight className="size-5 text-muted-foreground" />
+              <ChevronRight className="size-5 text-muted-foreground" />
             </Link>
           )}
           {fixas.length > 0 && (
             <Link href={`${base}/caixa`} className="card-modern lift flex items-center gap-3 p-4">
-              <Repeat className="size-5 text-alerta" />
+              <Medal icon={Repeat} tone="alerta" />
               <span className="flex-1 text-base">
                 {fixas.length} despesa{fixas.length > 1 ? 's' : ''} fixa{fixas.length > 1 ? 's' : ''} a lançar em {monthName(thisMonth, { year: false })}
               </span>
-              <ArrowRight className="size-5 text-muted-foreground" />
+              <ChevronRight className="size-5 text-muted-foreground" />
             </Link>
           )}
           {prevToClose && (
             <Link href={`${base}/prestacao`} className="card-modern lift flex items-center gap-3 p-4">
-              <Lock className="size-5 text-muted-foreground" />
+              <Medal icon={Lock} tone="navy" />
               <span className="flex-1 text-base">Apresentar e fechar {monthName(prev, { year: false })}</span>
-              <ArrowRight className="size-5 text-muted-foreground" />
+              <ChevronRight className="size-5 text-muted-foreground" />
             </Link>
           )}
         </div>
       )}
 
       <div className="grid gap-4 md:grid-cols-2">
-        <Panel title={`Mensalidades de ${monthName(thisMonth, { year: false })}`} action={<Link href={`${base}/cobrancas`} className="text-sm font-semibold txt-gramado hover:underline">Ver todas</Link>}>
+        <Panel icon={Receipt} tone="gramado" title={`Mensalidades de ${monthName(thisMonth, { year: false })}`} action={<Link href={`${base}/cobrancas`} className="text-sm font-semibold txt-gramado hover:underline">Ver todas</Link>}>
           <div className="flex items-end justify-between gap-3">
             <p className="font-heading text-[1.75rem] font-bold tabular-nums">
               {c.paidCount}<span className="text-lg text-muted-foreground"> de {c.paidCount + c.openCount} pagas</span>
@@ -114,7 +123,7 @@ export default function ResumoPage() {
           </dl>
         </Panel>
 
-        <Panel title="Quem está devendo" action={openFees.length > 0 && <span className="text-base font-bold txt-debito tabular-nums">{money(openTotal)}</span>}>
+        <Panel icon={HandCoins} tone="debito" title="Quem está devendo" action={openFees.length > 0 && <span className="text-base font-bold txt-debito tabular-nums">{money(openTotal)}</span>}>
           {openFees.length === 0 ? (
             <p className="text-base text-muted-foreground">Ninguém em aberto. Tudo em dia! ⚽</p>
           ) : (
@@ -127,8 +136,9 @@ export default function ResumoPage() {
               )
                 .slice(0, 6)
                 .map(([mid, fs]) => (
-                  <li key={mid} className="flex items-center justify-between gap-3 py-2.5">
-                    <span className="min-w-0">
+                  <li key={mid} className="flex items-center gap-3 py-2.5">
+                    <Avatar name={byId.get(mid)?.name || 'Jogador'} status="aberto" />
+                    <span className="min-w-0 flex-1">
                       <span className="block truncate text-base font-medium">{byId.get(mid)?.name || 'Jogador'}</span>
                       <span className="text-sm text-muted-foreground">{fs.map(f => monthName(f.reference_month, { year: false }).slice(0, 3)).join(', ')}</span>
                     </span>

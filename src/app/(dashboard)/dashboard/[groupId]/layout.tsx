@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/server'
 import { redirect, notFound } from 'next/navigation'
 import { AppShell } from '@/components/fin/app-shell'
 import { FinanceProvider } from '@/components/fin/finance-provider'
+import { loadFinance } from '@/lib/finance/load'
 
 export default async function GroupLayout({
   children,
@@ -15,10 +16,14 @@ export default async function GroupLayout({
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
-  const [{ data: group }, { data: profile }, { data: memberships }] = await Promise.all([
+  // Tudo em paralelo: permissões, lista de grupos e os dados financeiros da tela.
+  // Os dados só são entregues se a pessoa puder administrar o grupo (e o banco também filtra por RLS).
+  const [{ data: group }, { data: profile }, { data: memberships }, { data: groups }, finance] = await Promise.all([
     supabase.from('groups').select('id, name, created_by, public_slug').eq('id', groupId).single(),
     supabase.from('profiles').select('is_master, full_name').eq('id', user.id).single(),
     supabase.from('group_members').select('group_id, role').eq('profile_id', user.id).eq('status', 'active'),
+    supabase.from('groups').select('id, name, created_by').order('name'),
+    loadFinance(supabase, groupId),
   ])
   if (!group) notFound()
 
@@ -26,7 +31,6 @@ export default async function GroupLayout({
   const adminOf = new Set((memberships || []).filter(m => m.role === 'admin' || m.role === 'treasurer').map(m => m.group_id))
 
   // Grupos que este usuário administra (o master vê todos). Um grupo por vez na tela.
-  const { data: groups } = await supabase.from('groups').select('id, name, created_by').order('name')
   const myGroups = (groups || []).filter(g => isMaster || adminOf.has(g.id) || g.created_by === user.id)
 
   const canManage = isMaster || adminOf.has(groupId) || group.created_by === user.id
@@ -37,7 +41,7 @@ export default async function GroupLayout({
   }
 
   return (
-    <FinanceProvider groupId={groupId} isMaster={isMaster}>
+    <FinanceProvider key={groupId} groupId={groupId} isMaster={isMaster} initialData={finance.data}>
       <AppShell
         groupId={groupId}
         groupName={group.name}

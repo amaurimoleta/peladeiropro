@@ -1,28 +1,70 @@
 'use client'
 
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { useSyncExternalStore } from 'react'
+import { ChevronLeft, ChevronRight, CircleDollarSign, Goal, Hand, PartyPopper, Shirt, Tag, type LucideIcon } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
 import { type Month, addMonths, monthName, money } from '@/lib/finance/core'
 
-export function PageTitle({ title, subtitle, action }: { title: string; subtitle?: string; action?: React.ReactNode }) {
+const noop = () => () => {}
+/** Endereço do site sem quebrar a hidratação (no servidor é vazio). */
+export function useOrigin() {
+  return useSyncExternalStore(noop, () => window.location.origin, () => '')
+}
+
+export type Tone = 'navy' | 'gramado' | 'debito' | 'alerta' | 'previsto' | 'neutro'
+
+/** Medalhão de ícone: dá peso e significado de cor ao ícone (cheio nos títulos, suave nas listas). */
+export function Medal({ icon: Icon, tone = 'navy', variant = 'soft', size = 'md', className }: { icon: LucideIcon; tone?: Tone; variant?: 'solid' | 'soft'; size?: 'sm' | 'md' | 'lg'; className?: string }) {
   return (
-    <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-      <div className="min-w-0">
-        <h1 className="text-[1.75rem] font-bold leading-tight text-brand-navy dark:text-white">{title}</h1>
-        {subtitle && <p className="mt-1 text-base text-muted-foreground">{subtitle}</p>}
+    <span aria-hidden className={cn('medal', `medal-${size}`, `medal-${variant}`, `medal-${tone}`, className)}>
+      <Icon />
+    </span>
+  )
+}
+
+/** Iniciais do jogador, tingidas pela situação. */
+export function Avatar({ name, status, className }: { name: string; status?: 'pago' | 'aberto' | 'disp' | 'isento'; className?: string }) {
+  const parts = name.trim().split(/\s+/)
+  const ini = ((parts[0]?.[0] || '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase()
+  return <span aria-hidden className={cn('avatar', status && `avatar-${status}`, className)}>{ini}</span>
+}
+
+/** Ícone de cada categoria de despesa (as personalizadas usam a etiqueta). */
+export function categoryIcon(category: string): LucideIcon {
+  const c = category.toLowerCase()
+  if (/quadra|campo|aluguel/.test(c)) return Goal
+  if (/goleiro/.test(c)) return Hand
+  if (/material|equipamento|bola|colete|uniforme/.test(c)) return Shirt
+  if (/bebida|churrasco|confra/.test(c)) return PartyPopper
+  if (/mensalidade|avulso|entrada|receita/.test(c)) return CircleDollarSign
+  return Tag
+}
+
+export function PageTitle({ title, subtitle, action, icon, tone = 'navy' }: { title: string; subtitle?: string; action?: React.ReactNode; icon?: LucideIcon; tone?: Tone }) {
+  return (
+    <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+      <div className="flex min-w-0 items-center gap-3.5">
+        {icon && <Medal icon={icon} tone={tone} variant="solid" size="lg" />}
+        <div className="min-w-0">
+          <h1 className="text-[1.75rem] font-extrabold leading-tight tracking-tight text-brand-navy dark:text-white">{title}</h1>
+          {subtitle && <p className="mt-0.5 text-base text-muted-foreground">{subtitle}</p>}
+        </div>
       </div>
       {action}
     </div>
   )
 }
 
-export function Panel({ title, action, children, className }: { title?: string; action?: React.ReactNode; children: React.ReactNode; className?: string }) {
+export function Panel({ title, action, children, className, icon, tone = 'navy' }: { title?: string; action?: React.ReactNode; children: React.ReactNode; className?: string; icon?: LucideIcon; tone?: Tone }) {
   return (
     <section className={cn('card-modern p-4 sm:p-5', className)}>
       {(title || action) && (
-        <div className="mb-3 flex items-center justify-between gap-3">
-          {title && <h2 className="min-w-0 text-lg font-bold text-brand-navy dark:text-white">{title}</h2>}
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            {icon && <Medal icon={icon} tone={tone} size="sm" />}
+            {title && <h2 className="min-w-0 text-lg font-bold text-brand-navy dark:text-white">{title}</h2>}
+          </div>
           {action && <div className="shrink-0 whitespace-nowrap">{action}</div>}
         </div>
       )}
@@ -146,9 +188,10 @@ export function FilterChips<T extends string>({ value, onChange, options }: { va
   )
 }
 
-export function Empty({ title, text, action }: { title: string; text?: string; action?: React.ReactNode }) {
+export function Empty({ title, text, action, icon }: { title: string; text?: string; action?: React.ReactNode; icon?: LucideIcon }) {
   return (
     <div className="rounded-2xl border border-dashed p-6 text-center">
+      {icon && <Medal icon={icon} tone="neutro" size="lg" className="mx-auto mb-3" />}
       <p className="text-base font-semibold">{title}</p>
       {text && <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">{text}</p>}
       {action && <div className="mt-4 flex justify-center">{action}</div>}
@@ -163,23 +206,29 @@ export function Skeleton({ className }: { className?: string }) {
 export function LoadingPage() {
   return (
     <div className="grid gap-4" aria-busy="true" aria-label="Carregando">
-      <Skeleton className="h-9 w-48" />
-      <Skeleton className="h-40" />
-      <Skeleton className="h-28" />
+      <div className="flex items-center gap-3.5">
+        <Skeleton className="size-14 rounded-[1.05rem]" />
+        <div className="grid gap-2"><Skeleton className="h-7 w-40 rounded-lg" /><Skeleton className="h-4 w-56 rounded-md" /></div>
+      </div>
+      <Skeleton className="h-44" />
+      <div className="grid gap-4 sm:grid-cols-2"><Skeleton className="h-28" /><Skeleton className="h-28" /></div>
       <Skeleton className="h-64" />
     </div>
   )
 }
 
 /** Barras horizontais simples (despesas por categoria etc.). */
-export function Bars({ items, color = '#FF0039' }: { items: { label: string; amount: number }[]; color?: string }) {
+export function Bars({ items, color = '#FF0039', withIcons }: { items: { label: string; amount: number }[]; color?: string; withIcons?: boolean }) {
   const max = Math.max(1, ...items.map(i => i.amount))
   return (
     <ul className="grid gap-3">
       {items.map(i => (
-        <li key={i.label} className="grid gap-1">
-          <div className="flex items-baseline justify-between gap-3 text-base">
-            <span className="truncate">{i.label}</span>
+        <li key={i.label} className="grid gap-1.5">
+          <div className="flex items-center justify-between gap-3 text-base">
+            <span className="flex min-w-0 items-center gap-2.5">
+              {withIcons && <Medal icon={categoryIcon(i.label)} tone="debito" size="sm" />}
+              <span className="truncate">{i.label}</span>
+            </span>
             <span className="tabular-nums font-semibold">{money(i.amount)}</span>
           </div>
           <div className="h-2.5 rounded-full bg-muted">
