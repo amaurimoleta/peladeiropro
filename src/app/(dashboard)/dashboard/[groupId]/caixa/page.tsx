@@ -1,12 +1,12 @@
 'use client'
 
 import { useState } from 'react'
-import { Lock, Plus, Repeat, Trash2 } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight, History, Lock, type LucideIcon, Plus, Repeat, Ticket, Trash2, Wallet } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useFinance } from '@/components/fin/finance-provider'
-import { Amount, Empty, Field, LoadingPage, Modal, MonthNav, NativeSelect, PageTitle, Panel, parseAmount } from '@/components/fin/ui'
+import { Amount, Empty, Field, Medal, type Tone, categoryIcon, LoadingPage, Modal, MonthNav, NativeSelect, PageTitle, Panel, parseAmount } from '@/components/fin/ui'
 import { EXPENSE_CATEGORY_LABELS, type Month, addMonths, expenseCategoryLabel, formatDateBR, monthName, money, summarizeMonth } from '@/lib/finance/core'
 import * as A from '@/lib/finance/actions'
 
@@ -61,7 +61,7 @@ export default function CaixaPage() {
 
   return (
     <div className="grid grid-cols-1 gap-4">
-      <PageTitle title="Caixa" subtitle="Entradas, saídas e saldo do mês" />
+      <PageTitle icon={Wallet} title="Caixa" subtitle="Entradas, saídas e saldo do mês" />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <MonthNav month={month} onChange={setMonth} max={addMonths(thisMonth, 1)} />
         <div className="flex gap-2">
@@ -70,25 +70,25 @@ export default function CaixaPage() {
         </div>
       </div>
 
-      <section className="card-modern grid gap-3 p-4 sm:grid-cols-4 sm:p-5">
-        <Line label="Saldo anterior" value={money(s.openingBalance)} />
-        <Line label="Entradas" value={<Amount value={s.income} tone="in" />} />
-        <Line label="Saídas" value={<Amount value={s.expenses} tone="out" />} />
-        <Line label="Saldo final" value={<span className={s.closingBalance < 0 ? 'txt-debito' : ''}>{money(s.closingBalance)}</span>} strong />
+      <section className="card-modern grid gap-3.5 p-4 sm:grid-cols-4 sm:gap-4 sm:p-5">
+        <Line icon={History} tone="neutro" label="Saldo anterior" value={money(s.openingBalance)} />
+        <Line icon={ArrowDownLeft} tone="gramado" label="Entradas" value={<Amount value={s.income} tone="in" />} />
+        <Line icon={ArrowUpRight} tone="debito" label="Saídas" value={<Amount value={s.expenses} tone="out" />} />
+        <Line icon={Wallet} tone="navy" label="Saldo final" value={<span className={s.closingBalance < 0 ? 'txt-debito' : ''}>{money(s.closingBalance)}</span>} strong />
       </section>
       <p className="-mt-2 text-sm text-muted-foreground">
         Mensalidades pagas entram pela aba Cobranças ({money(s.fees)} neste mês). O detalhe por categoria está na Prestação de contas.
       </p>
       {closed && (
         <div className="card-modern flex items-start gap-3 p-4">
-          <Lock className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden />
+          <Medal icon={Lock} tone="navy" />
           <p className="text-base">{monthName(month, { capital: true })} está fechado. Para alterar, reabra o mês na Prestação de contas.</p>
         </div>
       )}
 
       {fixas.length > 0 && (
         <div className="card-modern flex flex-wrap items-center gap-3 p-4">
-          <Repeat className="size-5 text-alerta" />
+          <Medal icon={Repeat} tone="alerta" />
           <p className="min-w-[12rem] flex-1 text-base">
             {fixas.length} despesa{fixas.length > 1 ? 's' : ''} fixa{fixas.length > 1 ? 's' : ''} a lançar: {fixas.map(f => `${f.description} (${money(f.amount)})`).join(', ')}
           </p>
@@ -96,16 +96,17 @@ export default function CaixaPage() {
         </div>
       )}
 
-      <Panel title="Movimentos">
+      <Panel icon={History} title="Movimentos">
         {movs.length === 0 ? (
-          <Empty title="Sem movimentos neste mês" text="Mensalidades pagas aparecem em Cobranças. Aqui ficam despesas, avulsos e outras entradas." />
+          <Empty icon={Wallet} title="Sem movimentos neste mês" text="Mensalidades pagas aparecem em Cobranças. Aqui ficam despesas, avulsos e outras entradas." />
         ) : (
           <ul className="divide-y">
             {movs.map(m => (
               <li key={m.kind + m.id} className="flex items-center gap-3 py-2.5">
+                <Medal icon={m.kind === 'expense' ? categoryIcon(m.sub) : m.kind === 'guest' ? Ticket : ArrowDownLeft} tone={m.value < 0 ? 'debito' : 'gramado'} />
                 <span className="min-w-0 flex-1">
                   <span className="block text-base leading-snug">{m.label}</span>
-                  <span className="block text-sm text-muted-foreground">{formatDateBR(m.date)} · {m.sub}</span>
+                  <span className="block text-sm text-muted-foreground">{formatDateBR(m.date).slice(0, 5)} · {m.sub}</span>
                 </span>
                 <Amount value={m.value} tone={m.value < 0 ? 'out' : 'in'} className="text-base font-semibold" />
                 {!closed && (m.kind === 'expense' || m.kind === 'revenue') && (
@@ -123,11 +124,14 @@ export default function CaixaPage() {
   )
 }
 
-function Line({ label, value, strong }: { label: string; value: React.ReactNode; strong?: boolean }) {
+function Line({ label, value, strong, icon, tone }: { label: string; value: React.ReactNode; strong?: boolean; icon: LucideIcon; tone: Tone }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 sm:block">
-      <p className="text-sm text-muted-foreground">{label}</p>
-      <p className={strong ? 'font-heading text-2xl font-extrabold tabular-nums' : 'text-lg font-semibold tabular-nums'}>{value}</p>
+    <div className="flex items-center gap-3 sm:flex-col sm:items-start sm:gap-2">
+      <Medal icon={icon} tone={tone} variant={strong ? 'solid' : 'soft'} size="sm" />
+      <div className="flex flex-1 items-baseline justify-between gap-3 sm:block">
+        <p className="text-sm text-muted-foreground">{label}</p>
+        <p className={strong ? 'font-heading text-2xl font-extrabold tabular-nums' : 'text-lg font-semibold tabular-nums'}>{value}</p>
+      </div>
     </div>
   )
 }

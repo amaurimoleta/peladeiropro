@@ -332,3 +332,47 @@
 @media (prefers-reduced-motion: reduce) {
   .lift:hover, .btn-modern-green:hover, .card-modern:hover { transform: none; }
 }
+
+/* ── Iconografia (DESIGN.md › Iconography) ──
+   Traço mais encorpado em todo o app e medalhões com cor de significado. */
+svg.lucide { stroke-width: 2.2px; }
+.medal {
+  display: inline-grid; place-items: center; flex-shrink: 0;
+  border-radius: 0.85rem; position: relative; isolation: isolate;
+}
+.medal > svg { width: 52%; height: 52%; stroke-width: 2.4px; }
+.medal-sm { width: 2.25rem; height: 2.25rem; border-radius: 0.7rem; }
+.medal-md { width: 2.75rem; height: 2.75rem; }
+.medal-lg { width: 3.5rem; height: 3.5rem; border-radius: 1.05rem; }
+.medal-lg > svg { width: 48%; height: 48%; }
+/* Cheios: degradê + brilho interno, para os títulos de página e destaques */
+.medal-solid { box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 6px 14px -6px var(--medal-glow, rgba(27,31,75,0.45)); }
+.medal-solid.medal-navy { background: linear-gradient(145deg, #2D3278, #1B1F4B); color: #fff; --medal-glow: rgba(27,31,75,0.5); }
+.medal-solid.medal-gramado { background: linear-gradient(145deg, #00E676, #00C853); color: #1B1F4B; --medal-glow: rgba(0,200,83,0.55); }
+.medal-solid.medal-debito { background: linear-gradient(145deg, #FF3360, #D6002F); color: #fff; --medal-glow: rgba(255,0,57,0.45); }
+.medal-solid.medal-alerta { background: linear-gradient(145deg, #F59E0B, #D97706); color: #fff; --medal-glow: rgba(217,119,6,0.45); }
+.medal-solid.medal-previsto { background: linear-gradient(145deg, #4A52B8, #2D3278); color: #fff; --medal-glow: rgba(45,50,120,0.45); }
+.medal-solid.medal-neutro { background: linear-gradient(145deg, #5E636F, #3F4350); color: #fff; --medal-glow: rgba(0,0,0,0.3); }
+/* Suaves: fundo tingido + ícone na cor, para listas e cabeçalhos de cartão */
+.medal-soft.medal-navy { background: #E8EAF6; color: #1B1F4B; }
+.medal-soft.medal-gramado { background: #DDF7E7; color: #00843A; }
+.medal-soft.medal-debito { background: #FFE5EA; color: #D6002F; }
+.medal-soft.medal-alerta { background: #FFF1DB; color: #B45309; }
+.medal-soft.medal-previsto { background: #E8ECFF; color: #2D3278; }
+.medal-soft.medal-neutro { background: #EEF0F3; color: #4B5060; }
+.dark .medal-soft.medal-navy { background: rgba(124,140,255,0.16); color: #C7CDFF; }
+.dark .medal-soft.medal-gramado { background: rgba(0,200,83,0.16); color: #00E676; }
+.dark .medal-soft.medal-debito { background: rgba(255,0,57,0.16); color: #FF6B85; }
+.dark .medal-soft.medal-alerta { background: rgba(217,119,6,0.2); color: #FBBF5A; }
+.dark .medal-soft.medal-previsto { background: rgba(124,140,255,0.16); color: #AEB8FF; }
+.dark .medal-soft.medal-neutro { background: rgba(255,255,255,0.08); color: #C4C8D2; }
+.dark .medal-solid.medal-navy { background: linear-gradient(145deg, #3B42A0, #2D3278); }
+/* Iniciais do jogador */
+.avatar { display: inline-grid; place-items: center; flex-shrink: 0; width: 2.5rem; height: 2.5rem; border-radius: 9999px; font-weight: 800; font-size: 0.875rem; letter-spacing: 0.02em; font-family: var(--font-jakarta), sans-serif; background: #E8EAF6; color: #1B1F4B; }
+.avatar-pago { background: #DDF7E7; color: #00843A; }
+.avatar-aberto { background: #FFE5EA; color: #D6002F; }
+.avatar-disp, .avatar-isento { background: #EEF0F3; color: #4B5060; }
+.dark .avatar { background: rgba(124,140,255,0.16); color: #C7CDFF; }
+.dark .avatar-pago { background: rgba(0,200,83,0.16); color: #00E676; }
+.dark .avatar-aberto { background: rgba(255,0,57,0.16); color: #FF6B85; }
+.dark .avatar-disp, .dark .avatar-isento { background: rgba(255,255,255,0.08); color: #C4C8D2; }

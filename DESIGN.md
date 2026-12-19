@@ -220,6 +220,15 @@ Sistema em camadas. A marca usa degradê azul (Camisa 10 para Camisa 10 Claro) n
 
 Cantos generosos e amigáveis, nunca retos: 12px em botões e campos, 16px em cartões, 17px em itens de menu e folhas, e pílula completa em chips de status e no botão central do copiloto, que é um círculo. A borda é fina (1px) e neutra; contorno grosso só no botão de contorno sobre fundo azul (2px branco translúcido).
 
+### Iconography
+Ícones lucide com traço encorpado (2,2px; 2,4px dentro de medalhões). O ícone nunca aparece solto e pequeno num título: vai num **medalhão**.
+- **Medalhão cheio** (degradê + brilho interno, 56px): título de cada página (Caixa, Cobranças, Grupo, Prestação) e o ícone da navegação ativa no computador.
+- **Medalhão suave** (fundo tingido + ícone na cor, 36 a 44px): cabeçalho de cartão, avisos (“despesa fixa a lançar”, “fechar mês”) e cada linha de movimento.
+- **Cor = significado**, igual ao resto do sistema: Gramado para o que entrou, Débito para saídas e dívidas, Alerta para o que falta fazer, Camisa 10 para contexto, Previsto para comparações.
+- **Cada categoria tem seu ícone**: Quadra (gol), Goleiro (luva), Material (camisa), Bebidas e confraternização (festa), personalizadas (etiqueta).
+- **Jogadores** aparecem com as iniciais num círculo tingido pela situação (pago, em aberto, dispensado).
+- **Cartão-placar** leva o ícone da tela em marca-d’água (7% de opacidade) no canto.
+
 ## Components
 
 ### Buttons

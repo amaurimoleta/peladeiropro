@@ -102,37 +102,36 @@ export function AppShell({ groupId, groupName, groups, userName, isMaster, child
       <div className="mx-auto flex max-w-6xl gap-6 px-4 lg:px-6">
         {/* Menu lateral (computador) */}
         <nav aria-label="Principal" className="sticky top-16 hidden h-[calc(100dvh-4rem)] w-60 shrink-0 flex-col gap-1 py-6 lg:flex">
-          {NAV.map(item => (
-            <Link
-              key={item.href}
-              href={base + item.href}
-              aria-current={isActive(item.href) ? 'page' : undefined}
-              className={cn(
-                'flex h-12 items-center gap-3 rounded-[1.05rem] px-3 text-base font-semibold transition-colors',
-                isActive(item.href)
-                  ? 'bg-gradient-to-r from-brand-green/15 to-brand-green/5 txt-gramado shadow-sm'
-                  : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-              )}
-            >
-              <item.icon className="size-5" />
-              {item.label}
-            </Link>
-          ))}
-          <Link
-            href={`${base}/prestacao`}
-            aria-current={isActive('/prestacao') ? 'page' : undefined}
-            className={cn(
-              'flex h-12 items-center gap-3 rounded-[1.05rem] px-3 text-base font-semibold transition-colors',
-              isActive('/prestacao') ? 'bg-gradient-to-r from-brand-green/15 to-brand-green/5 txt-gramado' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-            )}
-          >
-            <FileText className="size-5" />
-            Prestação de contas
-          </Link>
+          <p className="px-3 pb-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground/80">Tesouraria</p>
+          {[...NAV, { href: '/prestacao', label: 'Prestação de contas', icon: FileText }].map(item => {
+            const on = isActive(item.href)
+            return (
+              <Link
+                key={item.href}
+                href={base + item.href}
+                aria-current={on ? 'page' : undefined}
+                className={cn(
+                  'group flex h-14 items-center gap-3 rounded-[1.05rem] px-2 text-base font-semibold transition-colors',
+                  on ? 'bg-card text-brand-navy shadow-sm ring-1 ring-black/5 dark:text-white dark:ring-white/10' : 'text-muted-foreground hover:bg-card/70 hover:text-foreground',
+                )}
+              >
+                <span
+                  className={cn(
+                    'medal medal-sm transition-colors',
+                    on ? 'medal-solid medal-gramado' : 'bg-muted text-muted-foreground group-hover:bg-brand-navy/10 group-hover:text-brand-navy dark:group-hover:text-white',
+                  )}
+                >
+                  <item.icon />
+                </span>
+                {item.label}
+              </Link>
+            )
+          })}
           <button type="button" onClick={() => setCopilotOpen(true)} className="btn-modern-green mt-4 flex h-12 items-center justify-center gap-2 text-base">
             <Sparkles className="size-5" />
             Copiloto
           </button>
+          <p className="mt-2 px-3 text-sm text-muted-foreground">Ex.: “Marcos pagou dezembro hoje”</p>
         </nav>
 
         <main className="min-w-0 flex-1 pb-32 pt-5 lg:pb-12 lg:pt-6">{children}</main>
@@ -151,7 +150,7 @@ export function AppShell({ groupId, groupName, groups, userName, isMaster, child
               aria-label="Abrir o copiloto"
               className="-mt-7 grid size-[3.875rem] place-items-center rounded-full border-4 border-background bg-gradient-to-br from-brand-green-light to-brand-green text-brand-navy shadow-[0_4px_15px_rgba(0,200,83,0.3)] active:scale-95"
             >
-              <Sparkles className="size-6" />
+              <Sparkles className="size-7" />
             </button>
           </div>
           {NAV.slice(2).map(item => (
@@ -167,8 +166,10 @@ export function AppShell({ groupId, groupName, groups, userName, isMaster, child
 
 function BottomItem({ href, active, label, icon: Icon }: { href: string; active: boolean; label: string; icon: typeof Receipt }) {
   return (
-    <Link href={href} aria-current={active ? 'page' : undefined} className={cn('flex h-full flex-col items-center justify-center gap-0.5 text-sm font-semibold', active ? 'txt-gramado' : 'text-muted-foreground')}>
-      <Icon className="size-[1.35rem]" />
+    <Link href={href} aria-current={active ? 'page' : undefined} className={cn('flex h-full flex-col items-center justify-center gap-1 text-sm font-bold', active ? 'txt-gramado' : 'text-muted-foreground')}>
+      <span className={cn('grid h-8 w-14 place-items-center rounded-full transition-colors', active && 'bg-brand-green/15 dark:bg-brand-green/20')}>
+        <Icon className="size-6" />
+      </span>
       {label}
     </Link>
   )

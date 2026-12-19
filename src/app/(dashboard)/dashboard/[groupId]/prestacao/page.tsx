@@ -1,17 +1,18 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Download, History, Lock, LockOpen } from 'lucide-react'
+import { BarChart3, Download, FileText, History, Lock, LockOpen } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { useFinance } from '@/components/fin/finance-provider'
 import { ReportView } from '@/components/fin/report-view'
-import { LoadingPage, PageTitle, Panel } from '@/components/fin/ui'
+import { LoadingPage, PageTitle, Panel, useOrigin } from '@/components/fin/ui'
 import { type Month, addMonths, buildReport, monthShort, monthName, money, summarizeMonth } from '@/lib/finance/core'
 import * as A from '@/lib/finance/actions'
 
 export default function PrestacaoPage() {
   const { data, ledger, thisMonth, error, supabase, reload } = useFinance()
+  const origin = useOrigin()
   const [month, setMonth] = useState<Month>(thisMonth)
   const [busy, setBusy] = useState(false)
   if (error) return <p className="txt-debito">Erro ao carregar: {error}</p>
@@ -23,7 +24,7 @@ export default function PrestacaoPage() {
     .filter(f => f.reference_month === month && (f.status === 'pending' || f.status === 'overdue'))
     .map(f => ({ name: byId.get(f.member_id) || 'Jogador', amount: f.amount }))
     .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
-  const link = typeof window !== 'undefined' && data.group.public_slug ? `${window.location.origin}/p/${data.group.public_slug}` : undefined
+  const link = origin && data.group.public_slug ? `${origin}/p/${data.group.public_slug}` : undefined
   const closed = A.isClosed(data, month)
 
   async function toggleClosed() {
@@ -54,12 +55,12 @@ export default function PrestacaoPage() {
 
   return (
     <div className="grid grid-cols-1 gap-4">
-      <PageTitle title="Prestação de contas" subtitle="O que entrou, o que saiu e o saldo do mês" />
+      <PageTitle icon={FileText} title="Prestação de contas" subtitle="O que entrou, o que saiu e o saldo do mês" />
       <ReportView groupName={data.group.name.trim()} report={report} month={month} onMonthChange={setMonth} maxMonth={thisMonth} shareLink={link} openNames={open} />
 
       <PlanVsActual month={month} />
 
-      <Panel title="Fechamento">
+      <Panel icon={Lock} title="Fechamento">
         <div className="flex flex-wrap items-center gap-3">
           <p className="min-w-[12rem] flex-1 text-base">
             {closed
@@ -93,13 +94,13 @@ function PlanVsActual({ month }: { month: Month }) {
 
   if (planned <= 0) {
     return (
-      <Panel title="Despesas: previsto × realizado">
+      <Panel icon={BarChart3} tone="previsto" title="Despesas: previsto × realizado">
         <p className="text-base text-muted-foreground">Cadastre as despesas fixas (quadra, goleiro) no Caixa para comparar o previsto com o realizado.</p>
       </Panel>
     )
   }
   return (
-    <Panel title="Despesas: previsto × realizado">
+    <Panel icon={BarChart3} tone="previsto" title="Despesas: previsto × realizado">
       <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
         <span className="flex items-center gap-1.5"><span className="size-3 rounded-sm bg-[#2D3278]" /> Previsto ({money(planned)}/mês)</span>
         <span className="flex items-center gap-1.5"><span className="size-3 rounded-sm bg-[#FF0039]" /> Acima do previsto</span>
@@ -147,7 +148,7 @@ function AuditTrail() {
     return () => { alive = false }
   }, [open, logs, supabase, groupId])
 
-  const when = (iso: string) => new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+  const when = (iso: string) => new Date(iso).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
   const detail = (l: Log) => {
     const d = l.details || {}
     const m = (d.month || d.reference_month) as string | undefined
@@ -156,7 +157,7 @@ function AuditTrail() {
   }
 
   return (
-    <Panel title="Histórico de alterações" action={<Button variant="ghost" onClick={() => setOpen(o => !o)} className="h-10"><History className="size-5" /> {open ? 'Esconder' : 'Mostrar'}</Button>}>
+    <Panel icon={History} tone="neutro" title="Histórico de alterações" action={<Button variant="ghost" onClick={() => setOpen(o => !o)} className="h-10"><History className="size-5" /> {open ? 'Esconder' : 'Mostrar'}</Button>}>
       {!open ? (
         <p className="text-base text-muted-foreground">Quem lançou, alterou ou fechou cada coisa, com data e hora.</p>
       ) : !logs ? (
