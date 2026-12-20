@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "@/components/shared/theme-provider";
@@ -61,6 +61,8 @@ export const metadata: Metadata = {
   verification: {},
 };
 
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#1B1F4B' };
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -74,10 +76,10 @@ export default function RootLayout({
     >
       <head>
         <link rel="manifest" href="/manifest.json" />
-        <meta name="theme-color" content="#1B1F4B" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-        <link rel="apple-touch-icon" href="/logo.svg" />
+        <meta name="apple-mobile-web-app-title" content="PeladeiroPro" />
       </head>
       <body className="min-h-full flex flex-col font-sans">
         {process.env.VERCEL_ENV === 'preview' && (

@@ -1,9 +1,10 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { BarChart3, Copy, Download, FileText, History, Lock, LockOpen, MessageCircle, UserRound } from '@/components/fin/icons'
+import Link from 'next/link'
+import { BarChart3, Copy, Download, FileText, History, Lock, LockOpen, MessageCircle, Trophy, UserRound } from '@/components/fin/icons'
 import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { useFinance } from '@/components/fin/finance-provider'
 import { ReportView } from '@/components/fin/report-view'
 import { Avatar, Chip, LoadingPage, NativeSelect, PageTitle, Panel, useOrigin } from '@/components/fin/ui'
@@ -56,7 +57,16 @@ export default function PrestacaoPage() {
 
   return (
     <div className="grid grid-cols-1 gap-4">
-      <PageTitle icon={FileText} title="Prestação de contas" subtitle="O que entrou, o que saiu e o saldo do mês" />
+      <PageTitle
+        icon={FileText}
+        title="Prestação de contas"
+        subtitle="O que entrou, o que saiu e o saldo do mês"
+        action={
+          <Link href={`/dashboard/${data.group.id}/prestacao/ano`} className={buttonVariants({ variant: 'outline', className: 'h-11' })}>
+            <Trophy className="size-5" /> Relatório anual
+          </Link>
+        }
+      />
       <ReportView groupName={data.group.name.trim()} crest={data.group.crest} report={report} month={month} onMonthChange={setMonth} maxMonth={thisMonth} shareLink={link} openNames={open} />
 
       <PlayerPending />

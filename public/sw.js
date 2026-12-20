@@ -1,7 +1,7 @@
 // v3: deixa de guardar dados (Supabase, /api, RSC) e páginas logadas.
 // A versão anterior servia respostas antigas depois de salvar e guardava
 // dados financeiros no aparelho. Trocar a versão apaga o cache antigo.
-const CACHE_VERSION = 'peladeiropro-v3';
+const CACHE_VERSION = 'peladeiropro-v4';
 
 // Só arquivos públicos: nada que dependa de login.
 const APP_SHELL = [
@@ -10,6 +10,8 @@ const APP_SHELL = [
   '/logo-white.svg',
   '/icon-192.png',
   '/icon-512.png',
+  '/icon-maskable-512.png',
+  '/apple-touch-icon.png',
 ];
 
 const OFFLINE_PAGE = '/offline.html';

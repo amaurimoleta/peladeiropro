@@ -63,6 +63,37 @@ export function norm(s: string): string {
   return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 }
 
+
+// Números por extenso, como saem do ditado: "duzentos e cinquenta" → "250", "dia vinte e cinco" → "dia 25".
+// "um"/"uma" sozinhos ficam como estão (são artigo na maioria das frases).
+const NUM_WORDS: Record<string, number> = {
+  um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10,
+  onze: 11, doze: 12, treze: 13, quatorze: 14, catorze: 14, quinze: 15, dezesseis: 16, dezessete: 17, dezoito: 18, dezenove: 19,
+  vinte: 20, trinta: 30, quarenta: 40, cinquenta: 50, sessenta: 60, setenta: 70, oitenta: 80, noventa: 90,
+  cem: 100, cento: 100, duzentos: 200, duzentas: 200, trezentos: 300, trezentas: 300, quatrocentos: 400, quinhentos: 500,
+  seiscentos: 600, setecentos: 700, oitocentos: 800, novecentos: 900, mil: 1000,
+}
+export function numerosPorExtenso(t: string): string {
+  const toks = t.split(' ')
+  const out: string[] = []
+  const isNum = (w: string | undefined) => !!w && w in NUM_WORDS
+  for (let i = 0; i < toks.length; ) {
+    const w = toks[i]
+    const lone = (w === 'um' || w === 'uma') && toks[i + 1] !== 'mil' && !(toks[i + 1] === 'e' && isNum(toks[i + 2]))
+    if (!isNum(w) || lone) { out.push(w); i++; continue }
+    let total = 0, cur = 0, j = i
+    while (j < toks.length && isNum(toks[j])) {
+      const v = NUM_WORDS[toks[j]]
+      if (v === 1000) { total += (cur || 1) * 1000; cur = 0 } else cur += v
+      j++
+      if (toks[j] === 'e' && isNum(toks[j + 1])) j++
+    }
+    out.push(String(total + cur))
+    i = j
+  }
+  return out.join(' ')
+}
+
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const word = (w: string) => new RegExp('(^|[^a-z0-9])' + esc(w) + '(?=$|[^a-z0-9])')
 
@@ -157,7 +188,7 @@ function describeExpense(t: string, category: string): string {
 export function parseCommand(text: string, ctx: CopilotContext): ParseResult {
   const today = ctx.today
   const thisMonth = today.slice(0, 7)
-  const t0 = ' ' + norm(text).replace(/[!?;]/g, ' ').replace(/[.,](?!\d)/g, ' ').replace(/\s+/g, ' ') + ' '
+  const t0 = ' ' + numerosPorExtenso(norm(text).replace(/[!?;]/g, ' ').replace(/[.,](?!\d)/g, ' ').replace(/\s+/g, ' ').trim()) + ' '
   let t = t0
   const err = (error: string): ParseResult => ({ ok: false, error })
   const G = { k: 'Grupo', v: ctx.groupName }
@@ -256,6 +287,7 @@ export function parseCommand(text: string, ctx: CopilotContext): ParseResult {
     return iso
   }
   let dm = t.match(new RegExp('\\b(?:dia|em|no dia)?\\s*(\\d{1,2})\\s+de\\s+' + MES_RE + '\\b(?:\\s+de\\s+(\\d{4}))?'))
+  if (dm && Number(dm[1]) > 31) dm = null // "85 de novembro" é valor, não data
   if (dm) {
     date = mkDate(Number(dm[1]), mesIdx(dm[2])!, dm[3] ? Number(dm[3]) : null)
     if (!date) return err('Não entendi a data. Use, por exemplo, “dia 25/12”.')
@@ -421,6 +453,33 @@ export function parseCommand(text: string, ctx: CopilotContext): ParseResult {
     note = ' (mais antiga em aberto)'
   }
   const start = p.joined_at ? toMonth(new Date(p.joined_at)) : null
+  // Vários meses do mesmo jogador: "Marcos pagou novembro e dezembro" (o valor dito é dividido entre os meses)
+  const months = [...new Set(ms.map(x => resolveMonth(x.mo, x.year, thisMonth)))].sort()
+  if (months.length > 1) {
+    const problems: string[] = []
+    const items = months.map(m => {
+      const f = mine.find(x => x.reference_month === m) || null
+      if (!f && start && m < start) { problems.push(`${p.name} só começa a pagar em ${monthName(start)}`); return null }
+      if (f?.status === 'paid') { problems.push(`${monthName(m, { year: false })} já consta pago`); return null }
+      if (f && (f.status === 'waived' || f.status === 'dm_leave')) { problems.push(`${monthName(m, { year: false })} está dispensado`); return null }
+      const each = amount != null ? Math.round((amount / months.length) * 100) / 100 : priceAt(ctx.prices, 'mensalidade', m) ?? 0
+      return { memberId: p.id, name: p.name, month: m, feeId: f?.id || null, amount: each }
+    })
+    if (problems.length) return err(problems.join('; ') + '.')
+    const list = items.filter((x): x is NonNullable<typeof x> => !!x)
+    const total = list.reduce((s, x) => s + x.amount, 0)
+    return {
+      ok: true,
+      intent: { type: 'fee_batch', date, items: list },
+      rows: [
+        { k: 'Jogador', v: p.name },
+        ...list.map(x => ({ k: monthName(x.month, { capital: true }), v: money(x.amount) })),
+        { k: 'Pago em', v: dateRow },
+        { k: 'Total', v: money(total) },
+        G,
+      ],
+    }
+  }
   const fee = mine.find(f => f.reference_month === month) || null
   if (!fee && start && month < start) return err(`${p.name} só começa a pagar em ${monthName(start)}.`)
   if (fee?.status === 'paid') return err(`A mensalidade de ${monthName(month, { year: false })} do ${p.name} já consta paga${fee.paid_at ? ` em ${formatDateBR(fee.paid_at)}` : ''}.`)
