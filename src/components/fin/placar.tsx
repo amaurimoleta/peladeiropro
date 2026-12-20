@@ -41,14 +41,14 @@ export function MatchBoard({ fees, members, month, onMonth, today, maxMonth, act
       <div className="relative mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-2" aria-label={`${r.paid} adimplentes, ${r.open} inadimplentes`}>
         <div className="grid justify-items-center gap-1.5">
           <span className="grid size-12 place-items-center rounded-2xl bg-[#00C853]/15 text-[#3DFF8E]"><Shield className="size-7" /></span>
-          <span className="font-heading text-[0.8125rem] font-bold">Adimplentes</span>
+          <span className="font-heading text-[0.75rem] font-bold">Adimplentes</span>
         </div>
-        <div className="flex items-center gap-2.5 font-heading text-[3.5rem] font-extrabold leading-none tabular-nums tracking-tight sm:text-[4rem]">
-          <span className="text-[#3DFF8E]">{r.paid}</span><span className="text-[1.75rem] text-[#4A4F7A]">×</span><span className="text-[#FF5C7A]">{r.open}</span>
+        <div className="flex items-center gap-2.5 font-heading text-[3.5rem] font-extrabold leading-none tabular-nums tracking-tight">
+          <span className="text-[#3DFF8E]">{r.paid}</span><span className="text-[2rem] text-[#4A4F7A]">×</span><span className="text-[#FF5C7A]">{r.open}</span>
         </div>
         <div className="grid justify-items-center gap-1.5">
           <span className="grid size-12 place-items-center rounded-2xl bg-[#FF0039]/15 text-[#FF5C7A]"><Shield className="size-7" /></span>
-          <span className="font-heading text-[0.8125rem] font-bold">Inadimplentes</span>
+          <span className="font-heading text-[0.75rem] font-bold">Inadimplentes</span>
         </div>
       </div>
 
@@ -74,7 +74,7 @@ export function MatchBoard({ fees, members, month, onMonth, today, maxMonth, act
           <p className="text-[0.75rem] font-bold uppercase tracking-[0.1em] text-[#FF8FA3]">Na marcação: devendo {monthName(month, { year: false })}</p>
           <ul className="mt-2 flex flex-wrap gap-1.5">
             {r.debtors.map(d => (
-              <li key={d.member_id} className="rounded-full bg-[#FF0039]/15 px-2.5 py-1 text-[0.8125rem] font-semibold text-[#FFD1DA]">{d.name} <span className="font-normal text-[#FF8FA3]">· {d.days_late}d</span></li>
+              <li key={d.member_id} className="rounded-full bg-[#FF0039]/15 px-2.5 py-1 text-[0.75rem] font-semibold text-[#FFD1DA]">{d.name} <span className="font-normal text-[#FF8FA3]">· {d.days_late}d</span></li>
             ))}
           </ul>
         </div>
@@ -83,12 +83,12 @@ export function MatchBoard({ fees, members, month, onMonth, today, maxMonth, act
       <div className="relative mt-4 rounded-2xl border border-white/[0.06] bg-[#161A3D] px-3.5 pb-1">
         <h3 className="flex h-11 items-center justify-between font-heading text-[0.9375rem] font-bold">Lances da rodada <span className="font-sans text-[0.75rem] font-semibold text-[#8A8FB8]">data do pagamento</span></h3>
         {r.plays.length === 0 ? (
-          <p className="border-t border-white/[0.06] py-4 text-center text-[0.875rem] text-[#8A8FB8]">Ninguém pagou ainda. Bola rolando.</p>
+          <p className="border-t border-white/[0.06] py-4 text-center text-[0.9375rem] text-[#8A8FB8]">Ninguém pagou ainda. Bola rolando.</p>
         ) : (
           <ul>
             {plays.map(p => (
               <li key={p.member_id} className="grid h-11 grid-cols-[1fr_3.25rem_auto] items-center gap-2 border-t border-white/[0.06]">
-                <span className="truncate text-[0.875rem] font-semibold">{p.name}</span>
+                <span className="truncate text-[0.9375rem] font-semibold">{p.name}</span>
                 <span className="text-center text-[0.75rem] font-bold tabular-nums text-[#8A8FB8]">{fmtDay(p.date)}</span>
                 <span className={cn('rounded-full px-2 py-0.5 text-[0.75rem] font-bold',
                   p.kind === 'em_dia' ? 'bg-[#00C853]/15 text-[#3DFF8E]' : p.kind === 'atrasado' ? 'bg-[#FFB020]/15 text-[#FFC85C]' : 'bg-[#FF0039]/15 text-[#FF8FA3]')}>
@@ -99,7 +99,7 @@ export function MatchBoard({ fees, members, month, onMonth, today, maxMonth, act
           </ul>
         )}
         {r.plays.length > 6 && (
-          <button type="button" onClick={() => setAll(!all)} className="flex h-10 w-full items-center justify-center border-t border-white/[0.06] text-[0.8125rem] font-semibold text-[#8A8FB8] hover:text-white">
+          <button type="button" onClick={() => setAll(!all)} className="flex h-10 w-full items-center justify-center border-t border-white/[0.06] text-[0.75rem] font-semibold text-[#8A8FB8] hover:text-white">
             {all ? 'Ver menos' : `Ver os ${r.plays.length} lances`}
           </button>
         )}
@@ -142,10 +142,10 @@ export function RankingBoard({ fees, members, today }: { fees: PlacarFee[]; memb
           ))}
         </div>
       </div>
-      <p className="relative mt-1.5 text-[0.8125rem] text-[#8A8FB8]">Em dia 3 pts · até {SCORE_LATE_DAYS} dias de atraso 1 pt · depois 0. Conta a data do pagamento.</p>
+      <p className="relative mt-1.5 text-[0.75rem] text-[#8A8FB8]">Em dia 3 pts · até {SCORE_LATE_DAYS} dias de atraso 1 pt · depois 0. Conta a data do pagamento.</p>
 
       {ranked.length === 0 ? (
-        <p className="relative mt-6 text-center text-[0.875rem] text-[#8A8FB8]">Sem pagamentos neste período.</p>
+        <p className="relative mt-6 text-center text-[0.9375rem] text-[#8A8FB8]">Sem pagamentos neste período.</p>
       ) : (
         <>
           <div className="relative mt-5 grid grid-cols-[1fr_1.1fr_1fr] items-end gap-2" aria-label="Pódio">
@@ -155,7 +155,7 @@ export function RankingBoard({ fees, members, today }: { fees: PlacarFee[]; memb
               return (
                 <div key={r.member_id} className="grid justify-items-center gap-1.5">
                   <span className="grid size-12 place-items-center rounded-full border-2 bg-[#161A3D] font-heading text-[0.9375rem] font-extrabold" style={{ borderColor: s.color }}>{initials(r.name)}</span>
-                  <span className="line-clamp-2 text-center text-[0.8125rem] font-bold leading-tight">{r.name}</span>
+                  <span className="line-clamp-2 text-center text-[0.75rem] font-bold leading-tight">{r.name}</span>
                   <div className={cn('grid w-full content-start justify-items-center rounded-t-xl border-t-[3px] pt-2', s.h)} style={{ borderColor: s.color, background: `linear-gradient(180deg, ${s.color}33, ${s.color}0D)` }}>
                     <span className="font-heading text-[1.375rem] font-extrabold" style={{ color: s.color }}>{r.position}º</span>
                     <span className="text-[0.75rem] text-[#8A8FB8]">{r.points} pts</span>
@@ -169,7 +169,7 @@ export function RankingBoard({ fees, members, today }: { fees: PlacarFee[]; memb
             <ul className="relative mt-3 rounded-2xl border border-white/[0.06] bg-[#161A3D] px-3.5">
               {shown.map((r, i) => (
                 <li key={r.member_id} className={cn('grid h-[3.25rem] grid-cols-[1.75rem_2.125rem_1fr_auto] items-center gap-2.5', i > 0 && 'border-t border-white/[0.06]')}>
-                  <span className="text-center font-heading text-[0.875rem] font-extrabold text-[#8A8FB8]">{r.position}</span>
+                  <span className="text-center font-heading text-[0.9375rem] font-extrabold text-[#8A8FB8]">{r.position}</span>
                   <span className={cn('grid size-[2.125rem] place-items-center rounded-[0.6rem] text-[0.75rem] font-bold', r.open > 0 ? 'bg-[#FF0039]/15 text-[#FF5C7A]' : 'bg-[#00C853]/15 text-[#3DFF8E]')}>{initials(r.name)}</span>
                   <span className="min-w-0">
                     <span className="block truncate text-[0.9375rem] font-semibold">{r.name}</span>
@@ -182,7 +182,7 @@ export function RankingBoard({ fees, members, today }: { fees: PlacarFee[]; memb
               ))}
               {rest.length > 7 && (
                 <li className="border-t border-white/[0.06]">
-                  <button type="button" onClick={() => setAll(!all)} className="flex h-10 w-full items-center justify-center text-[0.8125rem] font-semibold text-[#8A8FB8] hover:text-white">{all ? 'Ver menos' : `Ver todos os ${ranked.length}`}</button>
+                  <button type="button" onClick={() => setAll(!all)} className="flex h-10 w-full items-center justify-center text-[0.75rem] font-semibold text-[#8A8FB8] hover:text-white">{all ? 'Ver menos' : `Ver todos os ${ranked.length}`}</button>
                 </li>
               )}
             </ul>
@@ -191,7 +191,7 @@ export function RankingBoard({ fees, members, today }: { fees: PlacarFee[]; memb
           {streak && streak.streak >= 3 && (
             <div className="relative mt-3 flex items-center gap-3 rounded-2xl border border-[#FFC400]/25 bg-[#FFC400]/[0.08] px-3.5 py-3">
               <span className="grid size-9 shrink-0 place-items-center rounded-[0.6rem] bg-[#FFC400]/15 text-[#FFC400]"><Zap className="size-5" /></span>
-              <span className="text-[0.8125rem] leading-snug"><b className="font-bold">{streak.name}</b> está {streak.streak} meses seguidos em dia. Maior sequência do grupo.</span>
+              <span className="text-[0.75rem] leading-snug"><b className="font-bold">{streak.name}</b> está {streak.streak} meses seguidos em dia. Maior sequência do grupo.</span>
             </div>
           )}
           {zero.length > 0 && (
