@@ -33,6 +33,7 @@ export function AppShell({ groupId, groupName, groups, userName, isMaster, child
   const router = useRouter()
   const [copilotOpen, setCopilotOpen] = useState(false)
   const [switcherOpen, setSwitcherOpen] = useState(false)
+  const [deskSwitcher, setDeskSwitcher] = useState(false)
   const base = `/dashboard/${groupId}`
   const { data } = useFinance()
   const crest = data?.group.crest ?? groups.find(g => g.id === groupId)?.crest
@@ -45,9 +46,9 @@ export function AppShell({ groupId, groupName, groups, userName, isMaster, child
   }
 
   return (
-    <div className="min-h-dvh bg-background">
+    <div className="min-h-dvh bg-background lg:pl-64">
       {/* Topo: marca + grupo aberto */}
-      <header className="gradient-brand sticky top-0 z-40 pt-[env(safe-area-inset-top)] text-white shadow-md">
+      <header className="gradient-brand sticky top-0 z-40 pt-[env(safe-area-inset-top)] text-white shadow-md lg:hidden">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4 pl-[max(1rem,env(safe-area-inset-left))] sm:gap-3 min-[450px]:max-lg:pr-[calc(var(--rail-w)+0.5rem)]">
           <Link href="/dashboard" aria-label="PeladeiroPro, início" className="shrink-0 max-sm:[&_img]:h-[22px] max-sm:[&_img]:w-auto">
             <Logo size="sm" variant="white" />
@@ -106,41 +107,87 @@ export function AppShell({ groupId, groupName, groups, userName, isMaster, child
       </header>
 
       <div className="mx-auto flex max-w-6xl gap-6 px-4 pl-[max(1rem,env(safe-area-inset-left))] min-[450px]:max-lg:pr-[calc(var(--rail-w)+1rem)] lg:px-6">
-        {/* Menu lateral (computador) */}
-        <nav aria-label="Principal" className="sticky top-14 hidden h-[calc(100dvh-3.5rem)] w-56 shrink-0 flex-col gap-0.5 py-6 lg:flex">
-          <p className="px-3 pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground/80">Tesouraria</p>
-          {[...NAV, { href: '/prestacao', label: 'Prestação de contas', icon: FileText }].map(item => {
-            const on = isActive(item.href)
-            return (
-              <Link
-                key={item.href}
-                href={base + item.href}
-                aria-current={on ? 'page' : undefined}
-                className={cn(
-                  'group flex h-12 items-center gap-3 rounded-xl px-2 text-sm font-semibold transition-colors',
-                  on ? 'bg-card text-brand-navy shadow-sm ring-1 ring-black/5 dark:text-white dark:ring-white/10' : 'text-muted-foreground hover:bg-card/70 hover:text-foreground',
-                )}
-              >
-                <span
-                  className={cn(
-                    'medal medal-sm transition-colors',
-                    on ? 'medal-solid medal-gramado' : 'bg-muted text-muted-foreground group-hover:bg-brand-navy/10 group-hover:text-brand-navy dark:group-hover:text-white',
-                  )}
-                >
-                  <item.icon />
-                </span>
-                {item.label}
-              </Link>
-            )
-          })}
-          <button type="button" onClick={() => setCopilotOpen(true)} className="btn-modern-green mt-4 flex h-11 items-center justify-center gap-2 text-sm">
-            <Sparkles className="size-[1.125rem]" />
-            Copiloto
+        {/* Menu lateral (computador): coluna azul da marca, como no mockup */}
+        <aside aria-label="Principal" className="gradient-brand fixed inset-y-0 left-0 z-40 hidden w-64 flex-col gap-4 overflow-y-auto px-4 py-5 text-white lg:flex">
+          <Link href="/dashboard" aria-label="PeladeiroPro, início" className="px-2 pb-1">
+            <Logo size="sm" variant="white" />
+          </Link>
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => groups.length > 1 && setDeskSwitcher(o => !o)}
+              aria-haspopup={groups.length > 1 ? 'listbox' : undefined}
+              aria-expanded={deskSwitcher}
+              className={cn('flex w-full items-center gap-3 rounded-2xl bg-white/[0.07] p-3 text-left ring-1 ring-white/10', groups.length > 1 && 'hover:bg-white/[0.12]')}
+            >
+              <Crest name={groupName} crest={crest} size={44} />
+              <span className="min-w-0 flex-1">
+                <b className="block truncate font-heading text-[0.9375rem] leading-tight">{groupName.trim()}</b>
+                <span className="text-xs text-white/60">{groups.length > 1 ? 'Trocar de grupo' : 'Seu grupo'}</span>
+              </span>
+              {groups.length > 1 && <ChevronDown className="size-4 shrink-0 opacity-80" />}
+            </button>
+            {deskSwitcher && (
+              <>
+                <button type="button" aria-label="Fechar" className="fixed inset-0 z-40 cursor-default" onClick={() => setDeskSwitcher(false)} />
+                <ul role="listbox" className="absolute inset-x-0 z-50 mt-2 overflow-hidden rounded-2xl border bg-popover p-1.5 text-popover-foreground shadow-xl">
+                  {groups.map(g => (
+                    <li key={g.id}>
+                      <Link
+                        href={`/dashboard/${g.id}${pathname.slice(base.length)}`}
+                        role="option"
+                        aria-selected={g.id === groupId}
+                        onClick={() => setDeskSwitcher(false)}
+                        className="flex h-12 items-center gap-2.5 rounded-xl px-2 text-sm font-medium hover:bg-muted"
+                      >
+                        <Crest name={g.name} crest={g.id === groupId ? crest : g.crest} size={32} />
+                        <span className="flex-1 truncate">{g.name.trim()}</span>
+                        {g.id === groupId && <Check className="size-4 text-brand-green" />}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+          <button type="button" onClick={() => setCopilotOpen(true)} className="flex h-12 items-center gap-3 rounded-2xl bg-gradient-to-br from-brand-green-light to-brand-green px-3 font-heading text-sm font-bold text-brand-navy shadow-[0_10px_28px_-10px_rgba(0,200,83,0.8)] transition-transform hover:-translate-y-0.5">
+            <Sparkles className="size-5" />
+            Falar com o copiloto
           </button>
-          <p className="mt-2 px-3 text-xs text-muted-foreground">Ex.: “Marcos pagou dezembro hoje”</p>
-        </nav>
+          <nav className="grid gap-1">
+            {[...NAV, { href: '/prestacao', label: 'Prestação de contas', icon: FileText }].map(item => {
+              const on = isActive(item.href)
+              return (
+                <Link
+                  key={item.href}
+                  href={base + item.href}
+                  aria-current={on ? 'page' : undefined}
+                  className={cn('flex h-12 items-center gap-3 rounded-xl px-2 text-sm font-semibold transition-colors', on ? 'bg-white/[0.09] text-white' : 'text-white/70 hover:bg-white/[0.05] hover:text-white')}
+                >
+                  <span className={cn('grid size-9 place-items-center rounded-[0.7rem] transition-colors', on ? 'bg-brand-green text-brand-navy' : 'bg-white/[0.06]')}>
+                    <item.icon className="size-5" />
+                  </span>
+                  {item.label}
+                </Link>
+              )
+            })}
+          </nav>
+          <div className="mt-auto flex items-center gap-2 border-t border-white/10 pt-4">
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white/[0.12] font-heading text-xs font-bold">{initials(userName)}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-semibold">{userName}</span>
+              <span className="text-xs text-white/60">{isMaster ? 'Master' : 'Administrador'}</span>
+            </span>
+            <span className="[&_button]:size-9 [&_button]:text-white/80 [&_button:hover]:bg-white/10 [&_button:hover]:text-white">
+              <ThemeToggle />
+            </span>
+            <button type="button" onClick={logout} aria-label="Sair" className="grid size-9 place-items-center rounded-xl text-white/80 hover:bg-white/10 hover:text-white">
+              <LogOut className="size-[1.125rem]" />
+            </button>
+          </div>
+        </aside>
 
-        <main className="min-w-0 flex-1 pb-28 pt-5 min-[450px]:pb-12 lg:pt-6">{children}</main>
+        <main className="min-w-0 flex-1 pb-28 pt-5 min-[450px]:pb-12 lg:pt-8">{children}</main>
       </div>
 
       {/* Trilho lateral direito, em azul da marca: iPhone Duo (fechado e aberto), dobráveis, iPad e celular deitado */}
@@ -188,6 +235,10 @@ export function AppShell({ groupId, groupName, groups, userName, isMaster, child
       <Copilot open={copilotOpen} onOpenChange={setCopilotOpen} />
     </div>
   )
+}
+
+function initials(name: string) {
+  return name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?'
 }
 
 function RailItem({ href, active, label, icon: Icon }: { href: string; active: boolean; label: string; icon: typeof Receipt }) {

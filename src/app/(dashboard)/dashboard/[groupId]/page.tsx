@@ -54,10 +54,12 @@ export default function ResumoPage() {
             <div className="rounded-xl bg-white/10 p-3 ring-1 ring-white/10">
               <p className="flex items-center gap-1.5 text-sm text-white/75"><ArrowDownLeft className="size-4 text-brand-green-light" aria-hidden /> Entrou em {monthName(thisMonth, { year: false }).slice(0, 3)}</p>
               <p className="mt-1 whitespace-nowrap text-lg font-bold tabular-nums text-brand-green-light">+&nbsp;{money(c.income)}</p>
+              <p className="mt-0.5 text-xs text-white/60">Média 3 meses <span className="whitespace-nowrap tabular-nums">{money(report.avgIncome)}</span></p>
             </div>
             <div className="rounded-xl bg-white/10 p-3 ring-1 ring-white/10">
               <p className="flex items-center gap-1.5 text-sm text-white/75"><ArrowUpRight className="size-4 text-[#FF8FA3]" aria-hidden /> Saiu em {monthName(thisMonth, { year: false }).slice(0, 3)}</p>
               <p className="mt-1 whitespace-nowrap text-lg font-bold tabular-nums text-[#FF8FA3]">−&nbsp;{money(c.expenses)}</p>
+              <p className="mt-0.5 text-xs text-white/60">Média 3 meses <span className="whitespace-nowrap tabular-nums">{money(report.avgExpenses)}</span></p>
             </div>
           </div>
           <Link href={`${base}/prestacao`} className="mt-4 inline-flex h-11 items-center gap-2 rounded-xl bg-white/15 px-4 text-base font-semibold ring-1 ring-white/15 transition-colors hover:bg-white/25">
