@@ -29,9 +29,11 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-heading: var(--font-jakarta), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-barlow-condensed), var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, monospace;
+  /* Barlow Condensed já é estreita: sem aperto extra de letras. */
+  --tracking-tight: 0em;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -447,7 +449,7 @@ svg.lucide { stroke-width: 2.2px; }
 .dark .medal-soft.medal-neutro { background: rgba(255,255,255,0.08); color: #C4C8D2; }
 .dark .medal-solid.medal-navy { background: linear-gradient(145deg, #3B42A0, #2D3278); }
 /* Iniciais do jogador */
-.avatar { display: inline-grid; place-items: center; flex-shrink: 0; width: 2.25rem; height: 2.25rem; border-radius: 9999px; font-weight: 800; font-size: 0.75rem; letter-spacing: 0.02em; font-family: var(--font-jakarta), sans-serif; background: #E8EAF6; color: #1B1F4B; }
+.avatar { display: inline-grid; place-items: center; flex-shrink: 0; width: 2.25rem; height: 2.25rem; border-radius: 9999px; font-weight: 800; font-size: 0.75rem; letter-spacing: 0.02em; font-family: var(--font-barlow-condensed), sans-serif; background: #E8EAF6; color: #1B1F4B; }
 .avatar-pago { background: #DDF7E7; color: #00843A; }
 .avatar-aberto { background: #FFE5EA; color: #D6002F; }
 .avatar-disp, .avatar-isento { background: #EEF0F3; color: #4B5060; }

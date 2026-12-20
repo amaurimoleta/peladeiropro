@@ -29,8 +29,8 @@ function fit(ctx: CanvasRenderingContext2D, text: string, max: number) {
 
 export async function placarImage(opts: { groupName: string; fees: PlacarFee[]; members: ScoreMember[]; month: Month; today: string }): Promise<Blob> {
   await document.fonts?.ready
-  const head = fontVar('--font-jakarta', 'system-ui, sans-serif')
-  const body = fontVar('--font-inter', 'system-ui, sans-serif')
+  const head = fontVar('--font-barlow-condensed', 'system-ui, sans-serif')
+  const body = fontVar('--font-barlow', 'system-ui, sans-serif')
   const m = buildMatch(opts.fees, opts.members, opts.month, opts.today)
   const year = opts.month.slice(0, 4)
   const rank: RankingRow[] = buildRanking(opts.fees, opts.members, year, opts.today).filter(r => r.onTime + r.late + r.veryLate > 0).slice(0, 5)
