@@ -1,12 +1,12 @@
 'use client'
 
 import Link from 'next/link'
-import { AlertTriangle, ArrowDownLeft, ArrowUpRight, CalendarPlus, ChevronRight, FileText, HandCoins, Lock, Receipt, Repeat, Wallet } from '@/components/fin/icons'
+import { AlertTriangle, ArrowDownLeft, ArrowUpRight, CalendarPlus, ChevronRight, FileText, HandCoins, Lock, Receipt, Repeat, Trophy, Wallet } from '@/components/fin/icons'
 import { useFinance } from '@/components/fin/finance-provider'
 import { Crest } from '@/components/fin/crest'
 import { InstallHint } from '@/components/fin/install-hint'
 import { Amount, Avatar, Chip, LoadingPage, Medal, Panel } from '@/components/fin/ui'
-import { addMonths, balanceUntil, buildReport, monthName, money, priceAt } from '@/lib/finance/core'
+import { addMonths, balanceUntil, buildMatch, buildReport, monthName, money, paidDate, priceAt } from '@/lib/finance/core'
 import { isClosed, missingFees, pendingRecurring } from '@/lib/finance/actions'
 
 export default function ResumoPage() {
@@ -28,6 +28,7 @@ export default function ResumoPage() {
   const mens = priceAt(data.prices, 'mensalidade', thisMonth)
   const prev = addMonths(thisMonth, -1)
   const prevToClose = !isClosed(data, prev) && data.fees.some(f => f.reference_month === prev)
+  const placar = buildMatch(data.fees, data.members.filter(m => m.member_type !== 'isento').map(m => ({ id: m.id, name: m.name })), thisMonth, paidDate(new Date().toISOString()))
   const pct = c.paidCount + c.openCount ? Math.round((c.paidCount / (c.paidCount + c.openCount)) * 100) : 0
 
 
@@ -98,6 +99,19 @@ export default function ResumoPage() {
             </Link>
           )}
         </div>
+      )}
+
+      {placar.paid + placar.open > 0 && (
+        <Link href={`${base}/placar`} aria-label={`Placar de ${monthName(thisMonth, { year: false })}: ${placar.paid} adimplentes, ${placar.open} inadimplentes`} className="lift relative flex items-center gap-4 overflow-hidden rounded-2xl bg-[#0D0F26] p-4 text-[#EDEEF7] shadow-lg">
+          <span aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(50%_120%_at_15%_50%,rgba(0,200,83,0.2),transparent),radial-gradient(50%_120%_at_85%_50%,rgba(255,0,57,0.14),transparent)]" />
+          <span className="relative grid size-11 shrink-0 place-items-center rounded-xl bg-[#FFC400]/15 text-[#FFC400]"><Trophy className="size-6" /></span>
+          <span className="relative min-w-0 flex-1">
+            <span className="block text-[0.75rem] font-bold uppercase tracking-[0.12em] text-[#8A8FB8]">Placar de {monthName(thisMonth, { year: false })}</span>
+            <span className="block text-[0.8125rem] text-[#8A8FB8]">Adimplentes × inadimplentes · ranking</span>
+          </span>
+          <span className="relative font-heading text-[1.75rem] font-extrabold tabular-nums leading-none"><span className="text-[#3DFF8E]">{placar.paid}</span><span className="mx-1 text-base text-[#4A4F7A]">×</span><span className="text-[#FF5C7A]">{placar.open}</span></span>
+          <ChevronRight className="relative size-5 text-[#8A8FB8]" />
+        </Link>
       )}
 
       <div className="grid gap-4 md:grid-cols-2">

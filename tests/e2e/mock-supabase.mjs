@@ -138,6 +138,17 @@ http.createServer(async (req, res) => {
       paid: fees.filter(f => f.status === 'paid').sort((x, y) => y.reference_month.localeCompare(x.reference_month)).slice(0, 12).map(f => ({ month: f.reference_month, paid_at: f.paid_at, amount: f.amount, code: String(f.id).replace(/-/g, '').slice(0, 8).toUpperCase() })),
     })
   }
+  if (url.pathname === '/rest/v1/rpc/get_public_scoreboard') {
+    const g = db.groups.find(x => x.public_slug === JSON.parse(body || '{}').p_slug)
+    if (!g) return send(200, null)
+    const ms = db.group_members.filter(m => m.group_id === g.id && m.member_type !== 'isento')
+    const key = new Map(ms.map((m, i) => [m.id, 'j' + (i + 1)]))
+    return send(200, {
+      group: { name: g.name.trim(), crest: g.crest || null },
+      members: ms.map(m => ({ id: key.get(m.id), name: m.name.trim() })),
+      fees: db.monthly_fees.filter(f => key.has(f.member_id)).map(f => ({ member_id: key.get(f.member_id), reference_month: f.reference_month, due_date: f.due_date, status: f.status, paid_at: f.paid_at, amount: f.amount })),
+    })
+  }
   if (url.pathname === '/rest/v1/rpc/get_public_report') return send(200, report(JSON.parse(body || '{}').p_slug))
   const m = url.pathname.match(/^\/rest\/v1\/(\w+)$/)
   if (!m) return send(404, { message: 'not found ' + url.pathname })

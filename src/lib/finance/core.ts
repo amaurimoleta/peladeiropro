@@ -361,3 +361,145 @@ export function yearToWhatsApp(groupName: string, y: YearReport): string {
   lines.push(`*Saldo final: ${money(y.closingBalance)}*`, '', `Mensalidades: ${y.paidCount} pagas · ${y.openCount} em aberto${y.waivedCount ? ` · ${y.waivedCount} dispensadas` : ''}`)
   return lines.join('\n').replace(/\u00A0/g, ' ')
 }
+
+// ── Placar do mês e ranking dos pagadores ──
+// Pontos por mensalidade, pela data de pagamento informada no lançamento (paid_at), nunca pela data em que foi lançada:
+// paga até o vencimento = 3; paga com até 10 dias de atraso = 1; depois disso = 0.
+export const SCORE_ON_TIME = 3
+export const SCORE_LATE = 1
+export const SCORE_LATE_DAYS = 10
+
+export interface ScoreFee {
+  member_id: string
+  reference_month: Month
+  due_date: string
+  status: FeeStatus
+  paid_at: string | null
+}
+
+export interface ScoreMember {
+  id: string
+  name: string
+}
+
+const spDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' })
+
+/** Data do pagamento (AAAA-MM-DD) no horário de Brasília. */
+export function paidDate(paidAt: string): string {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(paidAt)) return paidAt
+  return spDate.format(new Date(paidAt))
+}
+
+function daysBetween(from: string, to: string): number {
+  return Math.round((Date.parse(to + 'T00:00:00Z') - Date.parse(from + 'T00:00:00Z')) / 86400000)
+}
+
+/** Dias de atraso do pagamento (0 quando pago até o vencimento). */
+export function daysLate(fee: Pick<ScoreFee, 'due_date' | 'paid_at'>): number {
+  if (!fee.paid_at) return 0
+  return Math.max(0, daysBetween(fee.due_date.slice(0, 10), paidDate(fee.paid_at)))
+}
+
+export function feePoints(fee: Pick<ScoreFee, 'status' | 'due_date' | 'paid_at'>): number {
+  if (fee.status !== 'paid' || !fee.paid_at) return 0
+  const late = daysLate(fee)
+  if (late === 0) return SCORE_ON_TIME
+  return late <= SCORE_LATE_DAYS ? SCORE_LATE : 0
+}
+
+export type PlayKind = 'em_dia' | 'atrasado' | 'muito_atrasado'
+export interface MatchPlay { member_id: string; name: string; date: string; kind: PlayKind; days_late: number }
+export interface MatchResult {
+  month: Month
+  /** 1º tempo até o vencimento; 2º tempo depois dele; encerrado depois do fim do mês seguinte. */
+  phase: '1t' | '2t' | 'fim'
+  paid: number
+  open: number
+  waived: number
+  /** Pendentes ainda dentro do prazo (só no 1º tempo). */
+  notDue: number
+  paidAmount: number
+  openAmount: number
+  plays: MatchPlay[]
+  debtors: { member_id: string; name: string; amount: number; days_late: number }[]
+}
+
+/** Placar de um mês: adimplentes (pagaram) × inadimplentes (venceu e não pagou). */
+export function buildMatch(fees: (ScoreFee & { amount: number })[], members: ScoreMember[], month: Month, today: string): MatchResult {
+  const names = new Map(members.map(m => [m.id, m.name]))
+  const list = fees.filter(f => f.reference_month === month && names.has(f.member_id))
+  const due = list.map(f => f.due_date.slice(0, 10)).sort()[0] || `${month}-10`
+  const phase: MatchResult['phase'] = today <= due ? '1t' : today > lastDayOfMonth(addMonths(month, 1)) ? 'fim' : '2t'
+  const r: MatchResult = { month, phase, paid: 0, open: 0, waived: 0, notDue: 0, paidAmount: 0, openAmount: 0, plays: [], debtors: [] }
+  for (const f of list) {
+    const name = names.get(f.member_id)!
+    const amount = Number((f as { amount: number }).amount) || 0
+    if (f.status === 'paid') {
+      r.paid++; r.paidAmount += amount
+      if (f.paid_at) {
+        const late = daysLate(f)
+        r.plays.push({ member_id: f.member_id, name, date: paidDate(f.paid_at), days_late: late, kind: late === 0 ? 'em_dia' : late <= SCORE_LATE_DAYS ? 'atrasado' : 'muito_atrasado' })
+      }
+    } else if (f.status === 'waived' || f.status === 'dm_leave') r.waived++
+    else if (f.due_date.slice(0, 10) >= today) r.notDue++
+    else {
+      r.open++; r.openAmount += amount
+      r.debtors.push({ member_id: f.member_id, name, amount, days_late: daysBetween(f.due_date.slice(0, 10), today) })
+    }
+  }
+  r.plays.sort((a, b) => b.date.localeCompare(a.date) || a.name.localeCompare(b.name, 'pt-BR'))
+  r.debtors.sort((a, b) => b.days_late - a.days_late || a.name.localeCompare(b.name, 'pt-BR'))
+  return r
+}
+
+export interface RankingRow {
+  member_id: string
+  name: string
+  points: number
+  onTime: number
+  late: number
+  veryLate: number
+  open: number
+  /** Meses seguidos pagos em dia, contando do mais recente com vencimento já passado. */
+  streak: number
+  /** Soma dos dias pagos antes do vencimento (desempate: quem paga mais cedo fica na frente). */
+  earlyDays: number
+  position: number
+}
+
+/** Ranking dos pagadores. year = 'AAAA' para o ano; null para todos os meses. */
+export function buildRanking(fees: ScoreFee[], members: ScoreMember[], year: string | null, today: string): RankingRow[] {
+  const byMember = new Map<string, ScoreFee[]>()
+  for (const f of fees) {
+    if (year && !f.reference_month.startsWith(year)) continue
+    if (!byMember.has(f.member_id)) byMember.set(f.member_id, [])
+    byMember.get(f.member_id)!.push(f)
+  }
+  const rows: RankingRow[] = members.map(m => {
+    const list = (byMember.get(m.id) || []).filter(f => f.status !== 'waived' && f.status !== 'dm_leave').sort((a, b) => a.reference_month.localeCompare(b.reference_month))
+    const row: RankingRow = { member_id: m.id, name: m.name, points: 0, onTime: 0, late: 0, veryLate: 0, open: 0, streak: 0, earlyDays: 0, position: 0 }
+    for (const f of list) {
+      if (f.status === 'paid' && f.paid_at) {
+        const p = feePoints(f)
+        row.points += p
+        if (p === SCORE_ON_TIME) { row.onTime++; row.earlyDays += Math.max(0, daysBetween(paidDate(f.paid_at), f.due_date.slice(0, 10))) }
+        else if (p === SCORE_LATE) row.late++
+        else row.veryLate++
+      } else if (f.due_date.slice(0, 10) < today) row.open++
+    }
+    for (let i = list.length - 1; i >= 0; i--) {
+      const f = list[i]
+      if (f.status !== 'paid' && f.due_date.slice(0, 10) >= today) continue // ainda não venceu: não quebra a sequência
+      if (feePoints(f) === SCORE_ON_TIME) row.streak++
+      else break
+    }
+    return row
+  })
+  const tie = (a: RankingRow, b: RankingRow) => b.points - a.points || b.onTime - a.onTime || a.open - b.open || b.streak - a.streak || b.earlyDays - a.earlyDays
+  rows.sort((a, b) => tie(a, b) || a.name.localeCompare(b.name, 'pt-BR'))
+  rows.forEach((r, i) => {
+    const prev = rows[i - 1]
+    r.position = prev && tie(prev, r) === 0 ? prev.position : i + 1
+  })
+  return rows
+}

@@ -1,0 +1,48 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { feePoints, daysLate, paidDate, buildMatch, buildRanking, type ScoreFee } from '../src/lib/finance/core.ts'
+
+const f = (member_id: string, m: string, status: ScoreFee['status'], paid?: string): ScoreFee & { amount: number } =>
+  ({ member_id, reference_month: m, due_date: `${m}-10`, status, paid_at: paid ? new Date(paid + 'T12:00:00-03:00').toISOString() : null, amount: 85 })
+
+test('pontos: em dia 3, até 10 dias de atraso 1, depois 0', () => {
+  assert.equal(feePoints(f('a', '2026-11', 'paid', '2026-11-10')), 3)
+  assert.equal(feePoints(f('a', '2026-11', 'paid', '2026-11-02')), 3)
+  assert.equal(feePoints(f('a', '2026-11', 'paid', '2026-11-11')), 1)
+  assert.equal(feePoints(f('a', '2026-11', 'paid', '2026-11-20')), 1)
+  assert.equal(feePoints(f('a', '2026-11', 'paid', '2026-11-21')), 0)
+  assert.equal(feePoints(f('a', '2026-11', 'overdue')), 0)
+  assert.equal(daysLate(f('a', '2026-11', 'paid', '2026-11-21')), 11)
+})
+
+test('usa a data de pagamento informada, no horário de Brasília', () => {
+  // 23h de 10/11 em Brasília = 02h de 11/11 em UTC: ainda conta como em dia
+  const fee = { status: 'paid' as const, due_date: '2026-11-10', paid_at: '2026-11-11T02:00:00Z' }
+  assert.equal(paidDate(fee.paid_at), '2026-11-10')
+  assert.equal(feePoints(fee), 3)
+})
+
+test('placar do mês e ranking', () => {
+  const members = [{ id: 'a', name: 'Ana' }, { id: 'b', name: 'Bia' }, { id: 'c', name: 'Caio' }, { id: 'd', name: 'Duda' }]
+  const fees = [
+    f('a', '2026-11', 'paid', '2026-11-05'), f('a', '2026-12', 'paid', '2026-12-09'),
+    f('b', '2026-11', 'paid', '2026-11-15'), f('b', '2026-12', 'overdue'),
+    f('c', '2026-11', 'paid', '2026-12-01'), f('c', '2026-12', 'paid', '2026-12-10'),
+    f('d', '2026-11', 'waived'), f('d', '2026-12', 'pending'),
+  ]
+  const m = buildMatch(fees, members, '2026-12', '2026-12-20')
+  assert.equal(m.phase, '2t')
+  assert.equal(m.paid, 2); assert.equal(m.open, 2); assert.equal(m.waived, 0)
+  assert.equal(m.openAmount, 170)
+  const r = buildRanking(fees, members, '2026', '2026-12-20')
+  assert.deepEqual(r.map(x => [x.name, x.points, x.position]), [['Ana', 6, 1], ['Caio', 3, 2], ['Bia', 1, 3], ['Duda', 0, 4]])
+  assert.equal(r[0].streak, 2)
+  assert.equal(r[1].veryLate, 1)
+})
+
+test('desempate: quem paga mais cedo fica na frente', () => {
+  const members = [{ id: 'a', name: 'Ana' }, { id: 'b', name: 'Bia' }]
+  const fees = [f('a', '2026-11', 'paid', '2026-11-09'), f('b', '2026-11', 'paid', '2026-11-02')]
+  const r = buildRanking(fees, members, '2026', '2026-12-20')
+  assert.deepEqual(r.map(x => [x.name, x.position]), [['Bia', 1], ['Ana', 2]])
+})
