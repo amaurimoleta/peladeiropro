@@ -130,7 +130,7 @@ function Line({ label, value, strong, icon, tone }: { label: string; value: Reac
       <Medal icon={icon} tone={tone} variant={strong ? 'solid' : 'soft'} size="sm" />
       <div className="flex flex-1 items-baseline justify-between gap-3 sm:block">
         <p className="text-sm text-muted-foreground">{label}</p>
-        <p className={strong ? 'font-heading text-2xl font-extrabold tabular-nums' : 'text-lg font-semibold tabular-nums'}>{value}</p>
+        <p className={strong ? 'font-heading text-xl font-extrabold tabular-nums' : 'text-base font-semibold tabular-nums'}>{value}</p>
       </div>
     </div>
   )

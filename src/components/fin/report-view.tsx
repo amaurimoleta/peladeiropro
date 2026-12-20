@@ -57,7 +57,7 @@ export function ReportView({ groupName, report, month, onMonthChange, maxMonth, 
           <div className="flex justify-between gap-3"><dt className="text-white/80">Saídas</dt><dd className="font-semibold whitespace-nowrap tabular-nums text-[#FF8FA3]">−&nbsp;{money(c.expenses)}</dd></div>
           <div className="mt-2 flex flex-col gap-1 border-t border-white/15 pt-3 min-[420px]:flex-row min-[420px]:items-end min-[420px]:justify-between min-[420px]:gap-3">
             <dt className="text-base font-semibold">Saldo final</dt>
-            <dd className="whitespace-nowrap font-heading text-[2.5rem] font-extrabold leading-none tabular-nums">{money(c.closingBalance)}</dd>
+            <dd className="whitespace-nowrap font-heading text-[2rem] font-extrabold leading-none tabular-nums">{money(c.closingBalance)}</dd>
           </div>
         </dl>
       </section>

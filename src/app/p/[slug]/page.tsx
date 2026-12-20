@@ -45,7 +45,7 @@ export default function PublicReportPage() {
         </div>
         {state.data && (
           <div className="mx-auto max-w-3xl px-4 pb-5">
-            <h1 className="font-heading text-[1.75rem] font-bold leading-tight">{state.data.group.name.trim()}</h1>
+            <h1 className="font-heading text-2xl font-bold leading-tight">{state.data.group.name.trim()}</h1>
           </div>
         )}
       </header>

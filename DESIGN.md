@@ -30,29 +30,29 @@ typography:
     lineHeight: 1.1
   headline:
     fontFamily: "Plus Jakarta Sans, Inter, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "1.75rem"
-    fontWeight: 700
-    lineHeight: 1.2
+    fontSize: "1.375rem"
+    fontWeight: 800
+    lineHeight: 1.3
   title:
     fontFamily: "Plus Jakarta Sans, Inter, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "1.25rem"
+    fontSize: "1.0625rem"
     fontWeight: 700
-    lineHeight: 1.3
+    lineHeight: 1.4
   body:
     fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "1rem"
+    fontSize: "0.9375rem"
     fontWeight: 400
-    lineHeight: 1.5
+    lineHeight: 1.45
   label:
     fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "0.875rem"
-    fontWeight: 500
-    lineHeight: 1.4
+    fontSize: "0.75rem"
+    fontWeight: 600
+    lineHeight: 1.3
   numero:
     fontFamily: "Plus Jakarta Sans, Inter, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "2.5rem"
+    fontSize: "2rem"
     fontWeight: 800
-    lineHeight: 1.1
+    lineHeight: 1
     fontFeature: "\"tnum\" 1"
 rounded:
   sm: "0.45rem"
@@ -185,17 +185,18 @@ Uma noite de estádio (azul Camisa 10), um gramado aceso (verde) e um vermelho d
 **Character:** Plus Jakarta Sans é geométrica e encorpada, a voz do placar: títulos e números. Inter é neutra e muito legível em tamanho pequeno, a voz das listas e rótulos.
 
 ### Hierarchy
-- **Display** (800, 44px, 1.1): título da página inicial e de telas de abertura.
-- **Número** (800, 40px, 1.1, algarismos de largura fixa): saldo em caixa, saldo final da prestação, o valor principal de cada tela.
-- **Headline** (700, 28px, 1.2): título de página dentro do app.
-- **Title** (700, 20px, 1.3): título de cartão e de seção, nome do grupo no seletor.
-- **Body** (400, 16px, 1.5): texto de listas e cartões; é o tamanho mais usado no app.
-- **Label** (500, 14px, 1.4): legendas, datas e rótulos de chip. É o menor tamanho permitido.
+- **Display** (800, 36 a 44px, 1.1): título da página inicial e de telas de abertura.
+- **Número** (800, 32px no celular e 40px no computador, 1.0, algarismos de largura fixa): saldo em caixa, saldo final da prestação, o valor principal de cada tela.
+- **Headline** (800, 22px, 1.3): título de página dentro do app.
+- **Title** (700, 15 a 17px, 1.4): título de cartão e de seção, título de janela.
+- **Body** (400, 15px, 1.45): texto de listas e cartões; é o tamanho mais usado no app.
+- **Apoio** (400 a 600, 13px, 1.4): subtítulos, datas, legendas e nome do grupo no topo.
+- **Label** (600 a 700, 12px, 1.3): chips de status, rótulos da barra de navegação e do trilho, rótulos em caixa alta. É o menor tamanho permitido.
 
 ### Named Rules
 **The Algarismo Fixo Rule.** Todo valor em R$ usa algarismos de largura fixa (a classe `tabular-nums` já existe no projeto), formato pt-BR com vírgula decimal e ponto de milhar.
 
-**The Campo 16 Rule.** Campos de formulário usam 16px de texto no celular, para o iPhone não dar zoom ao tocar.
+**The Campo 16 Rule.** Campos de formulário usam 16px de texto em telas de toque (regra global em `globals.css`), para o iPhone não dar zoom ao tocar.
 
 ## Layout
 
@@ -223,7 +224,7 @@ Cantos generosos e amigáveis, nunca retos: 12px em botões e campos, 16px em ca
 ### Iconography
 Ícones lucide com traço encorpado (2,2px; 2,4px dentro de medalhões). O ícone nunca aparece solto e pequeno num título: vai num **medalhão**.
 - **Medalhão cheio** (degradê + brilho interno, 56px): título de cada página (Caixa, Cobranças, Grupo, Prestação) e o ícone da navegação ativa no computador.
-- **Medalhão suave** (fundo tingido + ícone na cor, 36 a 44px): cabeçalho de cartão, avisos (“despesa fixa a lançar”, “fechar mês”) e cada linha de movimento.
+- **Medalhão suave** (fundo tingido + ícone na cor, 32 a 40px): cabeçalho de cartão, avisos (“despesa fixa a lançar”, “fechar mês”) e cada linha de movimento.
 - **Cor = significado**, igual ao resto do sistema: Gramado para o que entrou, Débito para saídas e dívidas, Alerta para o que falta fazer, Camisa 10 para contexto, Previsto para comparações.
 - **Cada categoria tem seu ícone**: Quadra (gol), Goleiro (luva), Material (camisa), Bebidas e confraternização (festa), personalizadas (etiqueta).
 - **Jogadores** aparecem com as iniciais num círculo tingido pela situação (pago, em aberto, dispensado).
@@ -240,7 +241,7 @@ Cantos generosos e amigáveis, nunca retos: 12px em botões e campos, 16px em ca
 - **Copiloto:** botão circular verde de 62px no centro da barra inferior, com borda da cor do fundo para parecer recortado.
 
 ### Chips
-- **Status:** pílulas de 14px em negrito. Pago tem fundo verde claro e texto Verde Gramado Texto. Em aberto tem fundo rosado e texto Débito Texto. Dispensado tem fundo azul claro e texto azul. Isento tem fundo cinza e texto Tinta Suave.
+- **Status:** pílulas de 12px em negrito. Pago tem fundo verde claro e texto Verde Gramado Texto. Em aberto tem fundo rosado e texto Débito Texto. Dispensado tem fundo azul claro e texto azul. Isento tem fundo cinza e texto Tinta Suave.
 - **Filtro:** pílulas brancas com borda; selecionada fica azul Camisa 10 com texto branco.
 
 ### Cards / Containers
@@ -267,7 +268,7 @@ O número principal da tela (saldo em caixa, saldo final) em fonte Número, com 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** colocar o número mais importante da tela em fonte Número (40px, 800, largura fixa) no topo.
+- **Do** colocar o número mais importante da tela em fonte Número (32px no celular, 800, largura fixa) no topo.
 - **Do** usar Débito (#FF0039) em barras e preenchimentos de despesas e débitos, e Débito Texto (#D6002F) em texto pequeno.
 - **Do** escrever em azul Camisa 10 sobre o Verde Gramado.
 - **Do** pintar o previsto de azul e o realizado de vermelho (acima) ou verde (abaixo), com a média mensal ao lado dos totais.
@@ -280,4 +281,4 @@ O número principal da tela (saldo em caixa, saldo final) em fonte Número, com 
 - **Don't** usar o vermelho padrão #EF4444 (`red-500`) para débito; o vermelho do sistema é o Débito.
 - **Don't** usar verde para algo negativo nem vermelho para algo positivo.
 - **Don't** colocar brilho verde em mais de um elemento por tela.
-- **Don't** usar texto menor que 14px.
+- **Don't** usar texto menor que 12px.

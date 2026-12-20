@@ -4,6 +4,28 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Escala tipográfica compacta: corpo de 15px, apoio de 13px e legenda de 12px. */
+@theme {
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.125rem;
+  --text-base: 0.9375rem;
+  --text-base--line-height: 1.375rem;
+  --text-lg: 1.0625rem;
+  --text-lg--line-height: 1.5rem;
+  --text-xl: 1.1875rem;
+  --text-xl--line-height: 1.625rem;
+  --text-2xl: 1.375rem;
+  --text-2xl--line-height: 1.75rem;
+  --text-3xl: 1.625rem;
+  --text-3xl--line-height: 2rem;
+  --text-4xl: 2rem;
+  --text-4xl--line-height: 2.375rem;
+  --text-5xl: 2.5rem;
+  --text-5xl--line-height: 1;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -316,7 +338,7 @@
 .dark .txt-debito { color: #FF6B85; }
 .txt-gramado { color: #00843A; }
 .dark .txt-gramado { color: #00E676; }
-.chip { display: inline-flex; align-items: center; gap: 0.25rem; border-radius: 9999px; padding: 0.2rem 0.65rem; font-size: 0.875rem; font-weight: 700; line-height: 1.3; white-space: nowrap; }
+.chip { display: inline-flex; align-items: center; gap: 0.25rem; border-radius: 9999px; padding: 0.15rem 0.55rem; font-size: 0.75rem; font-weight: 700; line-height: 1.25; white-space: nowrap; }
 .chip-pago { background: #E3F8EA; color: #00843A; }
 .chip-aberto { background: #FFE5EA; color: #D6002F; }
 .chip-disp { background: #E8ECFF; color: #2D3278; }
@@ -341,9 +363,9 @@ svg.lucide { stroke-width: 2.2px; }
   border-radius: 0.75rem; position: relative; isolation: isolate;
 }
 .medal > svg { width: 52%; height: 52%; stroke-width: 2.4px; }
-.medal-sm { width: 2.25rem; height: 2.25rem; border-radius: 0.6rem; }
-.medal-md { width: 2.75rem; height: 2.75rem; }
-.medal-lg { width: 3.5rem; height: 3.5rem; border-radius: 1.05rem; }
+.medal-sm { width: 2rem; height: 2rem; border-radius: 0.6rem; }
+.medal-md { width: 2.5rem; height: 2.5rem; }
+.medal-lg { width: 3rem; height: 3rem; border-radius: 0.9rem; }
 .medal-lg > svg { width: 48%; height: 48%; }
 /* Cheios: degradê + brilho interno, para os títulos de página e destaques */
 .medal-solid { box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 6px 14px -6px var(--medal-glow, rgba(27,31,75,0.45)); }
@@ -368,7 +390,7 @@ svg.lucide { stroke-width: 2.2px; }
 .dark .medal-soft.medal-neutro { background: rgba(255,255,255,0.08); color: #C4C8D2; }
 .dark .medal-solid.medal-navy { background: linear-gradient(145deg, #3B42A0, #2D3278); }
 /* Iniciais do jogador */
-.avatar { display: inline-grid; place-items: center; flex-shrink: 0; width: 2.5rem; height: 2.5rem; border-radius: 9999px; font-weight: 800; font-size: 0.875rem; letter-spacing: 0.02em; font-family: var(--font-jakarta), sans-serif; background: #E8EAF6; color: #1B1F4B; }
+.avatar { display: inline-grid; place-items: center; flex-shrink: 0; width: 2.25rem; height: 2.25rem; border-radius: 9999px; font-weight: 800; font-size: 0.75rem; letter-spacing: 0.02em; font-family: var(--font-jakarta), sans-serif; background: #E8EAF6; color: #1B1F4B; }
 .avatar-pago { background: #DDF7E7; color: #00843A; }
 .avatar-aberto { background: #FFE5EA; color: #D6002F; }
 .avatar-disp, .avatar-isento { background: #EEF0F3; color: #4B5060; }
@@ -385,8 +407,13 @@ svg.lucide { stroke-width: 2.2px; }
 }
 .nav-rail {
   width: var(--rail-w);
-  padding-top: clamp(5rem, calc((var(--inset-r) - 2.5rem) * 1000), 11rem);
+  padding-top: clamp(4.5rem, calc((var(--inset-r) - 2.5rem) * 1000), 11rem);
 }
 @media (max-height: 499px) {
-  .nav-rail { padding-top: 4.25rem; }
+  .nav-rail { padding-top: 4rem; }
+}
+
+/* Campos com 16px em telas de toque: abaixo disso o iPhone dá zoom ao tocar. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 16px; }
 }

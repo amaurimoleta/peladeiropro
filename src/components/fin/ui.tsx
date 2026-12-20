@@ -43,12 +43,12 @@ export function categoryIcon(category: string): LucideIcon {
 
 export function PageTitle({ title, subtitle, action, icon, tone = 'navy' }: { title: string; subtitle?: string; action?: React.ReactNode; icon?: LucideIcon; tone?: Tone }) {
   return (
-    <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-      <div className="flex min-w-0 items-center gap-3.5">
+    <div className="mb-5 flex flex-wrap items-center justify-between gap-3 [.grid>&]:mb-1">
+      <div className="flex min-w-0 items-center gap-3">
         {icon && <Medal icon={icon} tone={tone} variant="solid" size="lg" />}
         <div className="min-w-0">
-          <h1 className="text-[1.75rem] font-extrabold leading-tight tracking-tight text-brand-navy dark:text-white">{title}</h1>
-          {subtitle && <p className="mt-0.5 text-base text-muted-foreground">{subtitle}</p>}
+          <h1 className="text-2xl font-extrabold tracking-tight text-brand-navy dark:text-white">{title}</h1>
+          {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
         </div>
       </div>
       {action}
@@ -63,7 +63,7 @@ export function Panel({ title, action, children, className, icon, tone = 'navy' 
         <div className="mb-4 flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
             {icon && <Medal icon={icon} tone={tone} size="sm" />}
-            {title && <h2 className="min-w-0 text-lg font-bold text-brand-navy dark:text-white">{title}</h2>}
+            {title && <h2 className="min-w-0 text-base font-bold text-brand-navy dark:text-white">{title}</h2>}
           </div>
           {action && <div className="shrink-0 whitespace-nowrap">{action}</div>}
         </div>
@@ -90,19 +90,19 @@ export function Chip({ kind, children }: { kind: 'pago' | 'aberto' | 'disp' | 'i
 export function MonthNav({ month, onChange, max }: { month: Month; onChange: (m: Month) => void; max?: Month }) {
   const next = addMonths(month, 1)
   return (
-    <div className="flex items-center gap-1 rounded-xl border bg-card p-1">
-      <button type="button" aria-label="Mês anterior" onClick={() => onChange(addMonths(month, -1))} className="grid size-11 place-items-center rounded-lg hover:bg-muted">
-        <ChevronLeft className="size-5" />
+    <div className="flex items-center gap-0.5 rounded-xl border bg-card p-1">
+      <button type="button" aria-label="Mês anterior" onClick={() => onChange(addMonths(month, -1))} className="grid size-10 place-items-center rounded-lg hover:bg-muted">
+        <ChevronLeft className="size-[1.125rem]" />
       </button>
-      <span className="min-w-[9.5rem] whitespace-nowrap text-center text-base font-semibold">{monthName(month, { capital: true })}</span>
+      <span className="min-w-[8.5rem] whitespace-nowrap text-center text-base font-semibold">{monthName(month, { capital: true })}</span>
       <button
         type="button"
         aria-label="Próximo mês"
         disabled={!!max && next > max}
         onClick={() => onChange(next)}
-        className="grid size-11 place-items-center rounded-lg hover:bg-muted disabled:opacity-30"
+        className="grid size-10 place-items-center rounded-lg hover:bg-muted disabled:opacity-30"
       >
-        <ChevronRight className="size-5" />
+        <ChevronRight className="size-[1.125rem]" />
       </button>
     </div>
   )
@@ -113,8 +113,8 @@ export function Modal({ open, onOpenChange, title, description, children }: { op
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto p-5 sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="text-xl font-bold text-brand-navy dark:text-white">{title}</DialogTitle>
-          {description && <DialogDescription className="text-base">{description}</DialogDescription>}
+          <DialogTitle className="text-lg font-bold text-brand-navy dark:text-white">{title}</DialogTitle>
+          {description && <DialogDescription className="text-sm">{description}</DialogDescription>}
         </DialogHeader>
         {children}
       </DialogContent>
@@ -155,7 +155,7 @@ export function Segmented<T extends string>({ value, onChange, options }: { valu
           aria-selected={value === o.value}
           onClick={() => onChange(o.value)}
           className={cn(
-            'h-10 rounded-lg px-4 text-base font-semibold transition-colors',
+            'h-9 rounded-lg px-3.5 text-sm font-semibold transition-colors',
             value === o.value ? 'bg-card text-brand-navy shadow-sm dark:text-white' : 'text-muted-foreground hover:text-foreground',
           )}
         >
@@ -168,7 +168,7 @@ export function Segmented<T extends string>({ value, onChange, options }: { valu
 
 export function FilterChips<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: { value: T; label: string; count?: number }[] }) {
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
       {options.map(o => (
         <button
           key={o.value}
@@ -176,12 +176,12 @@ export function FilterChips<T extends string>({ value, onChange, options }: { va
           aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
           className={cn(
-            'h-9 rounded-full border px-3.5 text-sm font-semibold transition-colors',
+            'h-8 shrink-0 rounded-full border px-2.5 text-sm font-semibold transition-colors',
             value === o.value ? 'border-brand-navy bg-brand-navy text-white' : 'bg-card text-muted-foreground hover:text-foreground',
           )}
         >
           {o.label}
-          {o.count !== undefined && <span className="ml-1.5 tabular-nums opacity-75">{o.count}</span>}
+          {o.count !== undefined && <span className="ml-1 tabular-nums opacity-75">{o.count}</span>}
         </button>
       ))}
     </div>
@@ -190,7 +190,7 @@ export function FilterChips<T extends string>({ value, onChange, options }: { va
 
 export function Empty({ title, text, action, icon }: { title: string; text?: string; action?: React.ReactNode; icon?: LucideIcon }) {
   return (
-    <div className="rounded-2xl border border-dashed p-6 text-center">
+    <div className="rounded-2xl border border-dashed p-5 text-center">
       {icon && <Medal icon={icon} tone="neutro" size="lg" className="mx-auto mb-3" />}
       <p className="text-base font-semibold">{title}</p>
       {text && <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">{text}</p>}
@@ -207,7 +207,7 @@ export function LoadingPage() {
   return (
     <div className="grid gap-4" aria-busy="true" aria-label="Carregando">
       <div className="flex items-center gap-3.5">
-        <Skeleton className="size-14 rounded-[1.05rem]" />
+        <Skeleton className="size-12 rounded-[0.9rem]" />
         <div className="grid gap-2"><Skeleton className="h-7 w-40 rounded-lg" /><Skeleton className="h-4 w-56 rounded-md" /></div>
       </div>
       <Skeleton className="h-44" />
@@ -224,15 +224,15 @@ export function Bars({ items, color = '#FF0039', withIcons }: { items: { label: 
     <ul className="grid gap-3">
       {items.map(i => (
         <li key={i.label} className="grid gap-1.5">
-          <div className="flex items-center justify-between gap-3 text-base">
+          <div className="flex items-center justify-between gap-3 text-sm">
             <span className="flex min-w-0 items-center gap-2.5">
               {withIcons && <Medal icon={categoryIcon(i.label)} tone="debito" size="sm" />}
               <span className="truncate">{i.label}</span>
             </span>
             <span className="tabular-nums font-semibold">{money(i.amount)}</span>
           </div>
-          <div className="h-2.5 rounded-full bg-muted">
-            <div className="h-2.5 rounded-full" style={{ width: `${(i.amount / max) * 100}%`, background: color }} />
+          <div className="h-2 rounded-full bg-muted">
+            <div className="h-2 rounded-full" style={{ width: `${(i.amount / max) * 100}%`, background: color }} />
           </div>
         </li>
       ))}
