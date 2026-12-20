@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { Check, ChevronDown, FileText, House, LogOut, Receipt, Sparkles, Users, Wallet } from '@/components/fin/icons'
+import { Check, ChevronDown, FileText, House, Trophy, LogOut, Receipt, Sparkles, Users, Wallet } from '@/components/fin/icons'
 import { Logo } from '@/components/shared/logo'
 import { ThemeToggle } from '@/components/shared/theme-toggle'
 import { cn } from '@/lib/utils'
@@ -155,7 +155,7 @@ export function AppShell({ groupId, groupName, groups, userName, isMaster, child
             Falar com o copiloto
           </button>
           <nav className="grid gap-1">
-            {[...NAV, { href: '/prestacao', label: 'Prestação de contas', icon: FileText }].map(item => {
+            {[...NAV, { href: '/placar', label: 'Placar e ranking', icon: Trophy }, { href: '/prestacao', label: 'Prestação de contas', icon: FileText }].map(item => {
               const on = isActive(item.href)
               return (
                 <Link
@@ -195,7 +195,7 @@ export function AppShell({ groupId, groupName, groups, userName, isMaster, child
         aria-label="Principal"
         className="print:!hidden nav-rail gradient-brand fixed inset-y-0 right-0 z-40 hidden flex-col items-center gap-1 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-white shadow-[-4px_0_16px_rgba(27,31,75,0.18)] min-[450px]:max-lg:flex"
       >
-        {[...NAV, { href: '/prestacao', label: 'Prestação', icon: FileText }].map(item => (
+        {[...NAV, { href: '/placar', label: 'Placar', icon: Trophy }, { href: '/prestacao', label: 'Prestação', icon: FileText }].map(item => (
           <RailItem key={item.href} href={base + item.href} active={isActive(item.href)} label={item.label} icon={item.icon} />
         ))}
         <div className="flex-1" />

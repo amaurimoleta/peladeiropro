@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process'
 import { setTimeout as sleep } from 'node:timers/promises'
 
 const here = new URL('.', import.meta.url).pathname
-const scripts = ['fluxos-admin.cjs', 'fluxos-extras.cjs', 'copiloto-lote.cjs', 'link-jogador.cjs', 'largura-celular.cjs', 'trilho-lateral.cjs']
+const scripts = ['fluxos-admin.cjs', 'fluxos-extras.cjs', 'copiloto-lote.cjs', 'link-jogador.cjs', 'largura-celular.cjs', 'trilho-lateral.cjs', 'placar.cjs']
 let failed = 0
 
 for (const s of scripts) {
