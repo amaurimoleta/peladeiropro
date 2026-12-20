@@ -41,7 +41,7 @@ export default function ResumoPage() {
             <span className="medal medal-sm medal-solid medal-gramado !size-7 !rounded-lg"><Wallet /></span>
             Saldo em caixa
           </p>
-          <p className={`mt-3 font-heading text-[2rem] font-extrabold leading-none tabular-nums sm:text-[2.5rem] ${saldo < 0 ? 'text-[#FF8FA3]' : ''}`}>{saldo < 0 ? '−\u00A0' + money(-saldo) : money(saldo)}</p>
+          <p className={`mt-3 font-heading text-[2rem] font-extrabold leading-none tabular-nums sm:text-5xl ${saldo < 0 ? 'text-[#FF8FA3]' : ''}`}>{saldo < 0 ? '−\u00A0' + money(-saldo) : money(saldo)}</p>
           {saldo < 0 && (
             <p className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-[#FF0039] px-2.5 py-1 text-sm font-semibold text-white">
               <AlertTriangle className="size-4" aria-hidden /> Caixa negativo: as saídas passaram as entradas

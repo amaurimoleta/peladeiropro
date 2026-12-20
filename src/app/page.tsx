@@ -42,7 +42,7 @@ export default function LandingPage() {
         {/* Hero: a promessa e o app funcionando */}
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-20 pt-10 sm:px-6 md:grid-cols-[1.1fr_0.9fr] md:pb-28 md:pt-16">
           <div>
-            <h1 className="text-balance font-heading text-[2.5rem] font-extrabold leading-[1.05] tracking-tight sm:text-[2.75rem]">
+            <h1 className="text-balance font-heading text-4xl font-extrabold leading-[1.08] tracking-tight sm:text-5xl">
               A tesouraria da pelada, sem planilha e sem climão.
             </h1>
             <p className="mt-5 max-w-xl text-lg leading-relaxed text-white/80">
@@ -66,7 +66,7 @@ export default function LandingPage() {
       <main className="flex-1">
         {/* O que o app faz, em três movimentos */}
         <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6 md:py-28">
-          <h2 className="max-w-2xl text-balance font-heading text-[1.75rem] font-extrabold leading-tight tracking-tight text-brand-navy dark:text-white sm:text-[2.5rem]">
+          <h2 className="max-w-2xl text-balance font-heading text-2xl font-extrabold leading-tight tracking-tight text-brand-navy dark:text-white sm:text-4xl">
             Do PIX recebido ao saldo do mês, sem conta de cabeça.
           </h2>
 
@@ -93,7 +93,7 @@ export default function LandingPage() {
         {/* Detalhes que fazem diferença no dia a dia */}
         <section className="border-y bg-muted/40">
           <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-            <h2 className="font-heading text-[1.75rem] font-extrabold tracking-tight text-brand-navy dark:text-white">Feito para o jeito que a pelada funciona</h2>
+            <h2 className="font-heading text-2xl font-extrabold tracking-tight text-brand-navy dark:text-white">Feito para o jeito que a pelada funciona</h2>
             <dl className="mt-10 grid gap-x-12 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
               {extras.map(e => (
                 <div key={e.t} className="flex gap-3">
@@ -109,7 +109,7 @@ export default function LandingPage() {
         </section>
 
         <section className="mx-auto max-w-3xl px-4 py-20 sm:px-6">
-          <h2 className="font-heading text-[1.75rem] font-extrabold tracking-tight text-brand-navy dark:text-white">Perguntas frequentes</h2>
+          <h2 className="font-heading text-2xl font-extrabold tracking-tight text-brand-navy dark:text-white">Perguntas frequentes</h2>
           <div className="mt-8 divide-y rounded-2xl border bg-card">
             {faqs.map(f => (
               <details key={f.q} className="group px-5 py-1">
@@ -126,7 +126,7 @@ export default function LandingPage() {
         <section className="gradient-brand text-white">
           <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 px-4 py-16 sm:px-6 md:flex-row md:items-center md:justify-between">
             <div>
-              <h2 className="font-heading text-[1.75rem] font-extrabold tracking-tight">Bora organizar o caixa?</h2>
+              <h2 className="font-heading text-2xl font-extrabold tracking-tight">Bora organizar o caixa?</h2>
               <p className="mt-2 text-lg text-white/80">Crie o grupo, cadastre os mensalistas e lance o primeiro pagamento em poucos minutos.</p>
             </div>
             <Link href="/register" className="inline-flex h-12 shrink-0 items-center gap-2 rounded-xl bg-brand-green px-6 text-base font-bold text-brand-navy hover:bg-brand-green-light">
@@ -245,7 +245,7 @@ function ReportPreview() {
       </dl>
       <div className="mt-4 border-t border-white/15 pt-4">
         <p className="text-base font-semibold">Saldo final</p>
-        <p className="font-heading text-[2.5rem] font-extrabold leading-none tabular-nums">R$&nbsp;460,00</p>
+        <p className="font-heading text-4xl font-extrabold leading-none tabular-nums">R$&nbsp;460,00</p>
       </div>
     </div>
   )

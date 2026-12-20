@@ -207,7 +207,7 @@ export function LoadingPage() {
   return (
     <div className="grid gap-4" aria-busy="true" aria-label="Carregando">
       <div className="flex items-center gap-3.5">
-        <Skeleton className="size-12 rounded-[0.9rem]" />
+        <Skeleton className="size-12 rounded-[1.05rem]" />
         <div className="grid gap-2"><Skeleton className="h-7 w-40 rounded-lg" /><Skeleton className="h-4 w-56 rounded-md" /></div>
       </div>
       <Skeleton className="h-44" />

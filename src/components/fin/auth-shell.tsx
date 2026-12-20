@@ -11,7 +11,7 @@ export function AuthShell({ title, subtitle, children, footer }: { title: string
           <Logo size="sm" variant="white" />
         </Link>
         <div className="hidden max-w-md lg:block">
-          <p className="text-balance font-heading text-[2.25rem] font-extrabold leading-[1.1] tracking-tight">A tesouraria da pelada, sem planilha e sem climão.</p>
+          <p className="text-balance font-heading text-4xl font-extrabold leading-[1.1] tracking-tight">A tesouraria da pelada, sem planilha e sem climão.</p>
           <p className="mt-4 text-lg text-white/75">Mensalidades, avulsos, despesas e prestação de contas do grupo num lugar só.</p>
         </div>
         <p className="hidden text-sm text-white/60 lg:block">Grátis. Jogador não precisa de conta.</p>
