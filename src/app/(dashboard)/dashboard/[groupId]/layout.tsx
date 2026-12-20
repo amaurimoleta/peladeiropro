@@ -24,7 +24,7 @@ export default async function GroupLayout({
   // Os dados só são entregues se a pessoa puder administrar o grupo (e o banco também filtra por RLS).
   const [{ data: group }, { data: profile }, { data: memberships }, { data: groups }, finance] = await Promise.all([
     supabase.from('groups').select('id, name, created_by, public_slug').eq('id', groupId).single(),
-    supabase.from('profiles').select('is_master, full_name').eq('id', user.id).single(),
+    supabase.from('profiles').select('is_master, full_name, nickname, avatar_url').eq('id', user.id).single(),
     supabase.from('group_members').select('group_id, role').eq('profile_id', user.id).eq('status', 'active'),
     supabase.from('groups').select('id, name, created_by, crest').order('name'),
     loadFinance(supabase, groupId),
@@ -50,7 +50,8 @@ export default async function GroupLayout({
         groupId={groupId}
         groupName={group.name}
         groups={myGroups.map(g => ({ id: g.id, name: g.name, crest: g.crest }))}
-        userName={profile?.full_name || user.email || ''}
+        userName={profile?.nickname || profile?.full_name || user.email || ''}
+        avatarUrl={profile?.avatar_url ?? null}
         isMaster={isMaster}
       >
         {children}

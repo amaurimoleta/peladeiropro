@@ -24,11 +24,12 @@ interface Props {
   groupName: string
   groups: { id: string; name: string; crest?: Partial<CrestConfig> | null }[]
   userName: string
+  avatarUrl?: string | null
   isMaster: boolean
   children: React.ReactNode
 }
 
-export function AppShell({ groupId, groupName, groups, userName, isMaster, children }: Props) {
+export function AppShell({ groupId, groupName, groups, userName, avatarUrl, isMaster, children }: Props) {
   const pathname = usePathname()
   const router = useRouter()
   const [copilotOpen, setCopilotOpen] = useState(false)
@@ -95,7 +96,10 @@ export function AppShell({ groupId, groupName, groups, userName, isMaster, child
           </div>
 
           <div className="flex shrink-0 items-center sm:ml-auto sm:gap-1">
-            <span className="mr-2 hidden max-w-40 truncate text-sm text-white/75 md:block">{userName}</span>
+            <Link href="/dashboard/profile" aria-label="Meu perfil" className="mr-1 flex items-center gap-2 rounded-xl p-1 hover:bg-white/10">
+              <UserPhoto url={avatarUrl} name={userName} className="size-8" />
+              <span className="hidden max-w-40 truncate text-sm text-white/75 md:block">{userName}</span>
+            </Link>
             <span className="hidden sm:inline [&_button]:size-10 [&_button]:text-white/80 [&_button:hover]:bg-white/10 [&_button:hover]:text-white">
               <ThemeToggle />
             </span>
@@ -173,11 +177,13 @@ export function AppShell({ groupId, groupName, groups, userName, isMaster, child
             })}
           </nav>
           <div className="mt-auto flex items-center gap-2 border-t border-white/10 pt-4">
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white/[0.12] font-heading text-xs font-bold">{initials(userName)}</span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-semibold">{userName}</span>
-              <span className="text-xs text-white/60">{isMaster ? 'Master' : 'Administrador'}</span>
-            </span>
+            <Link href="/dashboard/profile" aria-label="Meu perfil" className="-m-1 flex min-w-0 flex-1 items-center gap-2 rounded-xl p-1 hover:bg-white/[0.06]">
+              <UserPhoto url={avatarUrl} name={userName} className="size-9" />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-semibold">{userName}</span>
+                <span className="text-xs text-white/60">{isMaster ? 'Master' : 'Administrador'} · Meu perfil</span>
+              </span>
+            </Link>
             <span className="[&_button]:size-9 [&_button]:text-white/80 [&_button:hover]:bg-white/10 [&_button:hover]:text-white">
               <ThemeToggle />
             </span>
@@ -268,4 +274,13 @@ function BottomItem({ href, active, label, icon: Icon }: { href: string; active:
       {label}
     </Link>
   )
+}
+
+/** Foto do usuário, ou as iniciais quando não há foto. */
+export function UserPhoto({ url, name, className }: { url?: string | null; name: string; className?: string }) {
+  if (url) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={url} alt="" className={cn('shrink-0 rounded-full object-cover ring-2 ring-white/15', className)} />
+  }
+  return <span aria-hidden className={cn('grid shrink-0 place-items-center rounded-full bg-white/[0.12] font-heading text-xs font-bold', className)}>{initials(name)}</span>
 }

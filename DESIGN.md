@@ -44,6 +44,11 @@ typography:
     fontSize: "1.375rem"
     fontWeight: 800
     lineHeight: 1.3
+  card-title:
+    fontFamily: "Barlow Condensed, Barlow, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "1.25rem"
+    fontWeight: 800
+    lineHeight: 1.2
   title:
     fontFamily: "Barlow Condensed, Barlow, ui-sans-serif, system-ui, sans-serif"
     fontSize: "1.0625rem"
