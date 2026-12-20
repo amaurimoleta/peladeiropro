@@ -35,43 +35,43 @@ colors:
   podio-bronze: "#D08A4E"
 typography:
   display:
-    fontFamily: "Plus Jakarta Sans, Inter, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Barlow Condensed, Barlow, ui-sans-serif, system-ui, sans-serif"
     fontSize: "2.5rem"
     fontWeight: 800
     lineHeight: 1.1
   headline:
-    fontFamily: "Plus Jakarta Sans, Inter, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Barlow Condensed, Barlow, ui-sans-serif, system-ui, sans-serif"
     fontSize: "1.375rem"
     fontWeight: 800
     lineHeight: 1.3
   title:
-    fontFamily: "Plus Jakarta Sans, Inter, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Barlow Condensed, Barlow, ui-sans-serif, system-ui, sans-serif"
     fontSize: "1.0625rem"
     fontWeight: 700
     lineHeight: 1.4
   body:
-    fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Barlow, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.9375rem"
     fontWeight: 400
     lineHeight: 1.45
   label:
-    fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Barlow, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.75rem"
     fontWeight: 600
     lineHeight: 1.3
   campo:
-    fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Barlow, ui-sans-serif, system-ui, sans-serif"
     fontSize: "16px"
     fontWeight: 400
     lineHeight: 1.4
   numero:
-    fontFamily: "Plus Jakarta Sans, Inter, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Barlow Condensed, Barlow, ui-sans-serif, system-ui, sans-serif"
     fontSize: "2rem"
     fontWeight: 800
     lineHeight: 1
     fontFeature: "\"tnum\" 1"
   placar:
-    fontFamily: "Plus Jakarta Sans, Inter, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Barlow Condensed, Barlow, ui-sans-serif, system-ui, sans-serif"
     fontSize: "3.5rem"
     fontWeight: 800
     lineHeight: 1
@@ -201,10 +201,10 @@ Uma noite de estádio (azul Camisa 10), um gramado aceso (verde) e um vermelho d
 
 ## Typography
 
-**Display Font:** Plus Jakarta Sans (com Inter e system-ui)
-**Body Font:** Inter (com system-ui)
+**Display Font:** Barlow Condensed (com Barlow e system-ui)
+**Body Font:** Barlow (com system-ui)
 
-**Character:** Plus Jakarta Sans é geométrica e encorpada, a voz do placar: títulos e números. Inter é neutra e muito legível em tamanho pequeno, a voz das listas e rótulos.
+**Character:** Barlow Condensed é estreita e esportiva, a voz do placar e da camisa de time: títulos e números. Barlow é a mesma família em largura normal, legível em tamanho pequeno, a voz das listas e rótulos. Substituíram Plus Jakarta Sans e Inter (dez/2026), que davam cara de produto genérico. Sem aperto de letras (`--tracking-tight: 0`): a Condensed já é estreita.
 
 ### Hierarchy
 - **Display** (800, 32px no celular e 40px a partir de 640px, 1.1): título da página inicial e de telas de abertura.
