@@ -22,6 +22,17 @@ colors:
   cartao-noite: "oklch(0.2 0.02 265)"
   tinta-noite: "oklch(0.92 0.01 265)"
   linha-noite: "oklch(0.3 0.02 265)"
+  placar-fundo: "#0D0F26"
+  placar-cartao: "#161A3D"
+  placar-cartao-alto: "#262B5C"
+  placar-tinta-suave: "#8A8FB8"
+  placar-apagado: "#4A4F7A"
+  placar-verde: "#3DFF8E"
+  placar-vermelho: "#FF5C7A"
+  placar-ambar: "#FFB020"
+  podio-ouro: "#FFC400"
+  podio-prata: "#C0C6D8"
+  podio-bronze: "#D08A4E"
 typography:
   display:
     fontFamily: "Plus Jakarta Sans, Inter, ui-sans-serif, system-ui, sans-serif"
@@ -56,6 +67,12 @@ typography:
   numero:
     fontFamily: "Plus Jakarta Sans, Inter, ui-sans-serif, system-ui, sans-serif"
     fontSize: "2rem"
+    fontWeight: 800
+    lineHeight: 1
+    fontFeature: "\"tnum\" 1"
+  placar:
+    fontFamily: "Plus Jakarta Sans, Inter, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "3.5rem"
     fontWeight: 800
     lineHeight: 1
     fontFeature: "\"tnum\" 1"
@@ -292,3 +309,8 @@ O número principal da tela (saldo em caixa, saldo final) em fonte Número, com 
 
 - **Brasão do grupo** (`src/components/fin/crest.tsx`): escudo ou redondo, sigla de até 3 letras, uma das 6 paletas e um desenho (liso, faixa, listras, divisa, meio a meio). Fica em `groups.crest`; sem brasão salvo, o app gera um a partir do nome. Aparece no seletor de grupo, no cartão de saldo, na prestação e no link público. O nome em volta do brasão redondo só aparece a partir de 48 px.
 - **Ícones sólidos** (`src/components/fin/icons.tsx`): Phosphor no peso cheio; setas, check e carregamento no peso negrito para não virarem borrão em tamanho pequeno. Telas importam sempre deste arquivo, nunca do pacote direto.
+
+## Placar e ranking ("Noite de jogo")
+
+O placar do mês (Adimplentes × Inadimplentes) e o ranking dos pagadores usam um painel escuro próprio, igual no tema claro e no escuro: fundo `placar-fundo`, cartões `placar-cartao`, texto secundário `placar-tinta-suave`. Verde e vermelho ficam mais vivos (`placar-verde`, `placar-vermelho`) para ler bem no fundo escuro; âmbar marca o "tempo" do mês e quem pagou com até 10 dias de atraso. O pódio usa ouro, prata e bronze. O número do placar (`placar`, 3.5rem) é o único tamanho acima de `display`, e só aparece uma vez por tela.
+
