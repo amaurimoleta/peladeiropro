@@ -1,7 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { BadgeDollarSign, Copy, Plus, Repeat, Settings2, Shapes, Users } from 'lucide-react'
+import { BadgeDollarSign, Copy, PaintBrush, Plus, Repeat, Settings2, Shapes, Users } from '@/components/fin/icons'
+import { CREST_PALETTES, CREST_PATTERNS, Crest, type CrestConfig, resolveCrest } from '@/components/fin/crest'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -17,6 +18,7 @@ export default function GrupoPage() {
   return (
     <div className="grid grid-cols-1 gap-4">
       <PageTitle icon={Users} title="Grupo" subtitle={data.group.name.trim()} />
+      <Brasao />
       <Valores />
       <Jogadores />
       <div className="grid gap-4 md:grid-cols-2">
@@ -45,6 +47,66 @@ function useRun() {
     }
   }
   return { busy, run }
+}
+
+// ── Brasão ──
+function Brasao() {
+  const { data, supabase } = useFinance()
+  const d = data!
+  const [open, setOpen] = useState(false)
+  const active = d.members.filter(m => m.status === 'active')
+  const count = (t: string) => active.filter(m => m.member_type === t).length
+  return (
+    <section className="card-modern flex flex-wrap items-center gap-4 p-4 sm:p-5">
+      <Crest name={d.group.name} crest={d.group.crest} size={84} className="drop-shadow-md" />
+      <div className="min-w-0 flex-1 basis-48">
+        <h2 className="font-heading text-xl font-extrabold leading-tight">{d.group.name.trim()}</h2>
+        <p className="mt-0.5 text-sm text-muted-foreground">{count('mensalista')} {count('mensalista') === 1 ? 'mensalista' : 'mensalistas'} · {count('avulso')} {count('avulso') === 1 ? 'avulso' : 'avulsos'}</p>
+        <Button variant="outline" size="sm" className="mt-3" onClick={() => setOpen(true)}><PaintBrush className="size-4" /> Editar brasão</Button>
+      </div>
+      <Modal open={open} onOpenChange={setOpen} title="Brasão do grupo" description="Aparece no topo do app, na prestação e no link público.">
+        {open && <CrestForm initial={resolveCrest(d.group.name, d.group.crest)} name={d.group.name} onClose={() => setOpen(false)} save={c => A.saveCrest(supabase, d, c)} />}
+      </Modal>
+    </section>
+  )
+}
+
+function CrestForm({ initial, name, onClose, save }: { initial: CrestConfig; name: string; onClose: () => void; save: (c: CrestConfig) => Promise<unknown> }) {
+  const [c, setC] = useState(initial)
+  const { busy, run } = useRun()
+  const opt = (on: boolean) => `flex h-11 items-center justify-center gap-2 rounded-xl border text-sm font-semibold transition-colors ${on ? 'border-brand-green bg-brand-green/10 txt-gramado' : 'hover:bg-muted'}`
+  return (
+    <div className="grid gap-4">
+      <div className="grid place-items-center py-1"><Crest name={name} crest={c} size={120} className="drop-shadow-lg" /></div>
+      <Field label="Sigla"><Input value={c.mono} maxLength={3} onChange={e => setC({ ...c, mono: e.target.value.toUpperCase() })} /></Field>
+      <div className="grid gap-2">
+        <span className="text-sm font-semibold text-muted-foreground">Formato</span>
+        <div className="grid grid-cols-2 gap-2">
+          {(['escudo', 'redondo'] as const).map(v => <button key={v} type="button" aria-pressed={c.shape === v} className={opt(c.shape === v)} onClick={() => setC({ ...c, shape: v })}>{v === 'escudo' ? 'Escudo' : 'Redondo'}</button>)}
+        </div>
+      </div>
+      <div className="grid gap-2">
+        <span className="text-sm font-semibold text-muted-foreground">Cores</span>
+        <div className="flex flex-wrap gap-2">
+          {Object.entries(CREST_PALETTES).map(([k, p]) => (
+            <button key={k} type="button" aria-label={p.name} aria-pressed={c.palette === k} onClick={() => setC({ ...c, palette: k })} className={`grid size-11 place-items-center rounded-xl border-2 bg-muted ${c.palette === k ? 'border-brand-green' : 'border-transparent'}`}>
+              <svg viewBox="0 0 20 20" width="26" height="26" aria-hidden><circle cx="10" cy="10" r="9" fill={p.a} /><path d="M10 1a9 9 0 0 1 0 18z" fill={p.b} /></svg>
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="grid gap-2">
+        <span className="text-sm font-semibold text-muted-foreground">Desenho</span>
+        <div className="grid grid-cols-3 gap-2">
+          {CREST_PATTERNS.map(p => <button key={p.value} type="button" aria-pressed={c.pattern === p.value} className={opt(c.pattern === p.value)} onClick={() => setC({ ...c, pattern: p.value })}>{p.label}</button>)}
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <Button variant="outline" onClick={onClose}>Cancelar</Button>
+        <Button disabled={busy || !c.mono.trim()} className="btn-modern-green text-brand-navy" onClick={() => run(() => save({ ...c, mono: c.mono.trim() }), 'Brasão salvo', onClose)}>Salvar brasão</Button>
+      </div>
+    </div>
+  )
 }
 
 // ── Histórico de valores ──

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import { toast } from 'sonner'
-import { Check, Copy, Phone } from 'lucide-react'
+import { Check, Copy, Phone } from '@/components/fin/icons'
 import { createClient } from '@/lib/supabase/client'
 import { Logo } from '@/components/shared/logo'
 import { LoadingPage, Panel } from '@/components/fin/ui'

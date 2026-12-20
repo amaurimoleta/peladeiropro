@@ -3,15 +3,17 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { BarChart3, Check, ChevronDown, FileText, LogOut, Receipt, Sparkles, Users, Wallet } from 'lucide-react'
+import { Check, ChevronDown, FileText, House, LogOut, Receipt, Sparkles, Users, Wallet } from '@/components/fin/icons'
 import { Logo } from '@/components/shared/logo'
 import { ThemeToggle } from '@/components/shared/theme-toggle'
 import { cn } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client'
 import { Copilot } from './copilot'
+import { Crest, type CrestConfig } from './crest'
+import { useFinance } from './finance-provider'
 
 const NAV = [
-  { href: '', label: 'Resumo', icon: BarChart3 },
+  { href: '', label: 'Resumo', icon: House },
   { href: '/cobrancas', label: 'Cobranças', icon: Receipt },
   { href: '/caixa', label: 'Caixa', icon: Wallet },
   { href: '/grupo', label: 'Grupo', icon: Users },
@@ -20,7 +22,7 @@ const NAV = [
 interface Props {
   groupId: string
   groupName: string
-  groups: { id: string; name: string }[]
+  groups: { id: string; name: string; crest?: Partial<CrestConfig> | null }[]
   userName: string
   isMaster: boolean
   children: React.ReactNode
@@ -32,6 +34,8 @@ export function AppShell({ groupId, groupName, groups, userName, isMaster, child
   const [copilotOpen, setCopilotOpen] = useState(false)
   const [switcherOpen, setSwitcherOpen] = useState(false)
   const base = `/dashboard/${groupId}`
+  const { data } = useFinance()
+  const crest = data?.group.crest ?? groups.find(g => g.id === groupId)?.crest
   const isActive = (href: string) => (href === '' ? pathname === base : pathname.startsWith(base + href))
 
   async function logout() {
@@ -56,10 +60,11 @@ export function AppShell({ groupId, groupName, groups, userName, isMaster, child
               aria-haspopup={groups.length > 1 ? 'listbox' : undefined}
               aria-expanded={switcherOpen}
               className={cn(
-                'flex h-10 min-w-0 max-w-full items-center gap-1.5 rounded-xl bg-white/10 px-3 text-left sm:max-w-xs sm:gap-2',
+                'flex h-10 min-w-0 max-w-full items-center gap-1.5 rounded-full bg-white/10 py-1 pl-1 pr-3 text-left ring-1 ring-white/10 sm:max-w-xs sm:gap-2',
                 groups.length > 1 ? 'hover:bg-white/20' : 'cursor-default',
               )}
             >
+              <Crest name={groupName} crest={crest} size={30} />
               <span className="truncate text-sm font-bold">{groupName.trim()}</span>
               {groups.length > 1 && <ChevronDown className="size-4 shrink-0 opacity-80" />}
             </button>
@@ -75,9 +80,10 @@ export function AppShell({ groupId, groupName, groups, userName, isMaster, child
                         role="option"
                         aria-selected={g.id === groupId}
                         onClick={() => setSwitcherOpen(false)}
-                        className="flex h-11 items-center justify-between gap-2 rounded-xl px-3 text-sm font-medium hover:bg-muted"
+                        className="flex h-12 items-center gap-2.5 rounded-xl px-2 text-sm font-medium hover:bg-muted"
                       >
-                        <span className="truncate">{g.name.trim()}</span>
+                        <Crest name={g.name} crest={g.id === groupId ? crest : g.crest} size={32} />
+                        <span className="flex-1 truncate">{g.name.trim()}</span>
                         {g.id === groupId && <Check className="size-4 text-brand-green" />}
                       </Link>
                     </li>

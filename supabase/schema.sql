@@ -106,7 +106,8 @@ create table public.groups (
   pix_brcode text,
   theme_color text default '#1B1F4B'::text,
   theme_secondary_color text default '#00C853'::text,
-  badge_url text
+  badge_url text,
+  crest jsonb
 );
 create table public.guest_players (
   id uuid default extensions.uuid_generate_v4() not null,
@@ -519,7 +520,8 @@ AS $function$
       'pix_key', g.pix_key,
       'pix_key_type', g.pix_key_type,
       'pix_beneficiary_name', g.pix_beneficiary_name,
-      'badge_url', g.badge_url
+      'badge_url', g.badge_url,
+      'crest', g.crest
     ),
     'fees', coalesce((select json_agg(json_build_object(
         'reference_month', f.reference_month, 'amount', f.amount, 'status', f.status,

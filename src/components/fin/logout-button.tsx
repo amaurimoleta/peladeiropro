@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { LogOut } from 'lucide-react'
+import { LogOut } from '@/components/fin/icons'
 import { createClient } from '@/lib/supabase/client'
 
 export function LogoutButton() {

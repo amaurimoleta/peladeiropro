@@ -1,5 +1,7 @@
 'use client'
 
+import type { CrestConfig } from './crest'
+
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import type { SupabaseClient } from '@supabase/supabase-js'
@@ -18,6 +20,7 @@ export interface FinGroup {
   pix_key_type: string | null
   pix_beneficiary_name: string | null
   created_by: string
+  crest: Partial<CrestConfig> | null
 }
 
 export interface FinMember {

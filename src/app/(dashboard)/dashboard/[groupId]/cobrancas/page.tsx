@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { Link2, ListChecks, Lock, MessageCircle, Plus, Receipt, Send, Ticket, Trash2, UserRound } from 'lucide-react'
+import { Link2, ListChecks, Lock, MessageCircle, Plus, Receipt, Send, Ticket, Trash2, UserRound } from '@/components/fin/icons'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'

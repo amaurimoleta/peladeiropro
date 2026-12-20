@@ -16,6 +16,11 @@ const paidAtISO = (date: string) => new Date(date + 'T12:00:00').toISOString()
 const dueDate = (m: Month, day: number) => `${m}-${String(Math.min(Math.max(day || 10, 1), 28)).padStart(2, '0')}`
 
 /** Mensalistas que devem pagar no mês m. */
+/** Salva o brasão do grupo (formato, cores, desenho e sigla). */
+export async function saveCrest(sb: SupabaseClient, data: FinData, crest: { shape: string; palette: string; pattern: string; mono: string }) {
+  check(await sb.from('groups').update({ crest }).eq('id', data.group.id))
+}
+
 export function eligibleForMonth(data: FinData, m: Month): FinMember[] {
   return data.members.filter(p => {
     if (p.status !== 'active' || p.member_type !== 'mensalista') return false

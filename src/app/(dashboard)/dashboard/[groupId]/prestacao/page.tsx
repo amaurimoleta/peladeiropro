@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { BarChart3, Download, FileText, History, Lock, LockOpen } from 'lucide-react'
+import { BarChart3, Download, FileText, History, Lock, LockOpen } from '@/components/fin/icons'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { useFinance } from '@/components/fin/finance-provider'
@@ -56,7 +56,7 @@ export default function PrestacaoPage() {
   return (
     <div className="grid grid-cols-1 gap-4">
       <PageTitle icon={FileText} title="Prestação de contas" subtitle="O que entrou, o que saiu e o saldo do mês" />
-      <ReportView groupName={data.group.name.trim()} report={report} month={month} onMonthChange={setMonth} maxMonth={thisMonth} shareLink={link} openNames={open} />
+      <ReportView groupName={data.group.name.trim()} crest={data.group.crest} report={report} month={month} onMonthChange={setMonth} maxMonth={thisMonth} shareLink={link} openNames={open} />
 
       <PlanVsActual month={month} />
 
