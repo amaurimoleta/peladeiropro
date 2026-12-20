@@ -25,7 +25,7 @@ colors:
   placar-fundo: "#0D0F26"
   placar-cartao: "#161A3D"
   placar-cartao-alto: "#262B5C"
-  placar-tinta-suave: "#8A8FB8"
+  placar-tinta-suave: "#A3A8CC"
   placar-apagado: "#4A4F7A"
   placar-verde: "#3DFF8E"
   placar-vermelho: "#FF5C7A"

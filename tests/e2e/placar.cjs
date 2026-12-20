@@ -35,6 +35,12 @@ const cookieVal = 'base64-' + Buffer.from(JSON.stringify(session)).toString('bas
       await p.getByLabel('Mês anterior').first().click()
       await p.getByText('Lances da rodada').waitFor()
       await p.getByRole('tab', { name: 'Geral' }).click()
+      if (tag === 'pc') {
+        const [dl] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: /Imagem do placar/ }).click()])
+        const file = `${OUT}/placar-imagem.png`
+        await dl.saveAs(file)
+        if (require('fs').statSync(file).size < 20000) throw new Error('imagem do placar muito pequena')
+      }
       await noOverflow()
       await p.screenshot({ path: `${OUT}/placar-app-${tag}.png`, fullPage: true })
     })

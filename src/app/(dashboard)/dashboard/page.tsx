@@ -6,12 +6,14 @@ import { CreateGroupDialog } from '@/components/dashboard/create-group-dialog'
 import { LogoutButton } from '@/components/fin/logout-button'
 import { Logo } from '@/components/shared/logo'
 import { money } from '@/lib/finance/core'
+import { Crest, type CrestConfig } from '@/components/fin/crest'
 
 type GroupRow = {
   id: string
   name: string
   monthly_fee_amount: number | null
   created_by: string | null
+  crest: Partial<CrestConfig> | null
   group_members: { count: number }[] | null
 }
 
@@ -22,7 +24,7 @@ export default async function DashboardPage() {
 
   const { data: profile } = await supabase.from('profiles').select('is_master, full_name').eq('id', user.id).single()
   const isMaster = profile?.is_master === true
-  const select = 'id, name, monthly_fee_amount, created_by, group_members(count)'
+  const select = 'id, name, monthly_fee_amount, created_by, crest, group_members(count)'
 
   let groups: GroupRow[] = []
   const creators: Record<string, string> = {}
@@ -86,9 +88,7 @@ export default async function DashboardPage() {
               return (
                 <li key={g.id}>
                   <Link href={`/dashboard/${g.id}`} className="flex items-center gap-3 px-4 py-4 hover:bg-muted/60 sm:px-5">
-                    <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-navy font-heading text-lg font-extrabold text-white">
-                      {g.name.trim().charAt(0).toUpperCase()}
-                    </div>
+                    <Crest name={g.name} crest={g.crest} size={48} className="shrink-0" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-heading text-lg font-bold text-brand-navy dark:text-white">{g.name.trim()}</p>
                       <p className="text-sm text-muted-foreground">

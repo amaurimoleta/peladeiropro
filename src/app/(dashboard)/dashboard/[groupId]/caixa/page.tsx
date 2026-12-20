@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { ArrowDownLeft, ArrowUpRight, History, Lock, type LucideIcon, Plus, Repeat, Ticket, Trash2, Wallet } from '@/components/fin/icons'
+import { ArrowDownLeft, ArrowUpRight, BarChart3, History, Lock, type LucideIcon, Plus, Repeat, Ticket, Trash2, Wallet } from '@/components/fin/icons'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -9,6 +9,7 @@ import { useFinance } from '@/components/fin/finance-provider'
 import { Amount, Empty, Field, Medal, type Tone, categoryIcon, LoadingPage, Modal, MonthNav, NativeSelect, PageTitle, Panel, parseAmount } from '@/components/fin/ui'
 import { EXPENSE_CATEGORY_LABELS, type Month, addMonths, expenseCategoryLabel, formatDateBR, monthName, money, summarizeMonth } from '@/lib/finance/core'
 import * as A from '@/lib/finance/actions'
+import { PlannedVsActual } from '@/components/fin/charts'
 
 type Mov = { id: string; kind: 'fee' | 'guest' | 'revenue' | 'expense'; date: string; label: string; sub: string; value: number }
 
@@ -25,6 +26,7 @@ export default function CaixaPage() {
   const catName = new Map(data.categories.map(c => [c.id, c.name]))
   const closed = A.isClosed(data, month)
   const fixas = month === thisMonth && !closed ? A.pendingRecurring(data, month) : []
+  const planned = data.recurring.filter(r => r.active).reduce((t, r) => t + r.amount, 0)
 
   const movs: Mov[] = [
     ...data.expenses
@@ -94,6 +96,12 @@ export default function CaixaPage() {
           </p>
           <Button onClick={launchFixas} disabled={busy} className="w-full bg-brand-navy text-white hover:bg-brand-navy-light sm:w-auto">Lançar agora</Button>
         </div>
+      )}
+
+      {planned > 0 && (
+        <Panel icon={BarChart3} tone="previsto" title="Despesas: previsto × realizado">
+          <PlannedVsActual ledger={ledger} month={month} planned={planned} />
+        </Panel>
       )}
 
       <Panel icon={History} title="Movimentos">
