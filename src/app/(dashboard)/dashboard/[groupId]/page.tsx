@@ -41,7 +41,7 @@ export default function ResumoPage() {
             <span className="medal medal-sm medal-solid medal-gramado !size-7 !rounded-lg"><Wallet /></span>
             Saldo em caixa
           </p>
-          <p className={`mt-3 font-heading text-[2.5rem] font-extrabold leading-none tabular-nums sm:text-5xl ${saldo < 0 ? 'text-[#FF8FA3]' : ''}`}>{saldo < 0 ? '−\u00A0' + money(-saldo) : money(saldo)}</p>
+          <p className={`mt-3 font-heading text-[2rem] font-extrabold leading-none tabular-nums sm:text-[2.5rem] ${saldo < 0 ? 'text-[#FF8FA3]' : ''}`}>{saldo < 0 ? '−\u00A0' + money(-saldo) : money(saldo)}</p>
           {saldo < 0 && (
             <p className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-[#FF0039] px-2.5 py-1 text-sm font-semibold text-white">
               <AlertTriangle className="size-4" aria-hidden /> Caixa negativo: as saídas passaram as entradas
@@ -97,7 +97,7 @@ export default function ResumoPage() {
       <div className="grid gap-4 md:grid-cols-2">
         <Panel icon={Receipt} tone="gramado" title={`Mensalidades de ${monthName(thisMonth, { year: false })}`} action={<Link href={`${base}/cobrancas`} className="text-sm font-semibold txt-gramado hover:underline">Ver todas</Link>}>
           <div className="flex items-end justify-between gap-3">
-            <p className="font-heading text-[1.75rem] font-bold tabular-nums">
+            <p className="font-heading text-2xl font-bold tabular-nums">
               {c.paidCount}<span className="text-lg text-muted-foreground"> de {c.paidCount + c.openCount} pagas</span>
             </p>
             <span className="text-base font-semibold tabular-nums">{pct}%</span>

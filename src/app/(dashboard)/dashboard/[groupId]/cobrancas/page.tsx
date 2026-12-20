@@ -106,7 +106,7 @@ function Mensalistas({ month }: { month: Month }) {
       {fees.length > 0 && (
         <div className="card-modern grid gap-3 p-4">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-            <p className="text-base"><span className="font-heading text-2xl font-extrabold tabular-nums">{groups.pago.length}</span> de {charged} pagas</p>
+            <p className="text-base"><span className="font-heading text-xl font-extrabold tabular-nums">{groups.pago.length}</span> de {charged} pagas</p>
             <p className="text-sm text-muted-foreground">
               <span className="whitespace-nowrap txt-gramado font-semibold">{money(groups.pago.reduce((s, f) => s + f.amount, 0))}</span> recebido
               {groups.aberto.length > 0 && <> · <span className="whitespace-nowrap txt-debito font-semibold">{money(groups.aberto.reduce((s, f) => s + f.amount, 0))}</span> em aberto</>}
@@ -270,7 +270,7 @@ function PlayerSheet({ memberId, onClose }: { memberId: string; onClose: () => v
       <div className="grid gap-4">
         <div className="rounded-xl bg-muted p-4">
           {owed > 0 ? (
-            <p className="text-base">Deve <span className="whitespace-nowrap font-heading text-xl font-extrabold txt-debito">{money(owed)}</span> em {open.length} mês{open.length > 1 ? 'es' : ''}</p>
+            <p className="text-base">Deve <span className="whitespace-nowrap font-heading text-lg font-extrabold txt-debito">{money(owed)}</span> em {open.length} mês{open.length > 1 ? 'es' : ''}</p>
           ) : (
             <p className="text-base font-semibold txt-gramado">Em dia</p>
           )}

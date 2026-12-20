@@ -78,7 +78,7 @@ export default function PlayerPage() {
         {d && (
           <div className="mx-auto max-w-lg px-4 pb-6">
             <p className="text-base text-white/80">{d.group_name}</p>
-            <h1 className="font-heading text-[1.75rem] font-bold leading-tight">Fala, {first}!</h1>
+            <h1 className="font-heading text-2xl font-bold leading-tight">Fala, {first}!</h1>
           </div>
         )}
       </header>
@@ -95,7 +95,7 @@ export default function PlayerPage() {
               ) : (
                 <div className="grid gap-3">
                   <p className="text-base">Em aberto</p>
-                  <p className="font-heading text-[2.5rem] font-extrabold leading-none tabular-nums txt-debito">{money(total)}</p>
+                  <p className="font-heading text-[2rem] font-extrabold leading-none tabular-nums txt-debito">{money(total)}</p>
                   <ul className="divide-y rounded-xl border">
                     {d.open.map(f => (
                       <li key={f.month} className="flex items-center justify-between gap-3 px-3 py-2">

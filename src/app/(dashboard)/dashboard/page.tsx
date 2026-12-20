@@ -64,7 +64,7 @@ export default async function DashboardPage() {
         </div>
         <div className="mx-auto max-w-3xl px-4 pb-8 pt-4">
           <p className="text-base text-white/75">{firstName ? `Fala, ${firstName}!` : 'Bem-vindo!'}</p>
-          <h1 className="font-heading text-[1.75rem] font-extrabold leading-tight tracking-tight">
+          <h1 className="font-heading text-2xl font-extrabold leading-tight tracking-tight">
             {isMaster ? 'Todos os grupos' : 'Seus grupos'}
           </h1>
           <p className="mt-1 text-base text-white/75">Escolha um grupo para abrir. Você vê um de cada vez.</p>
@@ -75,7 +75,7 @@ export default async function DashboardPage() {
         {groups.length === 0 ? (
           <div className="card-modern-elevated grid justify-items-center gap-3 px-6 py-12 text-center">
             <div className="grid size-14 place-items-center rounded-2xl bg-brand-green/15 text-brand-navy"><Users className="size-7" /></div>
-            <h2 className="font-heading text-xl font-bold text-brand-navy dark:text-white">Nenhum grupo ainda</h2>
+            <h2 className="font-heading text-lg font-bold text-brand-navy dark:text-white">Nenhum grupo ainda</h2>
             <p className="max-w-sm text-base text-muted-foreground">Crie o grupo da sua pelada para lançar mensalidades, despesas e fechar o mês.</p>
             <CreateGroupDialog variant="primary" />
           </div>

@@ -66,7 +66,7 @@ export default function ProfilePage() {
         </div>
       </header>
       <main className="mx-auto grid max-w-2xl grid-cols-1 gap-4 px-4 py-6">
-        <h1 className="font-heading text-[1.75rem] font-extrabold tracking-tight text-brand-navy dark:text-white">Meu perfil</h1>
+        <h1 className="font-heading text-2xl font-extrabold tracking-tight text-brand-navy dark:text-white">Meu perfil</h1>
         {loading ? (
           <div className="grid gap-4" aria-busy="true">
             <div className="h-64 animate-pulse rounded-2xl bg-muted" />
