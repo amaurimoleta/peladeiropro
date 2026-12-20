@@ -302,7 +302,7 @@ export function Copilot({ open, onOpenChange }: { open: boolean; onOpenChange: (
           </div>
         )}
         {!speechSupported && msgs.length < 3 && (
-          <p className="px-4 pb-2 text-[0.8125rem] text-muted-foreground">Para falar, toque no microfone do teclado do celular.</p>
+          <p className="px-4 pb-2 text-[0.75rem] text-muted-foreground">Para falar, toque no microfone do teclado do celular.</p>
         )}
 
         <form

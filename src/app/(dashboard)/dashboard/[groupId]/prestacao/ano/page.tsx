@@ -126,7 +126,7 @@ export default function RelatorioAnualPage() {
               ))}
             </div>
             <MonthAxis months={y.months.map(m => m.month)} />
-            <p className="mt-3 text-[0.8125rem] text-muted-foreground">O previsto usa as despesas fixas cadastradas hoje no Caixa.</p>
+            <p className="mt-3 text-[0.75rem] text-muted-foreground">O previsto usa as despesas fixas cadastradas hoje no Caixa.</p>
           </>
         ) : (
           <p className="text-base text-muted-foreground">Cadastre as despesas fixas (quadra, goleiro) no Caixa para comparar o previsto com o realizado.</p>
@@ -156,11 +156,11 @@ export default function RelatorioAnualPage() {
 
       {/* Mês a mês */}
       <Panel icon={Receipt} title="Mês a mês" className="print:break-inside-avoid">
-        <p className="-mt-2 mb-2 text-[0.8125rem] text-muted-foreground">Valores em R$</p>
+        <p className="-mt-2 mb-2 text-[0.75rem] text-muted-foreground">Valores em R$</p>
         <div>
-          <table className="w-full text-[0.875rem] tabular-nums sm:text-[0.9375rem]">
+          <table className="w-full text-[0.9375rem] tabular-nums sm:text-[0.9375rem]">
             <thead>
-              <tr className="border-b text-left text-[0.8125rem] text-muted-foreground">
+              <tr className="border-b text-left text-[0.75rem] text-muted-foreground">
                 <th className="py-2 pr-2 font-medium">Mês</th>
                 <th className="py-2 px-2 text-right font-medium">Entradas</th>
                 <th className="py-2 px-2 text-right font-medium">Saídas</th>
@@ -210,7 +210,7 @@ export default function RelatorioAnualPage() {
 function Kpi({ label, value, hint, tone }: { label: string; value: string; hint?: string; tone?: 'in' | 'out' }) {
   return (
     <div className="card-modern p-3.5 print:break-inside-avoid sm:p-4">
-      <p className="text-[0.8125rem] font-medium text-muted-foreground">{label}</p>
+      <p className="text-[0.75rem] font-medium text-muted-foreground">{label}</p>
       <p className={`mt-1 whitespace-nowrap font-heading text-lg font-extrabold tabular-nums sm:text-xl ${tone === 'in' ? 'txt-gramado' : tone === 'out' ? 'txt-debito' : 'text-brand-navy dark:text-white'}`}>{value}</p>
       {hint && <p className="mt-0.5 text-[0.75rem] text-muted-foreground">{hint}</p>}
     </div>
@@ -220,7 +220,7 @@ function Kpi({ label, value, hint, tone }: { label: string; value: string; hint?
 function Line({ label, value, avg }: { label: string; value: number; avg: number }) {
   return (
     <li className="flex items-center justify-between gap-3 py-2.5">
-      <span>{label}<span className="block text-[0.8125rem] text-muted-foreground">média de {money(avg)}/mês</span></span>
+      <span>{label}<span className="block text-[0.75rem] text-muted-foreground">média de {money(avg)}/mês</span></span>
       <Amount value={value} tone="in" />
     </li>
   )

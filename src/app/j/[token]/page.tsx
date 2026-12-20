@@ -137,7 +137,7 @@ export default function PlayerPage() {
                         <Check className="size-4 shrink-0 txt-gramado" aria-hidden />
                         <span className="min-w-0 flex-1">
                           <span className="block text-base">{monthName(p.month, { capital: true, year: true })}</span>
-                          {p.paid_at && <span className="block text-[0.8125rem] text-muted-foreground">Pago em {formatDateBR(p.paid_at)}</span>}
+                          {p.paid_at && <span className="block text-[0.75rem] text-muted-foreground">Pago em {formatDateBR(p.paid_at)}</span>}
                         </span>
                         {p.amount != null && <span className="whitespace-nowrap text-base font-semibold tabular-nums">{money(Number(p.amount))}</span>}
                         <span className="whitespace-nowrap text-sm font-semibold text-brand-navy underline-offset-2 dark:text-white">Recibo</span>
@@ -235,7 +235,7 @@ function Receipt({ status: d, paid: p, onClose }: { status: Status; paid: Paid; 
               <div className="flex justify-between gap-3 border-b pb-2.5"><dt className="text-muted-foreground">Pago em</dt><dd className="text-right font-semibold tabular-nums">{p.paid_at ? formatDateBR(p.paid_at) : '—'}</dd></div>
               {p.code && <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Código</dt><dd className="text-right font-mono text-[0.9375rem] font-semibold tracking-wider">{p.code}</dd></div>}
             </dl>
-            <p className="mt-5 text-[0.8125rem] text-muted-foreground">Pagamento registrado pelo tesoureiro do grupo no PeladeiroPro.</p>
+            <p className="mt-5 text-[0.75rem] text-muted-foreground">Pagamento registrado pelo tesoureiro do grupo no PeladeiroPro.</p>
           </div>
         </article>
         <div className="mt-3 grid grid-cols-[1fr_1fr_auto] gap-2 print:hidden">

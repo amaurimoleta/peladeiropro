@@ -53,12 +53,12 @@ export function InstallHint() {
       <div className="min-w-0 flex-1 pr-8">
         <p className="text-[0.9375rem] font-bold text-brand-navy dark:text-white">Instale o PeladeiroPro no celular</p>
         {mode === 'ios' ? (
-          <p className="mt-1 text-[0.875rem] leading-relaxed text-muted-foreground">
+          <p className="mt-1 text-[0.9375rem] leading-relaxed text-muted-foreground">
             No Safari, toque em <Export className="mx-0.5 inline size-4 align-[-3px] text-brand-navy dark:text-white" aria-label="Compartilhar" /> <b>Compartilhar</b> e depois em <Plus className="mx-0.5 inline size-4 align-[-3px] text-brand-navy dark:text-white" aria-hidden /> <b>Adicionar à Tela de Início</b>. Ele abre em tela cheia, como um app.
           </p>
         ) : (
           <>
-            <p className="mt-1 text-[0.875rem] text-muted-foreground">Abre em tela cheia, direto do ícone, como um app.</p>
+            <p className="mt-1 text-[0.9375rem] text-muted-foreground">Abre em tela cheia, direto do ícone, como um app.</p>
             <button type="button" onClick={install} className="btn-modern-green mt-3 flex h-11 items-center gap-2 px-4 text-[0.9375rem] text-brand-navy">
               <DeviceMobile className="size-5" /> Instalar o app
             </button>
