@@ -61,7 +61,7 @@ export const metadata: Metadata = {
   verification: {},
 };
 
-export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#1B1F4B' };
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#0D0F26' };
 
 export default function RootLayout({
   children,
@@ -87,7 +87,7 @@ export default function RootLayout({
             Prévia de teste ligada ao banco real: o que você salvar aqui vale de verdade.
           </div>
         )}
-        <ThemeProvider attribute="class" defaultTheme="light" enableSystem>
+        <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false} storageKey="peladeiro-tema">
           <I18nProvider>
             {children}
           </I18nProvider>

@@ -106,8 +106,8 @@ export default function ResumoPage() {
           <span aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(50%_120%_at_15%_50%,rgba(0,200,83,0.2),transparent),radial-gradient(50%_120%_at_85%_50%,rgba(255,0,57,0.14),transparent)]" />
           <span className="relative grid size-11 shrink-0 place-items-center rounded-xl bg-[#FFC400]/15 text-[#FFC400]"><Trophy className="size-6" /></span>
           <span className="relative min-w-0 flex-1">
-            <span className="block text-[0.75rem] font-bold uppercase tracking-[0.12em] text-[#8A8FB8]">Placar de {monthName(thisMonth, { year: false })}</span>
-            <span className="block text-[0.75rem] text-[#8A8FB8]">Adimplentes × inadimplentes · ranking</span>
+            <span className="block truncate font-heading text-[0.9375rem] font-bold">Placar de {monthName(thisMonth, { year: false })}</span>
+            <span className="block truncate text-[0.75rem] text-[#8A8FB8]">Adimplentes × inadimplentes</span>
           </span>
           <span className="relative font-heading text-[2rem] font-extrabold tabular-nums leading-none"><span className="text-[#3DFF8E]">{placar.paid}</span><span className="mx-1 text-base text-[#4A4F7A]">×</span><span className="text-[#FF5C7A]">{placar.open}</span></span>
           <ChevronRight className="relative size-5 text-[#8A8FB8]" />

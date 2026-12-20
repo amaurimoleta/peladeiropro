@@ -118,37 +118,88 @@
 }
 
 .dark {
-  --background: oklch(0.16 0.02 265);
-  --foreground: oklch(0.92 0.01 265);
-  --card: oklch(0.2 0.02 265);
-  --card-foreground: oklch(0.92 0.01 265);
-  --popover: oklch(0.2 0.02 265);
-  --popover-foreground: oklch(0.92 0.01 265);
-  --primary: oklch(0.55 0.2 150);
-  --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.22 0.02 265);
-  --secondary-foreground: oklch(0.92 0.01 265);
-  --muted: oklch(0.25 0.02 265);
-  --muted-foreground: oklch(0.55 0.02 265);
-  --accent: oklch(0.22 0.02 265);
-  --accent-foreground: oklch(0.92 0.01 265);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.3 0.02 265);
-  --input: oklch(0.3 0.02 265);
-  --ring: oklch(0.55 0.2 150);
-  --chart-1: oklch(0.55 0.2 150);
-  --chart-2: oklch(0.65 0.15 265);
-  --chart-3: oklch(0.55 0.1 30);
-  --chart-4: oklch(0.65 0.15 80);
-  --chart-5: oklch(0.45 0.1 265);
-  --sidebar: oklch(0.18 0.02 265);
-  --sidebar-foreground: oklch(0.92 0.01 265);
-  --sidebar-primary: oklch(0.55 0.2 150);
-  --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: oklch(0.22 0.02 265);
-  --sidebar-accent-foreground: oklch(0.92 0.01 265);
-  --sidebar-border: oklch(0.3 0.02 265);
-  --sidebar-ring: oklch(0.55 0.2 150);
+  /* "Noite de jogo": o tema padrão do app */
+  --background: #0D0F26;
+  --foreground: #EDEEF7;
+  --card: #161A3D;
+  --card-foreground: #EDEEF7;
+  --popover: #161A3D;
+  --popover-foreground: #EDEEF7;
+  --primary: #00C853;
+  --primary-foreground: #0D0F26;
+  --secondary: #1E2350;
+  --secondary-foreground: #EDEEF7;
+  --muted: #1E2350;
+  --muted-foreground: #8A8FB8;
+  --accent: #262B5C;
+  --accent-foreground: #EDEEF7;
+  --destructive: #FF5C7A;
+  --border: #232857;
+  --input: #2A2F60;
+  --ring: #00C853;
+  --chart-1: #00C853;
+  --chart-2: #8A8FB8;
+  --chart-3: #FF5C7A;
+  --chart-4: #FFB020;
+  --chart-5: #4A4F7A;
+  --sidebar: #0A0C1F;
+  --sidebar-foreground: #EDEEF7;
+  --sidebar-primary: #00C853;
+  --sidebar-primary-foreground: #0D0F26;
+  --sidebar-accent: #161A3D;
+  --sidebar-accent-foreground: #EDEEF7;
+  --sidebar-border: #232857;
+  --sidebar-ring: #00C853;
+}
+
+/* Fundo com o brilho de estádio do placar */
+.dark body {
+  background-image:
+    radial-gradient(60rem 28rem at 10% -6rem, rgba(0, 200, 83, 0.10), transparent 70%),
+    radial-gradient(50rem 24rem at 95% -8rem, rgba(45, 50, 120, 0.45), transparent 70%);
+  background-attachment: fixed;
+}
+.dark .gradient-brand {
+  background: linear-gradient(160deg, #161A3D 0%, #0F1230 55%, #0A0C1F 100%);
+}
+
+/* Impressão e PDF sempre em papel claro */
+@media print {
+  .dark {
+    --background: oklch(0.985 0.002 247);
+    --foreground: oklch(0.18 0.04 265);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.18 0.04 265);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.18 0.04 265);
+    --primary: oklch(0.55 0.2 150);
+    --primary-foreground: oklch(1 0 0);
+    --secondary: oklch(0.96 0.005 265);
+    --secondary-foreground: oklch(0.18 0.04 265);
+    --muted: oklch(0.96 0.005 265);
+    --muted-foreground: oklch(0.5 0.02 265);
+    --accent: oklch(0.96 0.005 265);
+    --accent-foreground: oklch(0.18 0.04 265);
+    --destructive: oklch(0.577 0.245 27.325);
+    --border: oklch(0.92 0.005 265);
+    --input: oklch(0.92 0.005 265);
+    --ring: oklch(0.55 0.2 150);
+    --chart-1: oklch(0.55 0.2 150);
+    --chart-2: oklch(0.65 0.15 265);
+    --chart-3: oklch(0.55 0.1 30);
+    --chart-4: oklch(0.65 0.15 80);
+    --chart-5: oklch(0.45 0.1 265);
+    --radius: 0.75rem;
+    --sidebar: oklch(1 0 0);
+    --sidebar-foreground: oklch(0.18 0.04 265);
+    --sidebar-primary: oklch(0.55 0.2 150);
+    --sidebar-primary-foreground: oklch(1 0 0);
+    --sidebar-accent: oklch(0.96 0.005 265);
+    --sidebar-accent-foreground: oklch(0.18 0.04 265);
+    --sidebar-border: oklch(0.92 0.005 265);
+    --sidebar-ring: oklch(0.55 0.2 150);
+  }
+  .dark body { background-image: none; }
 }
 
 @layer base {
@@ -198,7 +249,7 @@
   font-weight: 600;
   letter-spacing: 0.025em;
   transition: all 0.3s ease-out;
-  color: white;
+  color: #0D0F26; /* texto escuro sobre o verde: branco não tem contraste */
   border-radius: 0.75rem;
   padding: 0.75rem 1.5rem;
   cursor: pointer;
@@ -231,8 +282,9 @@
   border-color: #e5e7eb;
 }
 .dark .card-modern {
-  background: #1e2235;
-  border-color: rgba(255, 255, 255, 0.08);
+  background: #161A3D;
+  border-color: rgba(255, 255, 255, 0.06);
+  box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.7);
 }
 .dark .card-modern:hover {
   border-color: rgba(255, 255, 255, 0.15);
@@ -250,7 +302,7 @@
   transform: translateY(-2px);
 }
 .dark .card-modern-elevated {
-  background: #1e2235;
+  background: #161A3D;
   box-shadow: 0 4px 6px -1px rgba(0,0,0,0.3), 0 2px 4px -2px rgba(0,0,0,0.2);
 }
 
@@ -259,6 +311,11 @@
 
 /* Brand colors */
 .dark .text-brand-navy { color: #e4e7f0; }
+/* Sobre o verde o texto continua escuro, também no tema Noite */
+.dark .bg-brand-green.text-brand-navy,
+.dark .bg-primary.text-brand-navy,
+.dark .btn-modern-green,
+.dark [class*="from-brand-green"].text-brand-navy { color: #0D0F26; }
 .dark .text-\[\#1B1F4B\] { color: #e4e7f0; }
 .dark .text-brand-green { color: #00E676; }
 .dark .bg-brand-green\/10 { background-color: rgba(0, 200, 83, 0.15); }
@@ -326,29 +383,29 @@
 .dark .bg-green-50 { background-color: rgba(6, 78, 59, 0.15); }
 
 /* Landing page sections / footer */
-.dark section.bg-white { background-color: #1a1d2e; }
-.dark footer.bg-white { background-color: #1a1d2e; }
+.dark section.bg-white { background-color: #0D0F26; }
+.dark footer.bg-white { background-color: #0A0C1F; }
 .dark .border-t { border-color: rgba(255, 255, 255, 0.08); }
 
 /* Chart tooltip in dark mode */
-.dark .recharts-tooltip-wrapper .rounded-lg { background: #1e2235 !important; border-color: rgba(255,255,255,0.1) !important; }
+.dark .recharts-tooltip-wrapper .rounded-lg { background: #161A3D !important; border-color: rgba(255,255,255,0.1) !important; }
 
 /* ── Foco financeiro: cores com significado (DESIGN.md) ── */
 .txt-debito { color: #D6002F; }
-.dark .txt-debito { color: #FF6B85; }
+.dark .txt-debito { color: #FF5C7A; }
 .txt-gramado { color: #00843A; }
-.dark .txt-gramado { color: #00E676; }
+.dark .txt-gramado { color: #3DFF8E; }
 .chip { display: inline-flex; align-items: center; gap: 0.25rem; border-radius: 9999px; padding: 0.15rem 0.55rem; font-size: 0.75rem; font-weight: 700; line-height: 1.25; white-space: nowrap; }
 .chip-pago { background: #E3F8EA; color: #00843A; }
 .chip-aberto { background: #FFE5EA; color: #D6002F; }
 .chip-disp { background: #E8ECFF; color: #2D3278; }
 .chip-isento { background: #EEF0F3; color: #5E636F; }
 .chip-agendado { background: #FFF4E0; color: #9A5200; }
-.dark .chip-pago { background: rgba(0, 200, 83, 0.15); color: #00E676; }
-.dark .chip-aberto { background: rgba(255, 0, 57, 0.15); color: #FF6B85; }
+.dark .chip-pago { background: rgba(0, 200, 83, 0.15); color: #3DFF8E; }
+.dark .chip-aberto { background: rgba(255, 0, 57, 0.15); color: #FF5C7A; }
 .dark .chip-disp { background: rgba(124, 140, 255, 0.15); color: #AEB8FF; }
 .dark .chip-isento { background: rgba(255, 255, 255, 0.08); color: #B8BCC6; }
-.dark .chip-agendado { background: rgba(217, 119, 6, 0.18); color: #FBBF5A; }
+.dark .chip-agendado { background: rgba(255, 176, 32, 0.15); color: #FFB020; }
 .lift { transition: transform 0.2s ease, box-shadow 0.2s ease; }
 .lift:hover { transform: translateY(-2px); }
 @media (prefers-reduced-motion: reduce) {
