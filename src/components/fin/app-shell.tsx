@@ -46,9 +46,9 @@ export function AppShell({ groupId, groupName, groups, userName, isMaster, child
   }
 
   return (
-    <div className="min-h-dvh bg-background lg:pl-64">
+    <div className="min-h-dvh bg-background lg:pl-64 print:!pl-0">
       {/* Topo: marca + grupo aberto */}
-      <header className="gradient-brand sticky top-0 z-40 pt-[env(safe-area-inset-top)] text-white shadow-md lg:hidden">
+      <header className="print:hidden gradient-brand sticky top-0 z-40 pt-[env(safe-area-inset-top)] text-white shadow-md lg:hidden">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4 pl-[max(1rem,env(safe-area-inset-left))] sm:gap-3 min-[450px]:max-lg:pr-[calc(var(--rail-w)+0.5rem)]">
           <Link href="/dashboard" aria-label="PeladeiroPro, início" className="shrink-0 max-sm:[&_img]:h-[22px] max-sm:[&_img]:w-auto">
             <Logo size="sm" variant="white" />
@@ -106,9 +106,9 @@ export function AppShell({ groupId, groupName, groups, userName, isMaster, child
         </div>
       </header>
 
-      <div className="mx-auto flex max-w-6xl gap-6 px-4 pl-[max(1rem,env(safe-area-inset-left))] min-[450px]:max-lg:pr-[calc(var(--rail-w)+1rem)] lg:px-6">
+      <div className="mx-auto flex max-w-6xl gap-6 px-4 pl-[max(1rem,env(safe-area-inset-left))] min-[450px]:max-lg:pr-[calc(var(--rail-w)+1rem)] lg:px-6 print:!px-0">
         {/* Menu lateral (computador): coluna azul da marca, como no mockup */}
-        <aside aria-label="Principal" className="gradient-brand fixed inset-y-0 left-0 z-40 hidden w-64 flex-col gap-4 overflow-y-auto px-4 py-5 text-white lg:flex">
+        <aside aria-label="Principal" className="print:!hidden gradient-brand fixed inset-y-0 left-0 z-40 hidden w-64 flex-col gap-4 overflow-y-auto px-4 py-5 text-white lg:flex">
           <Link href="/dashboard" aria-label="PeladeiroPro, início" className="px-2 pb-1">
             <Logo size="sm" variant="white" />
           </Link>
@@ -187,13 +187,13 @@ export function AppShell({ groupId, groupName, groups, userName, isMaster, child
           </div>
         </aside>
 
-        <main className="min-w-0 flex-1 pb-28 pt-5 min-[450px]:pb-12 lg:pt-8">{children}</main>
+        <main className="min-w-0 flex-1 pb-28 pt-5 min-[450px]:pb-12 lg:pt-8 print:!p-0">{children}</main>
       </div>
 
       {/* Trilho lateral direito, em azul da marca: iPhone Duo (fechado e aberto), dobráveis, iPad e celular deitado */}
       <nav
         aria-label="Principal"
-        className="nav-rail gradient-brand fixed inset-y-0 right-0 z-40 hidden flex-col items-center gap-1 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-white shadow-[-4px_0_16px_rgba(27,31,75,0.18)] min-[450px]:max-lg:flex"
+        className="print:!hidden nav-rail gradient-brand fixed inset-y-0 right-0 z-40 hidden flex-col items-center gap-1 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-white shadow-[-4px_0_16px_rgba(27,31,75,0.18)] min-[450px]:max-lg:flex"
       >
         {[...NAV, { href: '/prestacao', label: 'Prestação', icon: FileText }].map(item => (
           <RailItem key={item.href} href={base + item.href} active={isActive(item.href)} label={item.label} icon={item.icon} />
@@ -211,7 +211,7 @@ export function AppShell({ groupId, groupName, groups, userName, isMaster, child
       </nav>
 
       {/* Barra inferior (celular) */}
-      <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 backdrop-blur-xl pb-[env(safe-area-inset-bottom)] min-[450px]:hidden">
+      <nav aria-label="Principal" className="print:hidden fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 backdrop-blur-xl pb-[env(safe-area-inset-bottom)] min-[450px]:hidden">
         <div className="mx-auto grid h-16 max-w-md grid-cols-5 items-center">
           {NAV.slice(0, 2).map(item => (
             <BottomItem key={item.href} href={base + item.href} active={isActive(item.href)} label={item.label} icon={item.icon} />

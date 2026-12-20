@@ -32,11 +32,14 @@ function summary(i: Intent): string {
 interface SpeechRec {
   lang: string
   interimResults: boolean
-  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null
+  continuous: boolean
+  maxAlternatives: number
+  onresult: ((e: { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null
   onend: (() => void) | null
-  onerror: (() => void) | null
+  onerror: ((e: { error?: string }) => void) | null
   start: () => void
   stop: () => void
+  abort?: () => void
 }
 
 export function Copilot({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
@@ -44,6 +47,7 @@ export function Copilot({ open, onOpenChange }: { open: boolean; onOpenChange: (
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
   const [listening, setListening] = useState(false)
+  const [heard, setHeard] = useState('')
   const [msgs, setMsgs] = useState<Msg[]>([
     { id: ++seq, who: 'bot', text: 'Oi! Me diga o que aconteceu e eu lanço para você: pagamentos, dispensas, avulsos, despesas, jogadores novos e valores.' },
   ])
@@ -159,6 +163,7 @@ export function Copilot({ open, onOpenChange }: { open: boolean; onOpenChange: (
     inputRef.current?.focus()
   }
 
+  // Voz: mostra o que está ouvindo e, ao terminar a fala, manda para conferência (nada é gravado sem Confirmar)
   function toggleMic() {
     if (listening) {
       recRef.current?.stop()
@@ -169,20 +174,48 @@ export function Copilot({ open, onOpenChange }: { open: boolean; onOpenChange: (
     if (!Ctor) return
     const rec = new Ctor()
     rec.lang = 'pt-BR'
-    rec.interimResults = false
+    rec.interimResults = true
+    rec.continuous = false
+    rec.maxAlternatives = 1
+    let finalText = ''
     rec.onresult = e => {
-      const said = e.results[0]?.[0]?.transcript || ''
-      if (said) setInput(prev => (prev ? prev + ' ' : '') + said)
+      let interim = ''
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const r = e.results[i]
+        if (r.isFinal) finalText += r[0].transcript
+        else interim += r[0].transcript
+      }
+      setHeard((finalText + ' ' + interim).trim())
     }
-    rec.onend = () => setListening(false)
-    rec.onerror = () => {
+    rec.onend = () => {
       setListening(false)
-      toast.error('Não consegui ouvir. Confira a permissão do microfone.')
+      setHeard('')
+      const said = finalText.trim()
+      if (said) send((input ? input + ' ' : '') + said)
+    }
+    rec.onerror = e => {
+      setListening(false)
+      setHeard('')
+      if (e?.error === 'no-speech' || e?.error === 'aborted') return
+      toast.error(
+        e?.error === 'not-allowed' || e?.error === 'service-not-allowed'
+          ? 'O microfone está bloqueado. Libere o acesso nos ajustes do navegador ou use o ditado do teclado.'
+          : 'Não consegui ouvir. Tente de novo ou use o ditado do teclado.',
+      )
     }
     recRef.current = rec
+    setHeard('')
     setListening(true)
-    rec.start()
+    try {
+      rec.start()
+    } catch {
+      setListening(false)
+    }
   }
+
+  useEffect(() => {
+    if (!open) recRef.current?.abort?.()
+  }, [open])
 
   if (!open) return null
 
@@ -257,6 +290,21 @@ export function Copilot({ open, onOpenChange }: { open: boolean; onOpenChange: (
           </div>
         )}
 
+        {listening && (
+          <div className="mx-4 mb-2 flex items-center gap-3 rounded-2xl bg-brand-navy px-4 py-3 text-white" role="status">
+            <span className="relative grid size-9 shrink-0 place-items-center">
+              <span className="absolute inset-0 animate-ping rounded-full bg-brand-green/50 motion-reduce:animate-none" />
+              <span className="relative grid size-9 place-items-center rounded-full bg-brand-green text-brand-navy">
+                <Mic className="size-5" />
+              </span>
+            </span>
+            <p className="min-w-0 flex-1 text-[0.9375rem] leading-snug">{heard || 'Pode falar… ex.: “Marcos pagou novembro dia 25”'}</p>
+          </div>
+        )}
+        {!speechSupported && msgs.length < 3 && (
+          <p className="px-4 pb-2 text-[0.8125rem] text-muted-foreground">Para falar, toque no microfone do teclado do celular.</p>
+        )}
+
         <form
           onSubmit={e => {
             e.preventDefault()
@@ -270,7 +318,7 @@ export function Copilot({ open, onOpenChange }: { open: boolean; onOpenChange: (
               onClick={toggleMic}
               aria-label={listening ? 'Parar de ouvir' : 'Falar'}
               aria-pressed={listening}
-              className={cn('grid size-11 shrink-0 place-items-center rounded-xl border', listening ? 'border-debito bg-debito/10 txt-debito' : 'hover:bg-muted')}
+              className={cn('grid size-11 shrink-0 place-items-center rounded-xl transition-colors', listening ? 'bg-debito text-white' : 'bg-brand-green text-brand-navy hover:bg-brand-green-dark')}
             >
               {listening ? <MicOff className="size-5" /> : <Mic className="size-5" />}
             </button>
@@ -279,7 +327,7 @@ export function Copilot({ open, onOpenChange }: { open: boolean; onOpenChange: (
             ref={inputRef}
             value={input}
             onChange={e => setInput(e.target.value)}
-            placeholder={listening ? 'Ouvindo…' : 'Ex.: Marcos pagou novembro dia 25/12'}
+            placeholder={listening ? 'Ouvindo…' : speechSupported ? 'Fale ou escreva' : 'Ex.: Marcos pagou novembro dia 25/12'}
             aria-label="Mensagem para o copiloto"
             className="h-11 min-w-0 flex-1 rounded-xl border border-input bg-background px-3.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
           />

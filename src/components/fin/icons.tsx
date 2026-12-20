@@ -79,6 +79,11 @@ export const UserPlus = solid(P.UserPlus)
 export const UserRound = solid(P.User)
 export const Users = solid(P.UsersThree)
 export const Wallet = solid(P.Wallet)
+export const Printer = solid(P.Printer)
+export const Trophy = solid(P.Trophy)
+export const SealCheck = solid(P.SealCheck)
+export const DeviceMobile = solid(P.DeviceMobile)
+export const Export = solid(P.Export)
 export const X = solid(P.X, 'bold')
 
 // Nomes usados pelos componentes de base (janelas, menus, avisos).

@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { parseCommand, type CopilotContext } from '../src/lib/copilot/parse.ts'
-import { priceAt, buildReport, pricePeriods, reportToWhatsApp } from '../src/lib/finance/core.ts'
+import { priceAt, buildReport, buildYear, yearToWhatsApp, pricePeriods, reportToWhatsApp } from '../src/lib/finance/core.ts'
 
 const ctx: CopilotContext = {
   today: '2026-12-17',
@@ -142,6 +142,18 @@ test('prestação de contas', () => {
   const w = reportToWhatsApp('Futebol de Domingo', r)
   assert.match(w, /Saldo final: R\$ 155,00/)
   assert.doesNotMatch(w, /Marcos/)
+
+  // Ano: de janeiro até o mês atual
+  const y = buildYear(data, '2026', '2026-12')
+  assert.equal(y.months.length, 2) // começa no primeiro mês com movimento (novembro)
+  assert.equal(y.openingBalance, 100)
+  assert.equal(y.income, 85 + 85 + 25 + 40)
+  assert.equal(y.expenses, 180)
+  assert.equal(y.closingBalance, 100 + 235 - 180)
+  assert.equal(y.avgExpenses, 90)
+  assert.deepEqual(y.expensesByCategory.map(e => e.label), ['Quadra', 'Goleiro', 'Arbitragem'])
+  assert.equal(buildYear(data, '2026', '2026-11').months.length, 1)
+  assert.match(yearToWhatsApp('Futebol de Domingo', y), /Saldo final: R\$ 155,00/)
 })
 
 test('vários jogadores pagam numa frase', () => {
@@ -157,7 +169,18 @@ test('lote recusa quem já pagou e nome ambíguo', () => {
   assert.match(fail('Marcos e Rafael pagaram dezembro'), /mais de um/)
 })
 
-test('nome com "e" não vira lote por engano quando só há um jogador', () => {
-  const i = ok('Marcos pagou novembro e dezembro')
-  assert.equal(i.type, 'fee_payment')
+test('nome com "e" não vira lote de jogadores: vira os dois meses do mesmo jogador', () => {
+  const i = ok('Marcos pagou novembro e dezembro') as { type: string; items: { memberId: string; month: string; amount: number }[] }
+  assert.equal(i.type, 'fee_batch')
+  assert.deepEqual(i.items.map(x => [x.memberId, x.month, x.amount]), [['m1', '2026-11', 85], ['m1', '2026-12', 85]])
+})
+
+test('ditado: números por extenso e valor dividido entre os meses', () => {
+  assert.equal(ok('Paguei duzentos reais pro goleiro hoje').amount, 200)
+  assert.equal(ok('Gastei mil e duzentos com o campo hoje').amount, 1200)
+  assert.equal(ok('Marcos pagou novembro dia vinte e cinco').date, '2026-11-25')
+  assert.equal(ok('Marcos pagou oitenta e cinco de novembro').amount, 85)
+  const b = ok('Marcos pagou cento e cinquenta de novembro e dezembro') as { items: { amount: number }[] }
+  assert.deepEqual(b.items.map(x => x.amount), [75, 75])
+  assert.equal(ok('Comprei uma bola por 180 reais').amount, 180)
 })

@@ -417,3 +417,15 @@ svg.lucide { stroke-width: 2.2px; }
 @media (pointer: coarse) {
   input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 16px; }
 }
+
+/* Impressão / "Salvar em PDF": só o conteúdo, com as cores da marca */
+@media print {
+  @page { size: A4; margin: 12mm; }
+  html, body { background: #fff !important; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  [data-sonner-toaster] { display: none !important; }
+  /* Recibo do jogador: imprime só o recibo */
+  body.print-receipt * { visibility: hidden; }
+  body.print-receipt .receipt-sheet, body.print-receipt .receipt-sheet * { visibility: visible; }
+  body.print-receipt .receipt-sheet { position: fixed; top: 0; left: 0; width: 100%; max-width: 120mm; box-shadow: none; }
+}

@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { AlertTriangle, ArrowDownLeft, ArrowUpRight, CalendarPlus, ChevronRight, FileText, HandCoins, Lock, Receipt, Repeat, Wallet } from '@/components/fin/icons'
 import { useFinance } from '@/components/fin/finance-provider'
 import { Crest } from '@/components/fin/crest'
+import { InstallHint } from '@/components/fin/install-hint'
 import { Amount, Avatar, Chip, LoadingPage, Medal, Panel } from '@/components/fin/ui'
 import { addMonths, balanceUntil, buildReport, monthName, money, priceAt } from '@/lib/finance/core'
 import { isClosed, missingFees, pendingRecurring } from '@/lib/finance/actions'
@@ -166,6 +167,7 @@ export default function ResumoPage() {
           {' '}<Link href={`${base}/cobrancas?aba=avulsos`} className="font-semibold txt-gramado hover:underline">Ver avulsos</Link>
         </p>
       )}
+      <InstallHint />
     </div>
   )
 }

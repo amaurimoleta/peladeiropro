@@ -290,3 +290,74 @@ export function reportToWhatsApp(groupName: string, r: Report, link?: string): s
   // Texto para colar no WhatsApp: espaço comum, não o espaço fixo usado na tela.
   return lines.join('\n').replace(/\u00A0/g, ' ')
 }
+
+export interface YearReport {
+  year: string
+  months: MonthSummary[] // só os meses já vividos do ano (até o mês atual)
+  openingBalance: number
+  closingBalance: number
+  fees: number
+  guests: number
+  otherIncome: number
+  income: number
+  expenses: number
+  avgIncome: number
+  avgExpenses: number
+  expensesByCategory: { label: string; amount: number }[]
+  paidCount: number
+  openCount: number
+  openAmount: number
+  waivedCount: number
+}
+
+/** Fechamento do ano: de janeiro (ou do primeiro mês com movimento) até dezembro, ou até o mês atual se o ano não acabou. */
+export function buildYear(data: LedgerData, year: string, today: Month): YearReport {
+  const last = today.slice(0, 4) === year ? today : `${year}-12`
+  const count = Number(last.slice(5, 7))
+  const all = Array.from({ length: count }, (_, i) => summarizeMonth(data, `${year}-${String(i + 1).padStart(2, '0')}`))
+  // Grupo que começou no meio do ano: os meses vazios antes do início não entram nas médias
+  const first = all.findIndex(m => m.income || m.expenses || m.paidCount || m.openCount || m.waivedCount)
+  const months = first > 0 ? all.slice(first) : all
+  const tot = (k: 'fees' | 'guests' | 'otherIncome' | 'income' | 'expenses') => sum(months.map(m => m[k]))
+  const byCat = new Map<string, number>()
+  for (const m of months) for (const e of m.expensesByCategory) byCat.set(e.label, (byCat.get(e.label) || 0) + e.amount)
+  const income = tot('income')
+  const expenses = tot('expenses')
+  return {
+    year,
+    months,
+    openingBalance: months[0].openingBalance,
+    closingBalance: months[months.length - 1].closingBalance,
+    fees: tot('fees'),
+    guests: tot('guests'),
+    otherIncome: tot('otherIncome'),
+    income,
+    expenses,
+    avgIncome: income / months.length,
+    avgExpenses: expenses / months.length,
+    expensesByCategory: [...byCat.entries()].map(([label, amount]) => ({ label, amount })).sort((a, b) => b.amount - a.amount),
+    paidCount: sum(months.map(m => m.paidCount)),
+    openCount: sum(months.map(m => m.openCount)),
+    openAmount: sum(months.map(m => m.openAmount)),
+    waivedCount: sum(months.map(m => m.waivedCount)),
+  }
+}
+
+/** Texto do fechamento do ano para o WhatsApp. Sem nomes de jogadores. */
+export function yearToWhatsApp(groupName: string, y: YearReport): string {
+  const n = y.months.length
+  const lines = [
+    `*${groupName} · Relatório de ${y.year}*`,
+    n < 12 ? `_${monthName(y.months[0].month, { capital: true, year: false })} a ${monthName(y.months[n - 1].month, { year: false })}_` : '_Ano completo_',
+    '',
+    `Saldo em 1º de janeiro: ${money(y.openingBalance)}`,
+    `➕ Entradas: ${money(y.income)} (média de ${money(y.avgIncome)}/mês)`,
+    `   Mensalidades: ${money(y.fees)}`,
+    `   Avulsos: ${money(y.guests)}`,
+  ]
+  if (y.otherIncome) lines.push(`   Outras entradas: ${money(y.otherIncome)}`)
+  lines.push(`➖ Saídas: ${money(y.expenses)} (média de ${money(y.avgExpenses)}/mês)`)
+  for (const e of y.expensesByCategory) lines.push(`   ${e.label}: ${money(e.amount)}`)
+  lines.push(`*Saldo final: ${money(y.closingBalance)}*`, '', `Mensalidades: ${y.paidCount} pagas · ${y.openCount} em aberto${y.waivedCount ? ` · ${y.waivedCount} dispensadas` : ''}`)
+  return lines.join('\n').replace(/\u00A0/g, ' ')
+}
