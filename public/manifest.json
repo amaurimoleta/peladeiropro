@@ -8,8 +8,8 @@
   "start_url": "/dashboard",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#1B1F4B",
-  "theme_color": "#1B1F4B",
+  "background_color": "#0D0F26",
+  "theme_color": "#0D0F26",
   "orientation": "any",
   "categories": ["sports", "finance", "utilities"],
   "icons": [
