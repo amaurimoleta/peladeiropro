@@ -1,13 +1,14 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { BarChart3, Download, FileText, History, Lock, LockOpen } from '@/components/fin/icons'
+import { BarChart3, Copy, Download, FileText, History, Lock, LockOpen, MessageCircle, UserRound } from '@/components/fin/icons'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { useFinance } from '@/components/fin/finance-provider'
 import { ReportView } from '@/components/fin/report-view'
-import { LoadingPage, PageTitle, Panel, useOrigin } from '@/components/fin/ui'
-import { type Month, addMonths, buildReport, monthShort, monthName, money, summarizeMonth } from '@/lib/finance/core'
+import { Avatar, Chip, LoadingPage, NativeSelect, PageTitle, Panel, useOrigin } from '@/components/fin/ui'
+import { usePlayerLink } from '@/components/fin/player-link'
+import { type Month, addMonths, buildReport, monthShort, monthName, money, summarizeMonth, waiverLabel } from '@/lib/finance/core'
 import * as A from '@/lib/finance/actions'
 
 export default function PrestacaoPage() {
@@ -57,6 +58,8 @@ export default function PrestacaoPage() {
     <div className="grid grid-cols-1 gap-4">
       <PageTitle icon={FileText} title="Prestação de contas" subtitle="O que entrou, o que saiu e o saldo do mês" />
       <ReportView groupName={data.group.name.trim()} crest={data.group.crest} report={report} month={month} onMonthChange={setMonth} maxMonth={thisMonth} shareLink={link} openNames={open} />
+
+      <PlayerPending />
 
       <PlanVsActual month={month} />
 
@@ -176,6 +179,96 @@ function AuditTrail() {
             </li>
           ))}
         </ul>
+      )}
+    </Panel>
+  )
+}
+
+/** Situação de um jogador: o que está pendente, com cobrança pelo WhatsApp levando à página dele. */
+function PlayerPending() {
+  const { data, supabase, today } = useFinance()
+  const d = data!
+  const players = d.members
+    .filter(m => m.status === 'active' && m.member_type !== 'avulso')
+    .map(m => ({ m, open: A.openFeesOf(d, m.id) }))
+    .sort((a, b) => (b.open.length > 0 ? 1 : 0) - (a.open.length > 0 ? 1 : 0) || a.m.name.localeCompare(b.m.name, 'pt-BR'))
+  const [id, setId] = useState<string>('')
+  const sel = players.find(p => p.m.id === id) ?? null
+  const link = usePlayerLink(supabase, sel?.m.id)
+  const total = sel ? sel.open.reduce((s, f) => s + f.amount, 0) : 0
+  const recent = sel ? d.fees.filter(f => f.member_id === sel.m.id && f.status !== 'pending' && f.status !== 'overdue').sort((a, b) => b.reference_month.localeCompare(a.reference_month)).slice(0, 3) : []
+  const withOpen = players.filter(p => p.open.length).length
+
+  async function copyLink() {
+    if (!link) return
+    try { await navigator.clipboard.writeText(link); toast.success('Link da página do jogador copiado') } catch { toast.error('Não deu para copiar o link') }
+  }
+
+  return (
+    <Panel icon={UserRound} tone="debito" title="Pendências por jogador">
+      <label className="grid gap-1.5">
+        <span className="text-sm text-muted-foreground">{withOpen ? `${withOpen} jogador${withOpen > 1 ? 'es' : ''} com pendência` : 'Todos em dia'}</span>
+        <NativeSelect value={id} onChange={e => setId(e.target.value)} aria-label="Escolher jogador">
+          <option value="">Escolha um jogador</option>
+          {players.map(p => (
+            <option key={p.m.id} value={p.m.id}>
+              {p.m.name.trim()}{p.open.length ? ` · ${p.open.length} em aberto` : ' · em dia'}
+            </option>
+          ))}
+        </NativeSelect>
+      </label>
+
+      {sel && (
+        <div className="mt-4 grid gap-3">
+          <div className="flex items-center gap-3">
+            <Avatar name={sel.m.name} status={sel.open.length ? 'aberto' : 'pago'} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-semibold">{sel.m.name.trim()}</p>
+              <p className="text-sm text-muted-foreground">{sel.open.length ? `${sel.open.length} mensalidade${sel.open.length > 1 ? 's' : ''} pendente${sel.open.length > 1 ? 's' : ''}` : 'Nenhuma mensalidade pendente'}</p>
+            </div>
+            {sel.open.length > 0 && <span className="whitespace-nowrap font-heading text-lg font-extrabold tabular-nums txt-debito">{money(total)}</span>}
+          </div>
+
+          {sel.open.length > 0 ? (
+            <ul className="divide-y rounded-xl border">
+              {sel.open.map(f => (
+                <li key={f.id} className="flex items-center justify-between gap-3 px-3 py-2.5">
+                  <span className="min-w-0 whitespace-nowrap"><span className="sm:hidden">{monthName(f.reference_month, { capital: true, year: false })}/{f.reference_month.slice(2, 4)}</span><span className="hidden sm:inline">{monthName(f.reference_month, { capital: true })}</span></span>
+                  <span className="flex items-center gap-2">
+                    <span className="whitespace-nowrap tabular-nums">{money(f.amount)}</span>
+                    <Chip kind="aberto">{f.due_date && f.due_date < today ? 'Atrasada' : 'Em aberto'}</Chip>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="rounded-xl bg-muted p-3 text-base font-semibold txt-gramado">Em dia. Nada a cobrar.</p>
+          )}
+
+          {recent.length > 0 && (
+            <p className="text-sm text-muted-foreground">
+              Últimos meses: {recent.map(f => `${monthShort(f.reference_month)} ${f.status === 'paid' ? 'pago' : waiverLabel(f).toLowerCase()}`).join(' · ')}
+            </p>
+          )}
+
+          <div className="grid gap-2 sm:grid-cols-2">
+            {sel.open.length > 0 && (
+              <a
+                href={link ? A.chargeHref(d, sel.m, sel.open, link) : undefined}
+                aria-disabled={!link}
+                target="_blank"
+                rel="noreferrer"
+                className={`btn-modern-green flex h-12 items-center justify-center gap-2 text-base text-brand-navy ${link ? '' : 'pointer-events-none opacity-60'}`}
+              >
+                <MessageCircle className="size-5" /> Cobrar no WhatsApp
+              </a>
+            )}
+            <Button variant="outline" className="h-12" disabled={!link} onClick={copyLink}><Copy className="size-4" /> Copiar link da página</Button>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            A cobrança leva o link da página do jogador: ele vê só o que está pendente dele, copia o PIX{sel.m.phone ? '' : ' e cadastra o WhatsApp'}, sem login.
+          </p>
+        </div>
       )}
     </Panel>
   )

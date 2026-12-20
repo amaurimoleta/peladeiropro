@@ -328,8 +328,14 @@ export function chargeMessage(data: FinData, member: FinMember, fees: FinFee[], 
   const head = fees.length === 1
     ? `Fala, ${first}! Tá em aberto a mensalidade de ${monthName(fees[0].reference_month)} da ${data.group.name.trim()}: ${brl(total)}.`
     : `Fala, ${first}! Tem ${fees.length} mensalidades em aberto na ${data.group.name.trim()}, total de ${brl(total)}:\n${meses}`
-  const link = playerLink ? `\n\nSua situação no grupo: ${playerLink}` : ''
-  return `${head}${pix}${link}\n\nQuando acertar, me manda o comprovante. Valeu! ⚽`
+  const link = playerLink ? `\n\nVeja o que está pendente e copie o PIX aqui: ${playerLink}` : ''
+  return `${head}${link}${pix}\n\nQuando acertar, me manda o comprovante. Valeu! ⚽`
+}
+
+/** Link da cobrança no WhatsApp: direto para o número do jogador ou, sem número, para escolher o contato. */
+export function chargeHref(data: FinData, member: FinMember, fees: FinFee[], playerLink?: string | null): string {
+  const text = chargeMessage(data, member, fees, playerLink)
+  return whatsappLink(member.phone, text) ?? whatsappShare(text)
 }
 
 /** Link wa.me com o número no formato internacional (assume Brasil se vier sem DDI). */

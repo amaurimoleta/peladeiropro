@@ -10,6 +10,7 @@ import { useFinance, type FinFee, type FinGuest } from '@/components/fin/finance
 import { Amount, Avatar, Chip, Empty, Medal, Field, FilterChips, LoadingPage, Modal, MonthNav, NativeSelect, PageTitle, Segmented, parseAmount } from '@/components/fin/ui'
 import { MEMBER_TYPE_LABELS, type Month, WAIVER_LABELS, WAIVER_REASONS, type WaiverReason, addMonths, formatDateBR, monthName, monthShort, money, priceAt, waiverLabel } from '@/lib/finance/core'
 import * as A from '@/lib/finance/actions'
+import { usePlayerLink } from '@/components/fin/player-link'
 
 type Filter = 'todos' | 'aberto' | 'pago' | 'disp'
 
@@ -256,7 +257,7 @@ function PlayerSheet({ memberId, onClose }: { memberId: string; onClose: () => v
   const open = A.openFeesOf(d, memberId)
   const owed = open.reduce((s, f) => s + f.amount, 0)
   const paid = history.filter(f => f.status === 'paid')
-  const link = open.length ? A.whatsappLink(member.phone, A.chargeMessage(d, member, open, playerLink)) : null
+  const link = open.length ? A.chargeHref(d, member, open, playerLink) : null
   const shareLink = playerLink
     ? (member.phone ? A.whatsappLink(member.phone, A.playerLinkMessage(d, member, playerLink)) : null) ?? A.whatsappShare(A.playerLinkMessage(d, member, playerLink))
     : null
@@ -275,11 +276,12 @@ function PlayerSheet({ memberId, onClose }: { memberId: string; onClose: () => v
             <p className="text-base font-semibold txt-gramado">Em dia</p>
           )}
         </div>
-        {open.length > 0 && (link ? (
-          <a href={link} target="_blank" rel="noreferrer" className="btn-modern-green flex h-12 items-center justify-center gap-2 text-base text-brand-navy"><MessageCircle className="size-5" /> Cobrar no WhatsApp</a>
-        ) : (
-          <p className="text-sm text-muted-foreground">Sem telefone cadastrado. Mande o link do jogador para ele cadastrar o WhatsApp.</p>
-        ))}
+        {open.length > 0 && link && (
+          <>
+            <a href={link} target="_blank" rel="noreferrer" className="btn-modern-green flex h-12 items-center justify-center gap-2 text-base text-brand-navy"><MessageCircle className="size-5" /> Cobrar no WhatsApp</a>
+            {!member.phone && <p className="-mt-2 text-sm text-muted-foreground">Sem WhatsApp cadastrado: você escolhe o contato. Pela página da cobrança ele cadastra o número.</p>}
+          </>
+        )}
         <div className="grid gap-2 rounded-xl border p-3">
           <p className="text-sm text-muted-foreground">Link do jogador: ele vê o que está em aberto, copia o PIX{member.phone ? '' : ' e cadastra o WhatsApp'}, sem login.</p>
           <div className="grid grid-cols-2 gap-2">
@@ -306,19 +308,6 @@ function PlayerSheet({ memberId, onClose }: { memberId: string; onClose: () => v
       </div>
     </Modal>
   )
-}
-
-/** Pega (ou cria) o link pessoal do jogador. */
-function usePlayerLink(supabase: ReturnType<typeof useFinance>['supabase'], memberId: string): string | null {
-  const [link, setLink] = useState<string | null>(null)
-  useEffect(() => {
-    let alive = true
-    supabase.rpc('player_link_token', { p_member: memberId }).then(({ data }) => {
-      if (alive && data) setLink(`${window.location.origin}/j/${data}`)
-    })
-    return () => { alive = false }
-  }, [supabase, memberId])
-  return link
 }
 
 /** Grade jogador × mês: últimos 6 meses até o mês escolhido, com o total devido. */
@@ -408,9 +397,10 @@ function FeeSheet({ fee, onClose, onOpenPlayer }: { fee: FinFee; onClose: () => 
 
   const title = `${member?.name || 'Jogador'} · ${monthName(fee.reference_month, { year: false })}`
   const isOpen = fee.status === 'pending' || fee.status === 'overdue'
+  const playerLink = usePlayerLink(supabase, isOpen ? member?.id : null)
   const isWaived = fee.status === 'waived' || fee.status === 'dm_leave'
   const closed = A.isClosed(d, fee.reference_month)
-  const wa = isOpen && member ? A.whatsappLink(member.phone, A.chargeMessage(d, member, A.openFeesOf(d, member.id))) : null
+  const wa = isOpen && member ? A.chargeHref(d, member, A.openFeesOf(d, member.id), playerLink) : null
 
   return (
     <Modal open onOpenChange={o => !o && onClose()} title={title} description={isWaived ? `Dispensado: ${waiverLabel(fee)}` : fee.status === 'paid' ? `Pago em ${formatDateBR(fee.paid_at || '')} · ${money(fee.amount)}` : `Em aberto · ${money(fee.amount)}`}>
