@@ -25,7 +25,7 @@ colors:
 typography:
   display:
     fontFamily: "Plus Jakarta Sans, Inter, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "2.75rem"
+    fontSize: "2.5rem"
     fontWeight: 800
     lineHeight: 1.1
   headline:
@@ -48,6 +48,11 @@ typography:
     fontSize: "0.75rem"
     fontWeight: 600
     lineHeight: 1.3
+  campo:
+    fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "16px"
+    fontWeight: 400
+    lineHeight: 1.4
   numero:
     fontFamily: "Plus Jakarta Sans, Inter, ui-sans-serif, system-ui, sans-serif"
     fontSize: "2rem"
@@ -185,7 +190,7 @@ Uma noite de estádio (azul Camisa 10), um gramado aceso (verde) e um vermelho d
 **Character:** Plus Jakarta Sans é geométrica e encorpada, a voz do placar: títulos e números. Inter é neutra e muito legível em tamanho pequeno, a voz das listas e rótulos.
 
 ### Hierarchy
-- **Display** (800, 36 a 44px, 1.1): título da página inicial e de telas de abertura.
+- **Display** (800, 32px no celular e 40px a partir de 640px, 1.1): título da página inicial e de telas de abertura.
 - **Número** (800, 32px no celular e 40px no computador, 1.0, algarismos de largura fixa): saldo em caixa, saldo final da prestação, o valor principal de cada tela.
 - **Headline** (800, 22px, 1.3): título de página dentro do app.
 - **Title** (700, 15 a 17px, 1.4): título de cartão e de seção, título de janela.
