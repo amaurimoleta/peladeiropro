@@ -287,3 +287,8 @@ O número principal da tela (saldo em caixa, saldo final) em fonte Número, com 
 - **Don't** usar verde para algo negativo nem vermelho para algo positivo.
 - **Don't** colocar brilho verde em mais de um elemento por tela.
 - **Don't** usar texto menor que 12px.
+
+## Brasões e ícones sólidos
+
+- **Brasão do grupo** (`src/components/fin/crest.tsx`): escudo ou redondo, sigla de até 3 letras, uma das 6 paletas e um desenho (liso, faixa, listras, divisa, meio a meio). Fica em `groups.crest`; sem brasão salvo, o app gera um a partir do nome. Aparece no seletor de grupo, no cartão de saldo, na prestação e no link público. O nome em volta do brasão redondo só aparece a partir de 48 px.
+- **Ícones sólidos** (`src/components/fin/icons.tsx`): Phosphor no peso cheio; setas, check e carregamento no peso negrito para não virarem borrão em tamanho pequeno. Telas importam sempre deste arquivo, nunca do pacote direto.

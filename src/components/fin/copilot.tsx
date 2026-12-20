@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Mic, MicOff, Send, Sparkles, Undo2, X } from 'lucide-react'
+import { Mic, MicOff, Send, Sparkles, Undo2, X } from '@/components/fin/icons'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'

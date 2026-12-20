@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
-import { ChevronRight, Users } from 'lucide-react'
+import { ChevronRight, Users } from '@/components/fin/icons'
 import { createClient } from '@/lib/supabase/server'
 import { CreateGroupDialog } from '@/components/dashboard/create-group-dialog'
 import { LogoutButton } from '@/components/fin/logout-button'

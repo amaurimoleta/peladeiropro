@@ -1,7 +1,7 @@
 'use client'
 
 import { useSyncExternalStore } from 'react'
-import { ChevronLeft, ChevronRight, CircleDollarSign, Goal, Hand, PartyPopper, Shirt, Tag, type LucideIcon } from 'lucide-react'
+import { ChevronLeft, ChevronRight, CircleDollarSign, Goal, Hand, PartyPopper, Shirt, Tag, type LucideIcon } from '@/components/fin/icons'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
 import { type Month, addMonths, monthName, money } from '@/lib/finance/core'

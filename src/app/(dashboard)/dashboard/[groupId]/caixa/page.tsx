@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { ArrowDownLeft, ArrowUpRight, History, Lock, type LucideIcon, Plus, Repeat, Ticket, Trash2, Wallet } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight, History, Lock, type LucideIcon, Plus, Repeat, Ticket, Trash2, Wallet } from '@/components/fin/icons'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'

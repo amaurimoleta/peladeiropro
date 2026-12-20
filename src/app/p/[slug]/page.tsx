@@ -5,11 +5,12 @@ import { useParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { Logo } from '@/components/shared/logo'
 import { ReportView } from '@/components/fin/report-view'
+import type { CrestConfig } from '@/components/fin/crest'
 import { LoadingPage } from '@/components/fin/ui'
 import { type LedgerData, type Month, buildReport, toMonth } from '@/lib/finance/core'
 
 interface PublicData extends LedgerData {
-  group: { name: string; pix_key: string | null; pix_beneficiary_name: string | null }
+  group: { name: string; pix_key: string | null; pix_beneficiary_name: string | null; crest?: Partial<CrestConfig> | null }
 }
 
 export default function PublicReportPage() {
@@ -55,6 +56,7 @@ export default function PublicReportPage() {
         {state.data && report && (
           <ReportView
             groupName={state.data.group.name.trim()}
+            crest={state.data.group.crest}
             report={report}
             month={month}
             onMonthChange={setMonth}

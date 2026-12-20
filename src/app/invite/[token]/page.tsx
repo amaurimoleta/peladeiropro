@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { toast } from 'sonner'
 import { AuthShell } from '@/components/fin/auth-shell'
-import { UserPlus, AlertCircle, CheckCircle2, Loader2 } from 'lucide-react'
+import { UserPlus, AlertCircle, CheckCircle2, Loader2 } from '@/components/fin/icons'
 type InviteGroup = { id: string; name: string }
 type InviteInfo = { status: 'invalid' | 'expired' | 'full' | 'valid' | 'member'; group_id?: string; group_name?: string }
 

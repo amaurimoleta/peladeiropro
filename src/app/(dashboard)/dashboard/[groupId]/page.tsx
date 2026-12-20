@@ -1,8 +1,9 @@
 'use client'
 
 import Link from 'next/link'
-import { AlertTriangle, ArrowDownLeft, ArrowUpRight, CalendarPlus, ChevronRight, FileText, HandCoins, Lock, Receipt, Repeat, Wallet } from 'lucide-react'
+import { AlertTriangle, ArrowDownLeft, ArrowUpRight, CalendarPlus, ChevronRight, FileText, HandCoins, Lock, Receipt, Repeat, Wallet } from '@/components/fin/icons'
 import { useFinance } from '@/components/fin/finance-provider'
+import { Crest } from '@/components/fin/crest'
 import { Amount, Avatar, Chip, LoadingPage, Medal, Panel } from '@/components/fin/ui'
 import { addMonths, balanceUntil, buildReport, monthName, money, priceAt } from '@/lib/finance/core'
 import { isClosed, missingFees, pendingRecurring } from '@/lib/finance/actions'
@@ -35,7 +36,9 @@ export default function ResumoPage() {
 
       {/* Cartão-placar */}
       <section className="gradient-brand relative overflow-hidden rounded-[1.25rem] p-5 text-white shadow-lg sm:p-6">
-        <Wallet aria-hidden className="pointer-events-none absolute -right-6 -top-4 size-44 rotate-[-12deg] text-white/[0.07] sm:size-52" />
+        <div aria-hidden className="pointer-events-none absolute -right-16 -top-16 size-56 rounded-full border-2 border-white/[0.06]" />
+        <div aria-hidden className="pointer-events-none absolute -bottom-24 right-10 size-64 rounded-full border-2 border-white/[0.05]" />
+        <Crest name={data.group.name} crest={data.group.crest} size={64} className="absolute right-4 top-4 drop-shadow-lg sm:right-6 sm:top-6 sm:size-[76px]" />
         <div className="relative">
           <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-white/70">
             <span className="medal medal-sm medal-solid medal-gramado !size-7 !rounded-lg"><Wallet /></span>

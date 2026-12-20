@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { ArrowRight, Check, ChevronDown, Mic, Sparkles } from 'lucide-react'
+import { ArrowRight, Check, ChevronDown, Mic, Sparkles } from '@/components/fin/icons'
 import { Logo } from '@/components/shared/logo'
 
 // Página pública. Só promete o que o app faz hoje: nada de números de uso,

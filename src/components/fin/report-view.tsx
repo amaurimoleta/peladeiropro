@@ -1,15 +1,17 @@
 'use client'
 
 import { useState } from 'react'
-import { ArrowDownLeft, CalendarRange, ArrowUpRight, CircleDollarSign, Copy, Eye, EyeOff, Receipt, Scale, Ticket } from 'lucide-react'
+import { ArrowDownLeft, CalendarRange, ArrowUpRight, CircleDollarSign, Copy, Eye, EyeOff, Receipt, Scale, Ticket } from '@/components/fin/icons'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { type Report, monthName, money, reportToWhatsApp } from '@/lib/finance/core'
 import { Amount, Bars, Medal, MonthNav } from './ui'
+import { Crest, type CrestConfig } from './crest'
 import type { Month } from '@/lib/finance/core'
 
 interface Props {
   groupName: string
+  crest?: Partial<CrestConfig> | null
   report: Report
   month: Month
   onMonthChange: (m: Month) => void
@@ -23,7 +25,7 @@ interface Props {
 // Número sem "R$" (a tabela avisa a unidade no topo), para caber no celular.
 const num = (n: number) => (Math.round(n * 100) / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
-export function ReportView({ groupName, report, month, onMonthChange, maxMonth, shareLink, openNames, pix }: Props) {
+export function ReportView({ groupName, crest, report, month, onMonthChange, maxMonth, shareLink, openNames, pix }: Props) {
   const [showNames, setShowNames] = useState(false)
   const c = report.current
   const adimp = c.paidCount + c.openCount ? Math.round((c.paidCount / (c.paidCount + c.openCount)) * 100) : 0
@@ -46,10 +48,13 @@ export function ReportView({ groupName, report, month, onMonthChange, maxMonth, 
 
       {/* A conta do mês, no placar */}
       <section className="gradient-brand relative overflow-hidden rounded-[1.25rem] p-5 text-white shadow-lg sm:p-6" aria-label="Resultado do mês">
-        <Scale aria-hidden className="pointer-events-none absolute -right-6 -top-6 size-44 rotate-[-10deg] text-white/[0.07] sm:size-52" />
+        <div aria-hidden className="pointer-events-none absolute -right-16 -top-16 size-56 rounded-full border-2 border-white/[0.06]" />
+        <Crest name={groupName} crest={crest} size={56} className="absolute right-4 top-4 drop-shadow-lg sm:right-6 sm:top-5" />
         <p className="relative flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-white/70">
           <span className="medal medal-sm medal-solid medal-gramado !size-7 !rounded-lg"><Scale /></span>
           {monthName(month, { capital: true })}
+        </p>
+        <p className="relative mt-1 pr-16 font-heading text-lg font-extrabold leading-tight">{groupName}
         </p>
         <dl className="relative mt-4 grid gap-2 text-base">
           <div className="flex justify-between gap-3"><dt className="text-white/80">Saldo anterior</dt><dd className="whitespace-nowrap tabular-nums">{money(c.openingBalance)}</dd></div>
