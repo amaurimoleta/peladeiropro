@@ -5,12 +5,40 @@
 import { useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight, Shield, Trophy, Zap } from '@/components/fin/icons'
 import {
-  type Month, type ScoreFee, type ScoreMember, SCORE_LATE_DAYS,
-  addMonths, buildMatch, buildRanking, monthName, money,
+  type Month, type RankingRow, type ScoreFee, type ScoreMember, SCORE_LATE_DAYS,
+  addMonths, buildMatch, buildRanking, monthName, money, paidDate,
 } from '@/lib/finance/core'
 import { cn } from '@/lib/utils'
 
 export type PlacarFee = ScoreFee & { amount: number }
+
+/** Selos só positivos: o ranking é resenha, não vitrine de devedor. */
+export function rankingBadges(rows: RankingRow[], fees: PlacarFee[], today: string): Map<string, string[]> {
+  const out = new Map<string, string[]>()
+  const add = (id: string, b: string) => out.set(id, [...(out.get(id) || []), b])
+  const month = today.slice(0, 7)
+  const first = fees
+    .filter(f => f.reference_month === month && f.status === 'paid' && f.paid_at)
+    .map(f => ({ id: f.member_id, d: paidDate(f.paid_at!) }))
+    .sort((a, b) => a.d.localeCompare(b.d))[0]
+  if (first) add(first.id, 'Pagou primeiro')
+  for (const r of rows) {
+    const games = r.onTime + r.late + r.veryLate
+    if (games >= 3 && r.onTime === games && r.open === 0) add(r.member_id, '100% em dia')
+    else if (r.streak >= 3 && r.late + r.veryLate > 0 && r.open === 0) add(r.member_id, 'Virou o jogo')
+    if (r.streak >= 6) add(r.member_id, `${r.streak} seguidos`)
+  }
+  return out
+}
+
+function Badges({ list, center }: { list?: string[]; center?: boolean }) {
+  if (!list?.length) return null
+  return (
+    <span className={cn('mt-0.5 flex flex-wrap gap-1', center && 'justify-center')}>
+      {list.map(b => <span key={b} className="rounded-full bg-[#FFC400]/15 px-1.5 py-px text-[0.75rem] font-bold leading-tight text-[#FFD34D]">{b}</span>)}
+    </span>
+  )
+}
 
 function initials(name: string) {
   const p = name.trim().split(/\s+/)
@@ -32,8 +60,8 @@ export function MatchBoard({ fees, members, month, onMonth, today, maxMonth, act
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-64 bg-[radial-gradient(60%_70%_at_20%_30%,rgba(0,200,83,0.22),transparent),radial-gradient(60%_70%_at_80%_30%,rgba(255,0,57,0.16),transparent)]" />
       <div className="relative flex items-center justify-between gap-2">
         <button type="button" aria-label="Mês anterior" onClick={() => onMonth(addMonths(month, -1))} className="grid size-10 place-items-center rounded-xl bg-[#161A3D] hover:bg-[#262B5C]"><ChevronLeft className="size-4" /></button>
-        <p className="text-center text-[0.75rem] font-bold uppercase tracking-[0.14em] text-[#8A8FB8]">
-          {monthName(month, { capital: true, year: month.slice(0, 4) !== today.slice(0, 4) })} · <span className={r.phase === 'fim' ? 'text-[#8A8FB8]' : 'text-[#FFB020]'}>{PHASE[r.phase]}</span>
+        <p className="text-center text-[0.75rem] font-bold uppercase tracking-[0.14em] text-[#A3A8CC]">
+          {monthName(month, { capital: true, year: month.slice(0, 4) !== today.slice(0, 4) })} · <span className={r.phase === 'fim' ? 'text-[#A3A8CC]' : 'text-[#FFB020]'}>{PHASE[r.phase]}</span>
         </p>
         <button type="button" aria-label="Próximo mês" disabled={addMonths(month, 1) > maxMonth} onClick={() => onMonth(addMonths(month, 1))} className="grid size-10 place-items-center rounded-xl bg-[#161A3D] hover:bg-[#262B5C] disabled:opacity-30"><ChevronRight className="size-4" /></button>
       </div>
@@ -44,7 +72,7 @@ export function MatchBoard({ fees, members, month, onMonth, today, maxMonth, act
           <span className="font-heading text-[0.75rem] font-bold">Adimplentes</span>
         </div>
         <div className="flex items-center gap-2.5 font-heading text-[3.5rem] font-extrabold leading-none tabular-nums tracking-tight">
-          <span className="text-[#3DFF8E]">{r.paid}</span><span className="text-[2rem] text-[#4A4F7A]">×</span><span className="text-[#FF5C7A]">{r.open}</span>
+          <span key={`p${r.paid}`} className="goal-pop text-[#3DFF8E]">{r.paid}</span><span className="text-[2rem] text-[#4A4F7A]">×</span><span key={`o${r.open}`} className="goal-pop text-[#FF5C7A]">{r.open}</span>
         </div>
         <div className="grid justify-items-center gap-1.5">
           <span className="grid size-12 place-items-center rounded-2xl bg-[#FF0039]/15 text-[#FF5C7A]"><Shield className="size-7" /></span>
@@ -60,7 +88,7 @@ export function MatchBoard({ fees, members, month, onMonth, today, maxMonth, act
             {r.notDue > 0 && <i className="rounded-full bg-[#FFB020]/60" style={{ flex: r.notDue }} />}
             {r.waived > 0 && <i className="rounded-full bg-[#2A2F60]" style={{ flex: r.waived }} />}
           </div>
-          <div className="relative mt-1.5 flex flex-wrap justify-between gap-x-3 text-[0.75rem] tabular-nums text-[#8A8FB8]">
+          <div className="relative mt-1.5 flex flex-wrap justify-between gap-x-3 text-[0.75rem] tabular-nums text-[#A3A8CC]">
             <span>{money(r.paidAmount)} pagos</span>
             {r.notDue > 0 && <span>{r.notDue} a vencer</span>}
             {r.waived > 0 && <span>{r.waived} dispensado{r.waived > 1 ? 's' : ''}</span>}
@@ -81,15 +109,15 @@ export function MatchBoard({ fees, members, month, onMonth, today, maxMonth, act
       )}
 
       <div className="relative mt-4 rounded-2xl border border-white/[0.06] bg-[#161A3D] px-3.5 pb-1">
-        <h3 className="flex h-11 items-center justify-between font-heading text-[0.9375rem] font-bold">Lances da rodada <span className="font-sans text-[0.75rem] font-semibold text-[#8A8FB8]">data do pagamento</span></h3>
+        <h3 className="flex h-11 items-center justify-between font-heading text-[0.9375rem] font-bold">Lances da rodada <span className="font-sans text-[0.75rem] font-semibold text-[#A3A8CC]">data do pagamento</span></h3>
         {r.plays.length === 0 ? (
-          <p className="border-t border-white/[0.06] py-4 text-center text-[0.9375rem] text-[#8A8FB8]">Ninguém pagou ainda. Bola rolando.</p>
+          <p className="border-t border-white/[0.06] py-4 text-center text-[0.9375rem] text-[#A3A8CC]">Ninguém pagou ainda. Bola rolando.</p>
         ) : (
           <ul>
             {plays.map(p => (
               <li key={p.member_id} className="grid h-11 grid-cols-[1fr_3.25rem_auto] items-center gap-2 border-t border-white/[0.06]">
                 <span className="truncate text-[0.9375rem] font-semibold">{p.name}</span>
-                <span className="text-center text-[0.75rem] font-bold tabular-nums text-[#8A8FB8]">{fmtDay(p.date)}</span>
+                <span className="text-center text-[0.75rem] font-bold tabular-nums text-[#A3A8CC]">{fmtDay(p.date)}</span>
                 <span className={cn('rounded-full px-2 py-0.5 text-[0.75rem] font-bold',
                   p.kind === 'em_dia' ? 'bg-[#00C853]/15 text-[#3DFF8E]' : p.kind === 'atrasado' ? 'bg-[#FFB020]/15 text-[#FFC85C]' : 'bg-[#FF0039]/15 text-[#FF8FA3]')}>
                   {p.kind === 'em_dia' ? 'em dia · 3' : `${p.days_late}d · ${p.kind === 'atrasado' ? 1 : 0}`}
@@ -99,7 +127,7 @@ export function MatchBoard({ fees, members, month, onMonth, today, maxMonth, act
           </ul>
         )}
         {r.plays.length > 6 && (
-          <button type="button" onClick={() => setAll(!all)} className="flex h-10 w-full items-center justify-center border-t border-white/[0.06] text-[0.75rem] font-semibold text-[#8A8FB8] hover:text-white">
+          <button type="button" onClick={() => setAll(!all)} className="flex h-10 w-full items-center justify-center border-t border-white/[0.06] text-[0.75rem] font-semibold text-[#A3A8CC] hover:text-white">
             {all ? 'Ver menos' : `Ver os ${r.plays.length} lances`}
           </button>
         )}
@@ -120,6 +148,7 @@ export function RankingBoard({ fees, members, today }: { fees: PlacarFee[]; memb
   const [scope, setScope] = useState<string>(today.slice(0, 4))
   const [all, setAll] = useState(false)
   const rows = useMemo(() => buildRanking(fees, members, scope === 'geral' ? null : scope, today), [fees, members, scope, today])
+  const badges = useMemo(() => rankingBadges(rows, fees, today), [rows, fees, today])
   const ranked = rows.filter(r => r.points > 0 || r.onTime + r.late + r.veryLate > 0)
   const top = ranked.slice(0, 3)
   const rest = ranked.slice(3)
@@ -136,16 +165,16 @@ export function RankingBoard({ fees, members, today }: { fees: PlacarFee[]; memb
         <div role="tablist" className="flex rounded-xl bg-[#161A3D] p-[3px]">
           {opts.map(o => (
             <button key={o} role="tab" aria-selected={scope === o} onClick={() => setScope(o)}
-              className={cn('h-8 rounded-lg px-3 text-[0.75rem] font-bold', scope === o ? 'bg-[#262B5C] text-white' : 'text-[#8A8FB8]')}>
+              className={cn('h-8 rounded-lg px-3 text-[0.75rem] font-bold', scope === o ? 'bg-[#262B5C] text-white' : 'text-[#A3A8CC]')}>
               {o === 'geral' ? 'Geral' : o}
             </button>
           ))}
         </div>
       </div>
-      <p className="relative mt-1.5 text-[0.75rem] text-[#8A8FB8]">Em dia 3 pts · até {SCORE_LATE_DAYS} dias de atraso 1 pt · depois 0. Conta a data do pagamento.</p>
+      <p className="relative mt-1.5 text-[0.75rem] text-[#A3A8CC]">Em dia 3 pts · até {SCORE_LATE_DAYS} dias de atraso 1 pt · depois 0. Conta a data do pagamento.</p>
 
       {ranked.length === 0 ? (
-        <p className="relative mt-6 text-center text-[0.9375rem] text-[#8A8FB8]">Sem pagamentos neste período.</p>
+        <p className="relative mt-6 text-center text-[0.9375rem] text-[#A3A8CC]">Sem pagamentos neste período.</p>
       ) : (
         <>
           <div className="relative mt-5 grid grid-cols-[1fr_1.1fr_1fr] items-end gap-2" aria-label="Pódio">
@@ -156,9 +185,10 @@ export function RankingBoard({ fees, members, today }: { fees: PlacarFee[]; memb
                 <div key={r.member_id} className="grid justify-items-center gap-1.5">
                   <span className="grid size-12 place-items-center rounded-full border-2 bg-[#161A3D] font-heading text-[0.9375rem] font-extrabold" style={{ borderColor: s.color }}>{initials(r.name)}</span>
                   <span className="line-clamp-2 text-center text-[0.75rem] font-bold leading-tight">{r.name}</span>
+                  <Badges list={badges.get(r.member_id)} center />
                   <div className={cn('grid w-full content-start justify-items-center rounded-t-xl border-t-[3px] pt-2', s.h)} style={{ borderColor: s.color, background: `linear-gradient(180deg, ${s.color}33, ${s.color}0D)` }}>
                     <span className="font-heading text-[1.375rem] font-extrabold" style={{ color: s.color }}>{r.position}º</span>
-                    <span className="text-[0.75rem] text-[#8A8FB8]">{r.points} pts</span>
+                    <span className="text-[0.75rem] text-[#A3A8CC]">{r.points} pts</span>
                   </div>
                 </div>
               )
@@ -168,12 +198,13 @@ export function RankingBoard({ fees, members, today }: { fees: PlacarFee[]; memb
           {rest.length > 0 && (
             <ul className="relative mt-3 rounded-2xl border border-white/[0.06] bg-[#161A3D] px-3.5">
               {shown.map((r, i) => (
-                <li key={r.member_id} className={cn('grid h-[3.25rem] grid-cols-[1.75rem_2.125rem_1fr_auto] items-center gap-2.5', i > 0 && 'border-t border-white/[0.06]')}>
-                  <span className="text-center font-heading text-[0.9375rem] font-extrabold text-[#8A8FB8]">{r.position}</span>
+                <li key={r.member_id} className={cn('grid min-h-[3.25rem] grid-cols-[1.75rem_2.125rem_1fr_auto] items-center gap-2.5 py-2', i > 0 && 'border-t border-white/[0.06]')}>
+                  <span className="text-center font-heading text-[0.9375rem] font-extrabold text-[#A3A8CC]">{r.position}</span>
                   <span className={cn('grid size-[2.125rem] place-items-center rounded-[0.6rem] text-[0.75rem] font-bold', r.open > 0 ? 'bg-[#FF0039]/15 text-[#FF5C7A]' : 'bg-[#00C853]/15 text-[#3DFF8E]')}>{initials(r.name)}</span>
                   <span className="min-w-0">
                     <span className="block truncate text-[0.9375rem] font-semibold">{r.name}</span>
-                    <span className="block truncate text-[0.75rem] text-[#8A8FB8]">
+                    <Badges list={badges.get(r.member_id)} />
+                    <span className="block truncate text-[0.75rem] text-[#A3A8CC]">
                       {r.onTime} em dia{r.late ? ` · ${r.late} até ${SCORE_LATE_DAYS}d` : ''}{r.veryLate ? ` · ${r.veryLate} muito atrasado${r.veryLate > 1 ? 's' : ''}` : ''}{r.open ? ` · ${r.open} devendo` : ''}
                     </span>
                   </span>
@@ -182,7 +213,7 @@ export function RankingBoard({ fees, members, today }: { fees: PlacarFee[]; memb
               ))}
               {rest.length > 7 && (
                 <li className="border-t border-white/[0.06]">
-                  <button type="button" onClick={() => setAll(!all)} className="flex h-10 w-full items-center justify-center text-[0.75rem] font-semibold text-[#8A8FB8] hover:text-white">{all ? 'Ver menos' : `Ver todos os ${ranked.length}`}</button>
+                  <button type="button" onClick={() => setAll(!all)} className="flex h-10 w-full items-center justify-center text-[0.75rem] font-semibold text-[#A3A8CC] hover:text-white">{all ? 'Ver menos' : `Ver todos os ${ranked.length}`}</button>
                 </li>
               )}
             </ul>
@@ -195,7 +226,7 @@ export function RankingBoard({ fees, members, today }: { fees: PlacarFee[]; memb
             </div>
           )}
           {zero.length > 0 && (
-            <p className="relative mt-3 text-[0.75rem] text-[#8A8FB8]">Zerados e devendo: {zero.map(z => z.name).join(', ')}.</p>
+            <p className="relative mt-3 text-[0.75rem] text-[#A3A8CC]">Zerados e devendo: {zero.map(z => z.name).join(', ')}.</p>
           )}
         </>
       )}

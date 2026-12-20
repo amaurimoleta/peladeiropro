@@ -1,10 +1,11 @@
 'use client'
 
 import Link from 'next/link'
-import { AlertTriangle, ArrowDownLeft, ArrowUpRight, CalendarPlus, ChevronRight, FileText, HandCoins, Lock, Receipt, Repeat, Trophy, Wallet } from '@/components/fin/icons'
+import { AlertTriangle, ArrowDownLeft, ArrowUpRight, CalendarPlus, ChevronRight, FileText, HandCoins, Lock, Receipt, Repeat, TrendUp, Trophy, Wallet } from '@/components/fin/icons'
 import { useFinance } from '@/components/fin/finance-provider'
 import { Crest } from '@/components/fin/crest'
 import { InstallHint } from '@/components/fin/install-hint'
+import { BalanceChart } from '@/components/fin/charts'
 import { Amount, Avatar, Chip, LoadingPage, Medal, Panel } from '@/components/fin/ui'
 import { addMonths, balanceUntil, buildMatch, buildReport, monthName, money, paidDate, priceAt } from '@/lib/finance/core'
 import { isClosed, missingFees, pendingRecurring } from '@/lib/finance/actions'
@@ -107,10 +108,10 @@ export default function ResumoPage() {
           <span className="relative grid size-11 shrink-0 place-items-center rounded-xl bg-[#FFC400]/15 text-[#FFC400]"><Trophy className="size-6" /></span>
           <span className="relative min-w-0 flex-1">
             <span className="block truncate font-heading text-[0.9375rem] font-bold">Placar de {monthName(thisMonth, { year: false })}</span>
-            <span className="block truncate text-[0.75rem] text-[#8A8FB8]">Adimplentes × inadimplentes</span>
+            <span className="block truncate text-[0.75rem] text-[#A3A8CC]">Adimplentes × inadimplentes</span>
           </span>
-          <span className="relative font-heading text-[2rem] font-extrabold tabular-nums leading-none"><span className="text-[#3DFF8E]">{placar.paid}</span><span className="mx-1 text-base text-[#4A4F7A]">×</span><span className="text-[#FF5C7A]">{placar.open}</span></span>
-          <ChevronRight className="relative size-5 text-[#8A8FB8]" />
+          <span className="relative font-heading text-[2rem] font-extrabold tabular-nums leading-none"><span key={`p${placar.paid}`} className="goal-pop text-[#3DFF8E]">{placar.paid}</span><span className="mx-1 text-base text-[#4A4F7A]">×</span><span key={`o${placar.open}`} className="goal-pop text-[#FF5C7A]">{placar.open}</span></span>
+          <ChevronRight className="relative size-5 text-[#A3A8CC]" />
         </Link>
       )}
 
@@ -181,6 +182,10 @@ export default function ResumoPage() {
           {' '}<Link href={`${base}/cobrancas?aba=avulsos`} className="font-semibold txt-gramado hover:underline">Ver avulsos</Link>
         </p>
       )}
+      <Panel icon={TrendUp} tone="gramado" title="Saldo mês a mês">
+        <BalanceChart ledger={ledger} month={thisMonth} />
+      </Panel>
+
       <InstallHint />
     </div>
   )

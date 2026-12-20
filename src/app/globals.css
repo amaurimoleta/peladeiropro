@@ -130,7 +130,7 @@
   --secondary: #1E2350;
   --secondary-foreground: #EDEEF7;
   --muted: #1E2350;
-  --muted-foreground: #8A8FB8;
+  --muted-foreground: #A3A8CC;
   --accent: #262B5C;
   --accent-foreground: #EDEEF7;
   --destructive: #FF5C7A;
@@ -486,3 +486,13 @@ svg.lucide { stroke-width: 2.2px; }
   body.print-receipt .receipt-sheet, body.print-receipt .receipt-sheet * { visibility: visible; }
   body.print-receipt .receipt-sheet { position: fixed; top: 0; left: 0; width: 100%; max-width: 120mm; box-shadow: none; }
 }
+
+/* Placar: o número "pula" quando muda (gol). Curto, e desliga para quem pede menos movimento. */
+@keyframes goal-pop {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.28); text-shadow: 0 0 22px currentColor; }
+  100% { transform: scale(1); }
+}
+.goal-pop { display: inline-block; animation: goal-pop 420ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+@media (prefers-reduced-motion: reduce) { .goal-pop { animation: none; } }
+

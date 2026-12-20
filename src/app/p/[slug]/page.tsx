@@ -70,8 +70,8 @@ export default function PublicReportPage() {
         {state.data && (
           <Link href={`/p/${slug}/placar`} className="lift mt-5 flex items-center gap-3 rounded-2xl bg-[#0D0F26] p-4 text-[#EDEEF7] shadow-lg">
             <span className="grid size-10 place-items-center rounded-xl bg-[#FFC400]/15 text-[#FFC400]"><Trophy className="size-5" /></span>
-            <span className="flex-1"><b className="block font-heading text-base">Placar e ranking dos pagadores</b><span className="text-[0.75rem] text-[#8A8FB8]">Adimplentes × inadimplentes do mês</span></span>
-            <ChevronRight className="size-5 text-[#8A8FB8]" />
+            <span className="flex-1"><b className="block font-heading text-base">Placar e ranking dos pagadores</b><span className="text-[0.75rem] text-[#A3A8CC]">Adimplentes × inadimplentes do mês</span></span>
+            <ChevronRight className="size-5 text-[#A3A8CC]" />
           </Link>
         )}
         <p className="mt-8 text-center text-sm text-muted-foreground">Feito com PeladeiroPro · gestão financeira de peladas</p>

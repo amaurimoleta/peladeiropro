@@ -188,10 +188,26 @@ export function FilterChips<T extends string>({ value, onChange, options }: { va
   )
 }
 
-export function Empty({ title, text, action, icon }: { title: string; text?: string; action?: React.ReactNode; icon?: LucideIcon }) {
+/** Ilustração das telas vazias: meio-campo com a bola parada e a marca do pênalti. */
+function EmptyField() {
+  return (
+    <svg viewBox="0 0 160 84" className="mx-auto mb-3 h-20 w-auto" aria-hidden>
+      <rect x="4" y="4" width="152" height="76" rx="10" className="fill-[#00C853]/[0.08] stroke-[#00C853]/40" strokeWidth="1.5" />
+      <line x1="80" y1="4" x2="80" y2="80" className="stroke-[#00C853]/40" strokeWidth="1.5" />
+      <circle cx="80" cy="42" r="16" fill="none" className="stroke-[#00C853]/40" strokeWidth="1.5" />
+      <rect x="4" y="24" width="20" height="36" fill="none" className="stroke-[#00C853]/40" strokeWidth="1.5" />
+      <rect x="136" y="24" width="20" height="36" fill="none" className="stroke-[#00C853]/40" strokeWidth="1.5" />
+      <circle cx="80" cy="42" r="7.5" className="fill-white stroke-[#0D0F26] dark:stroke-[#0D0F26]" strokeWidth="1.2" />
+      <path d="M80 37.5l3 2.2-1.1 3.5h-3.8L77 39.7z" className="fill-[#0D0F26]" />
+    </svg>
+  )
+}
+
+/** icon é aceito por compatibilidade; a ilustração do campo substitui o ícone. */
+export function Empty({ title, text, action }: { title: string; text?: string; action?: React.ReactNode; icon?: LucideIcon }) {
   return (
     <div className="rounded-2xl border border-dashed p-5 text-center">
-      {icon && <Medal icon={icon} tone="neutro" size="lg" className="mx-auto mb-3" />}
+      <EmptyField />
       <p className="text-base font-semibold">{title}</p>
       {text && <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">{text}</p>}
       {action && <div className="mt-4 flex justify-center">{action}</div>}

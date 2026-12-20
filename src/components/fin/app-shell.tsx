@@ -66,7 +66,7 @@ export function AppShell({ groupId, groupName, groups, userName, isMaster, child
               )}
             >
               <Crest name={groupName} crest={crest} size={30} />
-              <span className="truncate text-sm font-bold">{groupName.trim()}</span>
+              <span className="line-clamp-2 text-[0.75rem] font-bold leading-tight min-[400px]:text-sm">{groupName.trim()}</span>
               {groups.length > 1 && <ChevronDown className="size-4 shrink-0 opacity-80" />}
             </button>
             {switcherOpen && (
@@ -187,7 +187,7 @@ export function AppShell({ groupId, groupName, groups, userName, isMaster, child
           </div>
         </aside>
 
-        <main className="min-w-0 flex-1 pb-28 pt-5 min-[450px]:pb-12 lg:pt-8 print:!p-0">{children}</main>
+        <main className="min-w-0 flex-1 pb-[calc(7.5rem+env(safe-area-inset-bottom))] pt-5 min-[450px]:pb-12 lg:pt-8 print:!p-0">{children}</main>
       </div>
 
       {/* Trilho lateral direito, em azul da marca: iPhone Duo (fechado e aberto), dobráveis, iPad e celular deitado */}

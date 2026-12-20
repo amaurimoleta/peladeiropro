@@ -113,14 +113,14 @@ export default function RelatorioAnualPage() {
         {planned > 0 ? (
           <>
             <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-              <span className="flex items-center gap-1.5"><span className="size-3 rounded-sm bg-[#2D3278]" /> Previsto ({money(planned)}/mês)</span>
+              <span className="flex items-center gap-1.5"><span className="size-3 rounded-sm bg-[#2D3278] dark:bg-[#6C74E0]" /> Previsto ({money(planned)}/mês)</span>
               <span className="flex items-center gap-1.5"><span className="size-3 rounded-sm bg-[#FF0039]" /> Acima do previsto</span>
               <span className="flex items-center gap-1.5"><span className="size-3 rounded-sm bg-brand-green" /> Dentro do previsto</span>
             </div>
             <div className="grid items-end gap-1 sm:gap-2" style={{ height: 150, gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }} role="img" aria-label={`Despesas de cada mês comparadas ao previsto de ${money(planned)}.`}>
               {y.months.map(m => (
                 <div key={m.month} className="flex h-full items-end justify-center gap-0.5" title={`${monthName(m.month)}: previsto ${money(planned)}, realizado ${money(m.expenses)}`}>
-                  <div className="w-1/3 max-w-4 rounded-t bg-[#2D3278]" style={{ height: `${(planned / maxPlan) * 100}%` }} />
+                  <div className="w-1/3 max-w-4 rounded-t bg-[#2D3278] dark:bg-[#6C74E0]" style={{ height: `${(planned / maxPlan) * 100}%` }} />
                   <div className={`w-1/3 max-w-4 rounded-t ${m.expenses > planned ? 'bg-[#FF0039]' : 'bg-brand-green'}`} style={{ height: `${Math.max(1, (m.expenses / maxPlan) * 100)}%` }} />
                 </div>
               ))}
