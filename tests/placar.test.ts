@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { feePoints, daysLate, paidDate, buildMatch, buildRanking, type ScoreFee } from '../src/lib/finance/core.ts'
+import { feePoints, daysLate, paidDate, buildMatch, buildRanking, fairRating, type ScoreFee } from '../src/lib/finance/core.ts'
 
 const f = (member_id: string, m: string, status: ScoreFee['status'], paid?: string): ScoreFee & { amount: number } =>
   ({ member_id, reference_month: m, due_date: `${m}-10`, status, paid_at: paid ? new Date(paid + 'T12:00:00-03:00').toISOString() : null, amount: 85 })
@@ -45,4 +45,24 @@ test('desempate: quem paga mais cedo fica na frente', () => {
   const fees = [f('a', '2026-11', 'paid', '2026-11-09'), f('b', '2026-11', 'paid', '2026-11-02')]
   const r = buildRanking(fees, members, '2026', '2026-12-20')
   assert.deepEqual(r.map(x => [x.name, x.position]), [['Bia', 1], ['Ana', 2]])
+})
+
+test('nota justa: dispensa não pesa, erro antigo pesa menos e tempo de casa dá bônus', () => {
+  // Veterano: 24 meses em dia + 3 meses de DM + 1 atraso grande há 20 meses.
+  const vet: ReturnType<typeof f>[] = []
+  for (let i = 0; i < 24; i++) {
+    const d = new Date(Date.UTC(2024, 11 + i, 1)); const ym = d.toISOString().slice(0, 7)
+    vet.push(i === 4 ? f('v', ym, 'paid', `${ym}-28`) : f('v', ym, 'paid', `${ym}-05`))
+  }
+  vet.push(f('v', '2026-09', 'waived'), f('v', '2026-10', 'waived'), f('v', '2026-11', 'dm_leave'))
+  const rv = fairRating(vet, '2026-12-20')
+  assert.equal(rv.months, 24)
+  assert.equal(rv.tenure, 27)
+  assert.ok(rv.rating >= 96, `veterano ${rv.rating}`)
+  // Novato: 2 meses em dia. Nota alta, mas sem bônus de casa.
+  const rn = fairRating([f('n', '2026-11', 'paid', '2026-11-05'), f('n', '2026-12', 'paid', '2026-12-05')], '2026-12-20')
+  assert.equal(rn.rating, 95)
+  assert.ok(rv.rating > rn.rating)
+  // Só dispensas: sem nota.
+  assert.equal(fairRating([f('x', '2026-11', 'waived')], '2026-12-20').months, 0)
 })

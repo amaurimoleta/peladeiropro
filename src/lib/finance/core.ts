@@ -464,7 +464,48 @@ export interface RankingRow {
   streak: number
   /** Soma dos dias pagos antes do vencimento (desempate: quem paga mais cedo fica na frente). */
   earlyDays: number
+  /** Nota justa de 40 a 99 (ver fairRating). */
+  rating: number
+  /** Meses que contam na nota (vencidos ou pagos, sem dispensas). */
+  months: number
+  /** Meses de casa no período, contando os dispensados (DM, viagem, afastado). */
+  tenure: number
   position: number
+}
+
+/** Meses entre a referência e hoje (0 = mês atual). */
+function monthsAgo(ref: Month, today: string): number {
+  const [y, m] = ref.split('-').map(Number)
+  const [ty, tm] = today.slice(0, 7).split('-').map(Number)
+  return (ty - y) * 12 + (tm - m)
+}
+
+export const RATING_RECENT_MONTHS = 12
+export const RATING_OLD_WEIGHT = 0.5
+export const RATING_TENURE_STEP = 6
+export const RATING_TENURE_MAX = 4
+export const GOLD_MIN_MONTHS = 6
+
+/**
+ * Nota justa, de 40 a 99:
+ * - cada mês vale 1 (em dia), 1/3 (até 10 dias) ou 0 (depois disso ou em aberto);
+ * - dispensas (DM, viagem, afastado) não entram: não ajudam nem atrapalham;
+ * - aproveitamento = média ponderada; os últimos 12 meses pesam 1 e os mais antigos 0,5,
+ *   para um erro antigo não marcar o veterano para sempre;
+ * - nota = 40 + 55 × aproveitamento + bônus de casa (+1 a cada 6 meses no grupo, até +4).
+ */
+export function fairRating(list: ScoreFee[], today: string): { rating: number; months: number; tenure: number } {
+  const tenure = list.filter(f => f.status === 'paid' || f.due_date.slice(0, 10) < today).length
+  const counted = list.filter(f => f.status !== 'waived' && f.status !== 'dm_leave' && (f.status === 'paid' || f.due_date.slice(0, 10) < today))
+  if (!counted.length) return { rating: 0, months: 0, tenure }
+  let num = 0, den = 0
+  for (const f of counted) {
+    const w = monthsAgo(f.reference_month, today) < RATING_RECENT_MONTHS ? 1 : RATING_OLD_WEIGHT
+    num += w * (feePoints(f) / SCORE_ON_TIME)
+    den += w
+  }
+  const bonus = Math.min(RATING_TENURE_MAX, Math.floor(tenure / RATING_TENURE_STEP))
+  return { rating: Math.min(99, Math.round(40 + 55 * (num / den) + bonus)), months: counted.length, tenure }
 }
 
 /** Ranking dos pagadores. year = 'AAAA' para o ano; null para todos os meses. */
@@ -477,7 +518,8 @@ export function buildRanking(fees: ScoreFee[], members: ScoreMember[], year: str
   }
   const rows: RankingRow[] = members.map(m => {
     const list = (byMember.get(m.id) || []).filter(f => f.status !== 'waived' && f.status !== 'dm_leave').sort((a, b) => a.reference_month.localeCompare(b.reference_month))
-    const row: RankingRow = { member_id: m.id, name: m.name, points: 0, onTime: 0, late: 0, veryLate: 0, open: 0, streak: 0, earlyDays: 0, position: 0 }
+    const fr = fairRating(byMember.get(m.id) || [], today)
+    const row: RankingRow = { member_id: m.id, name: m.name, points: 0, onTime: 0, late: 0, veryLate: 0, open: 0, streak: 0, earlyDays: 0, rating: fr.rating, months: fr.months, tenure: fr.tenure, position: 0 }
     for (const f of list) {
       if (f.status === 'paid' && f.paid_at) {
         const p = feePoints(f)
@@ -495,7 +537,7 @@ export function buildRanking(fees: ScoreFee[], members: ScoreMember[], year: str
     }
     return row
   })
-  const tie = (a: RankingRow, b: RankingRow) => b.points - a.points || b.onTime - a.onTime || a.open - b.open || b.streak - a.streak || b.earlyDays - a.earlyDays
+  const tie = (a: RankingRow, b: RankingRow) => b.rating - a.rating || b.points - a.points || b.onTime - a.onTime || a.open - b.open || b.streak - a.streak || b.earlyDays - a.earlyDays
   rows.sort((a, b) => tie(a, b) || a.name.localeCompare(b.name, 'pt-BR'))
   rows.forEach((r, i) => {
     const prev = rows[i - 1]
