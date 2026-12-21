@@ -107,7 +107,7 @@ export function PlayerCard({ name, nickname, positionLabel, stats, groupName, cr
           {photoUrl
             // eslint-disable-next-line @next/next/no-img-element
             ? <img src={photoUrl} alt="" className="size-full rounded-[inherit] object-cover object-top" />
-            : <PlayerToon name={name} shirt={g.from} trim={g.accent} />}
+            : <PlayerToon name={name} shirt={g.from} trim={g.accent} badge={<Crest name={groupName} crest={crest} size={19 * s} />} />}
         </div>
 
         {/* nota, posição, brasão, ranking */}
