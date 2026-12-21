@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { BadgeDollarSign, Copy, PaintBrush, Plus, Repeat, Settings2, Shapes, Users } from '@/components/fin/icons'
-import { CREST_PALETTES, CREST_PATTERNS, Crest, type CrestConfig, resolveCrest } from '@/components/fin/crest'
+import { CREST_EMBLEMS, CREST_PALETTES, CREST_PATTERNS, CREST_PRESETS, CREST_SHAPES, Crest, type CrestConfig, resolveCrest } from '@/components/fin/crest'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -74,36 +74,88 @@ function Brasao() {
 function CrestForm({ initial, name, onClose, save }: { initial: CrestConfig; name: string; onClose: () => void; save: (c: CrestConfig) => Promise<unknown> }) {
   const [c, setC] = useState(initial)
   const { busy, run } = useRun()
-  const opt = (on: boolean) => `flex h-11 items-center justify-center gap-2 rounded-xl border text-sm font-semibold transition-colors ${on ? 'border-brand-green bg-brand-green/10 txt-gramado' : 'hover:bg-muted'}`
+  const set = (p: Partial<CrestConfig>) => setC(prev => ({ ...prev, ...p }))
+  const tile = (on: boolean) => `grid justify-items-center gap-1 rounded-xl border p-2 text-[0.75rem] font-semibold transition-colors ${on ? 'border-brand-green bg-brand-green/10 txt-gramado' : 'hover:bg-muted'}`
+  const label = 'text-sm font-semibold text-muted-foreground'
+  const year = c.year && !/^\d{4}$/.test(c.year) ? 'Use 4 números, como 2019.' : undefined
   return (
-    <div className="grid gap-4">
-      <div className="grid place-items-center py-1"><Crest name={name} crest={c} size={120} className="drop-shadow-lg" /></div>
-      <Field label="Sigla"><Input value={c.mono} maxLength={3} onChange={e => setC({ ...c, mono: e.target.value.toUpperCase() })} /></Field>
+    <div className="grid gap-5">
+      <div className="sticky top-0 z-10 -mx-1 grid place-items-center bg-popover/95 py-2 backdrop-blur"><Crest name={name} crest={c} size={120} className="drop-shadow-lg" /></div>
+
       <div className="grid gap-2">
-        <span className="text-sm font-semibold text-muted-foreground">Formato</span>
-        <div className="grid grid-cols-2 gap-2">
-          {(['escudo', 'redondo'] as const).map(v => <button key={v} type="button" aria-pressed={c.shape === v} className={opt(c.shape === v)} onClick={() => setC({ ...c, shape: v })}>{v === 'escudo' ? 'Escudo' : 'Redondo'}</button>)}
+        <span className={label}>Modelos prontos</span>
+        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+          {CREST_PRESETS.map(p => (
+            <button key={p.name} type="button" className={`${tile(false)} w-[5.5rem] shrink-0`} onClick={() => set(p.crest)}>
+              <Crest name={name} crest={{ ...p.crest, mono: c.mono, year: c.year }} size={52} />
+              <span className="leading-tight">{p.name}</span>
+            </button>
+          ))}
         </div>
       </div>
+
       <div className="grid gap-2">
-        <span className="text-sm font-semibold text-muted-foreground">Cores</span>
+        <span className={label}>Formato</span>
+        <div className="grid grid-cols-3 gap-2 min-[420px]:grid-cols-5">
+          {CREST_SHAPES.map(o => (
+            <button key={o.value} type="button" aria-pressed={c.shape === o.value} className={tile(c.shape === o.value)} onClick={() => set({ shape: o.value })}>
+              <Crest name={name} crest={{ ...c, shape: o.value }} size={44} />{o.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid gap-2">
+        <span className={label}>Cores</span>
         <div className="flex flex-wrap gap-2">
           {Object.entries(CREST_PALETTES).map(([k, p]) => (
-            <button key={k} type="button" aria-label={p.name} aria-pressed={c.palette === k} onClick={() => setC({ ...c, palette: k })} className={`grid size-11 place-items-center rounded-xl border-2 bg-muted ${c.palette === k ? 'border-brand-green' : 'border-transparent'}`}>
+            <button key={k} type="button" aria-label={p.name} title={p.name} aria-pressed={c.palette === k} onClick={() => set({ palette: k })} className={`grid size-11 place-items-center rounded-xl border-2 bg-muted ${c.palette === k ? 'border-brand-green' : 'border-transparent'}`}>
               <svg viewBox="0 0 20 20" width="26" height="26" aria-hidden><circle cx="10" cy="10" r="9" fill={p.a} /><path d="M10 1a9 9 0 0 1 0 18z" fill={p.b} /></svg>
             </button>
           ))}
         </div>
       </div>
+
       <div className="grid gap-2">
-        <span className="text-sm font-semibold text-muted-foreground">Desenho</span>
-        <div className="grid grid-cols-3 gap-2">
-          {CREST_PATTERNS.map(p => <button key={p.value} type="button" aria-pressed={c.pattern === p.value} className={opt(c.pattern === p.value)} onClick={() => setC({ ...c, pattern: p.value })}>{p.label}</button>)}
+        <span className={label}>Desenho</span>
+        <div className="grid grid-cols-3 gap-2 min-[420px]:grid-cols-5">
+          {CREST_PATTERNS.map(o => (
+            <button key={o.value} type="button" aria-pressed={c.pattern === o.value} className={tile(c.pattern === o.value)} onClick={() => set({ pattern: o.value })}>
+              <Crest name={name} crest={{ ...c, pattern: o.value, emblem: 'nenhum', stars: 0, year: '' }} size={40} />{o.label}
+            </button>
+          ))}
         </div>
       </div>
+
+      <div className="grid gap-2">
+        <span className={label}>Símbolo</span>
+        <div className="grid grid-cols-4 gap-2">
+          {CREST_EMBLEMS.map(o => (
+            <button key={o.value} type="button" aria-pressed={c.emblem === o.value} className={tile(c.emblem === o.value)} onClick={() => set({ emblem: o.value })}>
+              <Crest name={name} crest={{ ...c, emblem: o.value, year: '' }} size={44} />{o.label}
+            </button>
+          ))}
+        </div>
+        <p className="text-[0.75rem] text-muted-foreground">Com símbolo, a sigla vai para a faixa de baixo.</p>
+      </div>
+
+      <div className="grid gap-2">
+        <span className={label}>Estrelas (títulos)</span>
+        <div className="grid grid-cols-4 gap-2">
+          {[0, 1, 2, 3].map(n => (
+            <button key={n} type="button" aria-pressed={c.stars === n} className={`${tile(c.stars === n)} h-11 place-content-center text-sm`} onClick={() => set({ stars: n })}>{n === 0 ? 'Nenhuma' : '★'.repeat(n)}</button>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Sigla"><Input value={c.mono} maxLength={3} onChange={e => set({ mono: e.target.value.toUpperCase() })} /></Field>
+        <Field label="Ano de fundação" hint={year ?? 'Opcional'}><Input inputMode="numeric" value={c.year} maxLength={4} placeholder="2019" onChange={e => set({ year: e.target.value.replace(/\D/g, '') })} /></Field>
+      </div>
+
       <div className="grid grid-cols-2 gap-2">
         <Button variant="outline" onClick={onClose}>Cancelar</Button>
-        <Button disabled={busy || !c.mono.trim()} className="btn-modern-green text-brand-navy" onClick={() => run(() => save({ ...c, mono: c.mono.trim() }), 'Brasão salvo', onClose)}>Salvar brasão</Button>
+        <Button disabled={busy || !c.mono.trim() || !!year} className="btn-modern-green text-brand-navy" onClick={() => run(() => save({ ...c, mono: c.mono.trim() }), 'Brasão salvo', onClose)}>Salvar brasão</Button>
       </div>
     </div>
   )

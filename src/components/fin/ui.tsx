@@ -63,7 +63,7 @@ export function Panel({ title, action, children, className, icon, tone = 'navy' 
         <div className="mb-4 flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
             {icon && <Medal icon={icon} tone={tone} size="sm" />}
-            {title && <h2 className="min-w-0 text-base font-bold text-brand-navy dark:text-white">{title}</h2>}
+            {title && <h2 className="min-w-0 text-[1.25rem] font-extrabold leading-6 text-brand-navy dark:text-white">{title}</h2>}
           </div>
           {action && <div className="shrink-0 whitespace-nowrap">{action}</div>}
         </div>
@@ -113,7 +113,7 @@ export function Modal({ open, onOpenChange, title, description, children }: { op
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto p-5 sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="text-lg font-bold text-brand-navy dark:text-white">{title}</DialogTitle>
+          <DialogTitle className="text-[1.25rem] font-extrabold text-brand-navy dark:text-white">{title}</DialogTitle>
           {description && <DialogDescription className="text-sm">{description}</DialogDescription>}
         </DialogHeader>
         {children}

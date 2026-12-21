@@ -17,7 +17,7 @@ const dueDate = (m: Month, day: number) => `${m}-${String(Math.min(Math.max(day 
 
 /** Mensalistas que devem pagar no mês m. */
 /** Salva o brasão do grupo (formato, cores, desenho e sigla). */
-export async function saveCrest(sb: SupabaseClient, data: FinData, crest: { shape: string; palette: string; pattern: string; mono: string }) {
+export async function saveCrest(sb: SupabaseClient, data: FinData, crest: { shape: string; palette: string; pattern: string; mono: string; emblem: string; stars: number; year: string }) {
   check(await sb.from('groups').update({ crest }).eq('id', data.group.id))
 }
 

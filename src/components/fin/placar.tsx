@@ -109,7 +109,7 @@ export function MatchBoard({ fees, members, month, onMonth, today, maxMonth, act
       )}
 
       <div className="relative mt-4 rounded-2xl border border-white/[0.06] bg-[#161A3D] px-3.5 pb-1">
-        <h3 className="flex h-11 items-center justify-between font-heading text-[0.9375rem] font-bold">Lances da rodada <span className="font-sans text-[0.75rem] font-semibold text-[#A3A8CC]">data do pagamento</span></h3>
+        <h3 className="flex h-11 items-center justify-between font-heading text-[1.25rem] font-extrabold">Lances da rodada <span className="font-sans text-[0.75rem] font-semibold text-[#A3A8CC]">data do pagamento</span></h3>
         {r.plays.length === 0 ? (
           <p className="border-t border-white/[0.06] py-4 text-center text-[0.9375rem] text-[#A3A8CC]">Ninguém pagou ainda. Bola rolando.</p>
         ) : (

@@ -1,15 +1,20 @@
 'use client'
 
-// Brasão do grupo: escudo ou redondo, com sigla, cores e desenho escolhidos em Grupo.
+// Brasão do grupo: formato, cores, desenho, símbolo, estrelas, sigla e ano, escolhidos em Grupo.
+// Os formatos seguem silhuetas comuns de escudos de clube (inglês, americano, ibérico…), sem copiar nenhum.
 import { useId } from 'react'
 
-export type CrestShape = 'escudo' | 'redondo'
-export type CrestPattern = 'liso' | 'faixa' | 'listras' | 'divisa' | 'meio'
+export type CrestShape = 'escudo' | 'ingles' | 'moderno' | 'iberico' | 'coroa' | 'redondo' | 'oval' | 'hexagono' | 'losango'
+export type CrestPattern = 'liso' | 'faixa' | 'listras' | 'barras' | 'divisa' | 'meio' | 'quartos' | 'cruz' | 'xadrez' | 'centro'
+export type CrestEmblem = 'nenhum' | 'bola' | 'estrela' | 'coroa' | 'raio' | 'chama' | 'lua' | 'trofeu'
 export interface CrestConfig {
   shape: CrestShape
   palette: string
   pattern: CrestPattern
   mono: string
+  emblem: CrestEmblem
+  stars: number
+  year: string
 }
 
 export const CREST_PALETTES: Record<string, { a: string; b: string; c: string; name: string }> = {
@@ -19,13 +24,58 @@ export const CREST_PALETTES: Record<string, { a: string; b: string; c: string; n
   ouro: { a: '#1B1F4B', b: '#F2B705', c: '#FFFFFF', name: 'Azul e ouro' },
   carvao: { a: '#16181D', b: '#FFFFFF', c: '#FFFFFF', name: 'Preto e branco' },
   celeste: { a: '#1E6FD9', b: '#FFFFFF', c: '#FFFFFF', name: 'Celeste' },
+  vinho: { a: '#6D1A36', b: '#7EC8E3', c: '#FFFFFF', name: 'Vinho e celeste' },
+  laranja: { a: '#E8590C', b: '#16181D', c: '#FFFFFF', name: 'Laranja e preto' },
+  roxo: { a: '#4B1F7A', b: '#F2B705', c: '#FFFFFF', name: 'Roxo e ouro' },
+  floresta: { a: '#0F4D2E', b: '#E9C46A', c: '#FFFFFF', name: 'Verde e ouro' },
+  royal: { a: '#0B3D91', b: '#C8102E', c: '#FFFFFF', name: 'Azul e vermelho' },
+  areia: { a: '#F4EBD0', b: '#8B1E2D', c: '#8B1E2D', name: 'Creme e grená' },
 }
+
+export const CREST_SHAPES: { value: CrestShape; label: string }[] = [
+  { value: 'escudo', label: 'Clássico' },
+  { value: 'ingles', label: 'Inglês' },
+  { value: 'moderno', label: 'Americano' },
+  { value: 'iberico', label: 'Ibérico' },
+  { value: 'coroa', label: 'Coroa' },
+  { value: 'redondo', label: 'Redondo' },
+  { value: 'oval', label: 'Oval' },
+  { value: 'hexagono', label: 'Hexágono' },
+  { value: 'losango', label: 'Losango' },
+]
 export const CREST_PATTERNS: { value: CrestPattern; label: string }[] = [
   { value: 'liso', label: 'Liso' },
   { value: 'faixa', label: 'Faixa' },
   { value: 'listras', label: 'Listras' },
+  { value: 'barras', label: 'Barras' },
   { value: 'divisa', label: 'Divisa' },
   { value: 'meio', label: 'Meio a meio' },
+  { value: 'quartos', label: 'Quartos' },
+  { value: 'cruz', label: 'Cruz' },
+  { value: 'xadrez', label: 'Xadrez' },
+  { value: 'centro', label: 'Faixa central' },
+]
+export const CREST_EMBLEMS: { value: CrestEmblem; label: string }[] = [
+  { value: 'nenhum', label: 'Só a sigla' },
+  { value: 'bola', label: 'Bola' },
+  { value: 'estrela', label: 'Estrela' },
+  { value: 'coroa', label: 'Coroa' },
+  { value: 'raio', label: 'Raio' },
+  { value: 'chama', label: 'Chama' },
+  { value: 'lua', label: 'Lua' },
+  { value: 'trofeu', label: 'Taça' },
+]
+
+/** Modelos prontos: ponto de partida rápido no editor. */
+export const CREST_PRESETS: { name: string; crest: Omit<CrestConfig, 'mono' | 'year'> }[] = [
+  { name: 'Liga inglesa', crest: { shape: 'ingles', palette: 'roxo', pattern: 'liso', emblem: 'coroa', stars: 0 } },
+  { name: 'Liga americana', crest: { shape: 'moderno', palette: 'royal', pattern: 'faixa', emblem: 'estrela', stars: 0 } },
+  { name: 'Ibérico', crest: { shape: 'iberico', palette: 'rubro', pattern: 'listras', emblem: 'nenhum', stars: 1 } },
+  { name: 'Noite de jogo', crest: { shape: 'redondo', palette: 'noite', pattern: 'liso', emblem: 'lua', stars: 0 } },
+  { name: 'Realeza', crest: { shape: 'coroa', palette: 'floresta', pattern: 'divisa', emblem: 'trofeu', stars: 3 } },
+  { name: 'Elétrico', crest: { shape: 'hexagono', palette: 'laranja', pattern: 'centro', emblem: 'raio', stars: 0 } },
+  { name: 'Retrô', crest: { shape: 'escudo', palette: 'areia', pattern: 'barras', emblem: 'bola', stars: 2 } },
+  { name: 'Arena', crest: { shape: 'losango', palette: 'vinho', pattern: 'quartos', emblem: 'chama', stars: 0 } },
 ]
 
 const STOP = new Set(['de', 'da', 'do', 'das', 'dos', 'e', 'a', 'o'])
@@ -37,16 +87,85 @@ export function crestInitials(name: string): string {
   return s.toUpperCase()
 }
 
-/** Brasão salvo, ou um padrão estável derivado do nome do grupo. */
+const has = <T extends string>(list: { value: T }[], v: unknown): v is T => list.some(o => o.value === v)
+
+/** Brasão salvo, ou um padrão estável derivado do nome do grupo. Aceita brasões salvos no formato antigo. */
 export function resolveCrest(name: string, saved?: Partial<CrestConfig> | null): CrestConfig {
-  const keys = Object.keys(CREST_PALETTES)
+  const keys = Object.keys(CREST_PALETTES).slice(0, 6)
   let h = 0
   for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0
+  const stars = Number(saved?.stars)
   return {
-    shape: saved?.shape === 'redondo' ? 'redondo' : 'escudo',
+    shape: has(CREST_SHAPES, saved?.shape) ? saved!.shape! : 'escudo',
     palette: saved?.palette && CREST_PALETTES[saved.palette] ? saved.palette : keys[h % keys.length],
-    pattern: (CREST_PATTERNS.some(p => p.value === saved?.pattern) ? saved?.pattern : 'faixa') as CrestPattern,
+    pattern: has(CREST_PATTERNS, saved?.pattern) ? saved!.pattern! : 'faixa',
     mono: (saved?.mono || crestInitials(name)).slice(0, 3).toUpperCase(),
+    emblem: has(CREST_EMBLEMS, saved?.emblem) ? saved!.emblem! : 'nenhum',
+    stars: Number.isInteger(stars) && stars >= 0 && stars <= 3 ? stars : 1,
+    year: /^\d{4}$/.test(String(saved?.year ?? '')) ? String(saved!.year) : '',
+  }
+}
+
+const SHAPE_PATH: Record<CrestShape, string> = {
+  escudo: 'M50 6 L90 18 V52 C90 78 72 96 50 106 C28 96 10 78 10 52 V18 Z',
+  ingles: 'M10 12 Q30 22 50 10 Q70 22 90 12 V56 C90 82 72 98 50 106 C28 98 10 82 10 56 Z',
+  moderno: 'M20 8 H80 L88 16 V68 L50 106 L12 68 V16 Z',
+  iberico: 'M12 8 H88 V62 C88 88 70 104 50 104 C30 104 12 88 12 62 Z',
+  coroa: 'M10 24 L22 10 L36 22 L50 6 L64 22 L78 10 L90 24 V56 C90 80 72 96 50 106 C28 96 10 80 10 56 Z',
+  redondo: 'M50 12 A44 44 0 1 1 49.99 12 Z',
+  oval: 'M50 6 C72 6 88 28 88 56 C88 84 72 106 50 106 C28 106 12 84 12 56 C12 28 28 6 50 6 Z',
+  hexagono: 'M50 6 L92 30 V82 L50 106 L8 82 V30 Z',
+  losango: 'M50 4 L94 56 L50 108 L6 56 Z',
+}
+const ROUND = new Set<CrestShape>(['redondo', 'oval'])
+
+const STAR = 'M0 -6 L1.8 -1.9 6 -1.9 2.6 .8 3.9 5 0 2.5 -3.9 5 -2.6 .8 -6 -1.9 -1.8 -1.9Z'
+
+function Pattern({ kind, color }: { kind: CrestPattern; color: string }) {
+  switch (kind) {
+    case 'faixa': return <path d="M-10 90 L90 -10 L110 10 L10 110 Z" fill={color} />
+    case 'listras': return <>{[22, 40, 58, 76].map(x => <rect key={x} x={x} y="0" width="9" height="112" fill={color} opacity=".9" />)}</>
+    case 'barras': return <>{[20, 42, 64, 86].map(y => <rect key={y} x="0" y={y} width="100" height="10" fill={color} opacity=".9" />)}</>
+    case 'divisa': return <path d="M0 40 L50 70 L100 40 V58 L50 88 L0 58 Z" fill={color} />
+    case 'meio': return <rect x="50" y="0" width="60" height="112" fill={color} />
+    case 'quartos': return <path d="M0 0 H50 V56 H100 V112 H50 V56 H0 Z" fill={color} />
+    case 'cruz': return <path d="M43 0 H57 V49 H100 V63 H57 V112 H43 V63 H0 V49 H43 Z" fill={color} />
+    case 'xadrez': {
+      const cells = []
+      for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) if ((x + y) % 2) cells.push(<rect key={`${x}-${y}`} x={x * 14} y={y * 14} width="14" height="14" fill={color} opacity=".85" />)
+      return <>{cells}</>
+    }
+    case 'centro': return <rect x="38" y="0" width="24" height="112" fill={color} />
+    default: return null
+  }
+}
+
+/** Símbolo central, desenhado numa caixa de ±18 em torno da origem. */
+function Emblem({ kind, fill, line }: { kind: CrestEmblem; fill: string; line: string }) {
+  const s = { fill, stroke: line, strokeWidth: 2.5, paintOrder: 'stroke' as const, strokeLinejoin: 'round' as const }
+  switch (kind) {
+    case 'bola': {
+      const pent = [0, 1, 2, 3, 4].map(i => { const a = -Math.PI / 2 + i * 2 * Math.PI / 5; return [Math.cos(a), Math.sin(a)] })
+      return (
+        <g>
+          <circle r="17" fill={fill} stroke={line} strokeWidth="2.5" />
+          <path d={pent.map(([x, y], i) => `${i ? 'L' : 'M'}${(x * 6.5).toFixed(2)} ${(y * 6.5).toFixed(2)}`).join(' ') + 'Z'} fill={line} />
+          {pent.map(([x, y], i) => <line key={i} x1={x * 6.5} y1={y * 6.5} x2={x * 16} y2={y * 16} stroke={line} strokeWidth="1.8" />)}
+        </g>
+      )
+    }
+    case 'estrela': return <path transform="scale(3)" d={STAR} {...s} strokeWidth={0.8} />
+    case 'coroa': return <g {...s}><path d="M-17 6 L-19 -12 L-9 -3 L0 -16 L9 -3 L19 -12 L17 6 Z" /><rect x="-17" y="9" width="34" height="6" rx="1.5" /></g>
+    case 'raio': return <path d="M5 -19 L-11 3 H-1 L-6 19 L11 -5 H1 Z" {...s} />
+    case 'chama': return <path d="M0 -19 C9 -9 15 -2 13 7 C11 15 5 19 0 19 C-5 19 -11 15 -13 7 C-14 0 -9 -6 -4 -11 C-4 -5 -1 -2 2 -5 C4 -9 2 -14 0 -19 Z" {...s} />
+    case 'lua': return <path d="M5 -17 A17.5 17.5 0 1 0 5 17 A13.5 13.5 0 1 1 5 -17 Z" {...s} />
+    case 'trofeu': return (
+      <g {...s}>
+        <path d="M-12 -16 H12 V-6 C12 4 6 8 2.5 9 V13 H8 V18 H-8 V13 H-2.5 V9 C-6 8 -12 4 -12 -6 Z" />
+        <path d="M-12 -12 H-17 C-17 -4 -14 -1 -10 0 M12 -12 H17 C17 -4 14 -1 10 0" fill="none" stroke={fill} strokeWidth="2.5" />
+      </g>
+    )
+    default: return null
   }
 }
 
@@ -54,52 +173,77 @@ export function Crest({ name, crest, size = 40, className }: { name: string; cre
   const id = useId().replace(/:/g, '')
   const c = resolveCrest(name, crest)
   const p = CREST_PALETTES[c.palette]
-  const round = c.shape === 'redondo'
-  const outline = round ? <circle cx="50" cy="56" r="44" /> : <path d="M50 6 L90 18 V52 C90 78 72 96 50 106 C28 96 10 78 10 52 V18 Z" />
-  const inner = round ? <circle cx="50" cy="56" r="37" /> : <path d="M50 13 L83 23 V52 C83 74 68 89 50 98 C32 89 17 74 17 52 V23 Z" />
-  const pattern =
-    c.pattern === 'faixa' ? <path d="M-10 90 L90 -10 L110 10 L10 110 Z" fill={p.b} />
-    : c.pattern === 'listras' ? [22, 40, 58, 76].map(x => <rect key={x} x={x} y="0" width="9" height="112" fill={p.b} opacity=".9" />)
-    : c.pattern === 'divisa' ? <path d="M0 40 L50 70 L100 40 V58 L50 88 L0 58 Z" fill={p.b} />
-    : c.pattern === 'meio' ? <rect x="50" y="0" width="60" height="112" fill={p.b} />
-    : null
+  const round = ROUND.has(c.shape)
+  const d = SHAPE_PATH[c.shape]
+  const inset = 'translate(50 56) scale(.86) translate(-50 -56)'
+  const emblem = c.emblem !== 'nenhum'
+  const detail = size >= 48
+  const heading = { fontFamily: 'var(--font-heading)' }
+
+  // Estrelas: no alto dos escudos; embaixo nos redondos (o nome ocupa o arco de cima).
+  const starXs = c.stars === 1 ? [50] : c.stars === 2 ? [44, 56] : c.stars === 3 ? [38, 50, 62] : []
+  const starY = round ? (emblem ? 93 : 86) : c.shape === 'coroa' ? 32 : c.shape === 'losango' ? 30 : 26
+
   return (
     <svg viewBox="0 0 100 112" width={size} height={size} role="img" aria-label={`Brasão do ${name.trim()}`} className={className} style={{ flex: 'none' }}>
       <defs>
-        <clipPath id={`${id}c`}>{inner}</clipPath>
+        <clipPath id={`${id}c`}><path d={d} transform={inset} /></clipPath>
         <linearGradient id={`${id}g`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#fff" stopOpacity=".22" />
           <stop offset=".55" stopColor="#fff" stopOpacity="0" />
         </linearGradient>
-        {round && <path id={`${id}r`} d="M18 56 a32 32 0 1 1 64 0" fill="none" />}
+        {c.shape === 'redondo' && <path id={`${id}r`} d="M18 56 a32 32 0 1 1 64 0" fill="none" />}
       </defs>
-      <g fill={p.b} stroke="rgb(0 0 0 / .18)" strokeWidth="1">{outline}</g>
-      <g fill={p.a}>{inner}</g>
+      <path d={d} fill={p.b} stroke="rgb(0 0 0 / .18)" strokeWidth="1" />
+      <path d={d} transform={inset} fill={p.a} />
       <g clipPath={`url(#${id}c)`}>
-        {pattern}
+        <Pattern kind={c.pattern} color={p.b} />
         <rect width="100" height="112" fill={`url(#${id}g)`} />
       </g>
-      {round && size >= 48 && (
-        <text style={{ fontFamily: 'var(--font-heading)' }} fontWeight="800" fontSize="7.5" letterSpacing=".6" fill={p.c} opacity=".9">
+      {c.shape === 'redondo' && detail && (
+        <text style={heading} fontWeight="800" fontSize="7.5" letterSpacing=".6" fill={p.c} opacity=".9">
           <textPath href={`#${id}r`} startOffset="50%" textAnchor="middle">{name.trim().toUpperCase()}</textPath>
         </text>
       )}
-      <text
-        x="50"
-        y={round ? 60 : 62}
-        textAnchor="middle"
-        dominantBaseline="middle"
-        style={{ fontFamily: 'var(--font-heading)' }}
-        fontWeight="800"
-        fontSize={c.mono.length > 2 ? 22 : 28}
-        fill={p.c}
-        stroke={p.a}
-        strokeWidth="3"
-        paintOrder="stroke"
-      >
-        {c.mono}
-      </text>
-      <path transform={`translate(50 ${round ? 86 : 31})`} fill={p.c} d="M0 -6 L1.8 -1.9 6 -1.9 2.6 .8 3.9 5 0 2.5 -3.9 5 -2.6 .8 -6 -1.9 -1.8 -1.9Z" />
+
+      {emblem ? (
+        <>
+          <g transform={`translate(50 ${round ? 54 : 52})`}><Emblem kind={c.emblem} fill={p.c} line={p.a} /></g>
+          {c.year && detail && (
+            <g style={heading} fontWeight="800" fontSize="9" fill={p.c} stroke={p.a} strokeWidth="2.5" paintOrder="stroke" textAnchor="middle">
+              <text x="25" y="56">{c.year.slice(0, 2)}</text>
+              <text x="75" y="56">{c.year.slice(2)}</text>
+            </g>
+          )}
+          {/* Faixa com a sigla, por cima do escudo */}
+          <g transform={`translate(0 ${round ? 72 : 76})`}>
+            <path d="M6 0 H94 L90 7 L94 14 H6 L10 7 Z" fill={p.b} stroke="rgb(0 0 0 / .2)" strokeWidth=".8" />
+            <text x="50" y="7.6" textAnchor="middle" dominantBaseline="middle" style={heading} fontWeight="800" fontSize="11" letterSpacing="1" fill={p.a}>{c.mono}</text>
+          </g>
+        </>
+      ) : (
+        <>
+          <text
+            x="50"
+            y={round ? 60 : c.shape === 'coroa' || c.shape === 'losango' ? 62 : 62}
+            textAnchor="middle"
+            dominantBaseline="middle"
+            style={heading}
+            fontWeight="800"
+            fontSize={c.mono.length > 2 ? 24 : 30}
+            fill={p.c}
+            stroke={p.a}
+            strokeWidth="3"
+            paintOrder="stroke"
+          >
+            {c.mono}
+          </text>
+          {c.year && detail && (
+            <text x="50" y={round ? 76 : 80} textAnchor="middle" style={heading} fontWeight="800" fontSize="7" letterSpacing=".8" fill={p.c} stroke={p.a} strokeWidth="2" paintOrder="stroke">DESDE {c.year}</text>
+          )}
+        </>
+      )}
+      {starXs.map(x => <path key={x} transform={`translate(${x} ${starY}) scale(${c.stars > 1 ? .8 : 1})`} fill={p.c} stroke={p.a} strokeWidth=".8" d={STAR} />)}
     </svg>
   )
 }
