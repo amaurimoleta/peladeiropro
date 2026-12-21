@@ -7,7 +7,7 @@ import { ChevronRight, Trophy } from '@/components/fin/icons'
 import { createClient } from '@/lib/supabase/client'
 import { Logo } from '@/components/shared/logo'
 import { ReportView } from '@/components/fin/report-view'
-import type { CrestConfig } from '@/components/fin/crest'
+import { CrestBackdrop, CrestLockup, type CrestConfig } from '@/components/fin/crest'
 import { LoadingPage } from '@/components/fin/ui'
 import { type LedgerData, type Month, buildReport, toMonth } from '@/lib/finance/core'
 
@@ -41,14 +41,16 @@ export default function PublicReportPage() {
 
   return (
     <div className="min-h-dvh bg-background">
-      <header className="gradient-brand text-white">
-        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-4">
+      <header className="relative overflow-hidden bg-brand-navy text-white">
+        {state.data && <CrestBackdrop name={state.data.group.name} crest={state.data.group.crest} />}
+        <div className="relative mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-4">
           <Logo size="sm" variant="white" />
           <span className="text-sm text-white/75">Prestação de contas</span>
         </div>
         {state.data && (
-          <div className="mx-auto max-w-3xl px-4 pb-5">
-            <h1 className="font-heading text-2xl font-bold leading-tight">{state.data.group.name.trim()}</h1>
+          <div className="relative mx-auto flex max-w-3xl items-center gap-4 px-4 pb-6 pt-1">
+            <h1 className="sr-only">{state.data.group.name.trim()}</h1>
+            <CrestLockup name={state.data.group.name} crest={state.data.group.crest} size={72} />
           </div>
         )}
       </header>

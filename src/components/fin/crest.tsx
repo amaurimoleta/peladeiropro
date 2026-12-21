@@ -3,11 +3,16 @@
 // Brasão do grupo: formato, cores, desenho, símbolo, estrelas, sigla e ano, escolhidos em Grupo.
 // Os formatos seguem silhuetas comuns de escudos de clube (inglês, americano, ibérico…), sem copiar nenhum.
 import { useId } from 'react'
+import { LEAGUE_STYLES, LeagueMark, mix, type LeagueStyle } from './league-marks'
+
+export { LEAGUE_STYLES, type LeagueStyle }
 
 export type CrestShape = 'escudo' | 'ingles' | 'moderno' | 'iberico' | 'coroa' | 'redondo' | 'oval' | 'hexagono' | 'losango'
 export type CrestPattern = 'liso' | 'faixa' | 'listras' | 'barras' | 'divisa' | 'meio' | 'quartos' | 'cruz' | 'xadrez' | 'centro'
 export type CrestEmblem = 'nenhum' | 'bola' | 'estrela' | 'coroa' | 'raio' | 'chama' | 'lua' | 'trofeu'
+export type CrestStyle = 'escudo' | LeagueStyle
 export interface CrestConfig {
+  style: CrestStyle
   shape: CrestShape
   palette: string
   pattern: CrestPattern
@@ -30,6 +35,11 @@ export const CREST_PALETTES: Record<string, { a: string; b: string; c: string; n
   floresta: { a: '#0F4D2E', b: '#E9C46A', c: '#FFFFFF', name: 'Verde e ouro' },
   royal: { a: '#0B3D91', b: '#C8102E', c: '#FFFFFF', name: 'Azul e vermelho' },
   areia: { a: '#F4EBD0', b: '#8B1E2D', c: '#8B1E2D', name: 'Creme e grená' },
+  ametista: { a: '#3D195B', b: '#00FF85', c: '#FFFFFF', name: 'Roxo e verde neon' },
+  bandeira: { a: '#D52B1E', b: '#13294B', c: '#FFFFFF', name: 'Vermelho e marinho' },
+  limao: { a: '#0E1E45', b: '#D7E124', c: '#FFFFFF', name: 'Marinho e limão' },
+  neon: { a: '#111111', b: '#C6FF00', c: '#FFFFFF', name: 'Preto e neon' },
+  bosque: { a: '#E4002B', b: '#3AA935', c: '#FFFFFF', name: 'Vermelho e verde' },
 }
 
 export const CREST_SHAPES: { value: CrestShape; label: string }[] = [
@@ -67,15 +77,25 @@ export const CREST_EMBLEMS: { value: CrestEmblem; label: string }[] = [
 ]
 
 /** Modelos prontos: ponto de partida rápido no editor. */
-export const CREST_PRESETS: { name: string; crest: Omit<CrestConfig, 'mono' | 'year'> }[] = [
-  { name: 'Liga inglesa', crest: { shape: 'ingles', palette: 'roxo', pattern: 'liso', emblem: 'coroa', stars: 0 } },
-  { name: 'Liga americana', crest: { shape: 'moderno', palette: 'royal', pattern: 'faixa', emblem: 'estrela', stars: 0 } },
-  { name: 'Ibérico', crest: { shape: 'iberico', palette: 'rubro', pattern: 'listras', emblem: 'nenhum', stars: 1 } },
-  { name: 'Noite de jogo', crest: { shape: 'redondo', palette: 'noite', pattern: 'liso', emblem: 'lua', stars: 0 } },
-  { name: 'Realeza', crest: { shape: 'coroa', palette: 'floresta', pattern: 'divisa', emblem: 'trofeu', stars: 3 } },
-  { name: 'Elétrico', crest: { shape: 'hexagono', palette: 'laranja', pattern: 'centro', emblem: 'raio', stars: 0 } },
-  { name: 'Retrô', crest: { shape: 'escudo', palette: 'areia', pattern: 'barras', emblem: 'bola', stars: 2 } },
-  { name: 'Arena', crest: { shape: 'losango', palette: 'vinho', pattern: 'quartos', emblem: 'chama', stars: 0 } },
+export const CREST_PRESETS: { name: string; crest: Partial<Omit<CrestConfig, 'mono' | 'year'>> }[] = [
+  { name: 'Diagonal', crest: { style: 'diagonal', palette: 'bandeira', stars: 3 } },
+  { name: 'Coroa', crest: { style: 'coroa', palette: 'ametista' } },
+  { name: 'Monograma', crest: { style: 'monograma', palette: 'carvao' } },
+  { name: 'Taça', crest: { style: 'arco', palette: 'limao' } },
+  { name: 'Hexágono', crest: { style: 'hexa', palette: 'limao' } },
+  { name: 'Mosaico', crest: { style: 'mosaico', palette: 'royal' } },
+  { name: 'Xis', crest: { style: 'xis', palette: 'bosque' } },
+  { name: 'Letra e bola', crest: { style: 'letra', palette: 'carvao' } },
+  { name: 'Arranque', crest: { style: 'raio', palette: 'neon' } },
+  { name: 'Atleta', crest: { style: 'atleta', palette: 'rubro' } },
+  { name: 'Escudo inglês', crest: { style: 'escudo', shape: 'ingles', palette: 'roxo', pattern: 'liso', emblem: 'coroa', stars: 0 } },
+  { name: 'Escudo americano', crest: { style: 'escudo', shape: 'moderno', palette: 'royal', pattern: 'faixa', emblem: 'estrela', stars: 0 } },
+  { name: 'Ibérico', crest: { style: 'escudo', shape: 'iberico', palette: 'rubro', pattern: 'listras', emblem: 'nenhum', stars: 1 } },
+  { name: 'Noite de jogo', crest: { style: 'escudo', shape: 'redondo', palette: 'noite', pattern: 'liso', emblem: 'lua', stars: 0 } },
+  { name: 'Realeza', crest: { style: 'escudo', shape: 'coroa', palette: 'floresta', pattern: 'divisa', emblem: 'trofeu', stars: 3 } },
+  { name: 'Elétrico', crest: { style: 'escudo', shape: 'hexagono', palette: 'laranja', pattern: 'centro', emblem: 'raio', stars: 0 } },
+  { name: 'Retrô', crest: { style: 'escudo', shape: 'escudo', palette: 'areia', pattern: 'barras', emblem: 'bola', stars: 2 } },
+  { name: 'Arena', crest: { style: 'escudo', shape: 'losango', palette: 'vinho', pattern: 'quartos', emblem: 'chama', stars: 0 } },
 ]
 
 const STOP = new Set(['de', 'da', 'do', 'das', 'dos', 'e', 'a', 'o'])
@@ -96,6 +116,7 @@ export function resolveCrest(name: string, saved?: Partial<CrestConfig> | null):
   for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0
   const stars = Number(saved?.stars)
   return {
+    style: saved?.style === 'escudo' || LEAGUE_STYLES.some(o => o.value === saved?.style) ? saved!.style! : 'escudo',
     shape: has(CREST_SHAPES, saved?.shape) ? saved!.shape! : 'escudo',
     palette: saved?.palette && CREST_PALETTES[saved.palette] ? saved.palette : keys[h % keys.length],
     pattern: has(CREST_PATTERNS, saved?.pattern) ? saved!.pattern! : 'faixa',
@@ -180,6 +201,14 @@ export function Crest({ name, crest, size = 40, className }: { name: string; cre
   const detail = size >= 48
   const heading = { fontFamily: 'var(--font-heading)' }
 
+  if (c.style !== 'escudo') {
+    return (
+      <svg viewBox="0 0 100 112" width={size} height={size} role="img" aria-label={`Brasão do ${name.trim()}`} className={className} style={{ flex: 'none', overflow: 'visible' }}>
+        <LeagueMark style={c.style} colors={p} mono={c.mono} stars={c.stars} uid={id} />
+      </svg>
+    )
+  }
+
   // Estrelas: no alto dos escudos; embaixo nos redondos (o nome ocupa o arco de cima).
   const starXs = c.stars === 1 ? [50] : c.stars === 2 ? [44, 56] : c.stars === 3 ? [38, 50, 62] : []
   const starY = round ? (emblem ? 93 : 86) : c.shape === 'coroa' ? 32 : c.shape === 'losango' ? 30 : 26
@@ -245,5 +274,64 @@ export function Crest({ name, crest, size = 40, className }: { name: string; cre
       )}
       {starXs.map(x => <path key={x} transform={`translate(${x} ${starY}) scale(${c.stars > 1 ? .8 : 1})`} fill={p.c} stroke={p.a} strokeWidth=".8" d={STAR} />)}
     </svg>
+  )
+}
+
+/** Cores-base do fundo do grupo: a cor principal do brasão, escurecida para o texto branco ficar legível. */
+export function crestTheme(name: string, crest?: Partial<CrestConfig> | null) {
+  const c = resolveCrest(name, crest)
+  const p = CREST_PALETTES[c.palette]
+  const lum = (h: string) => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
+  const base = lum(p.a) > 0.5 ? p.b : p.a
+  return { from: mix(base, '#0D0F26', 0.25), to: mix(base, '#0D0F26', 0.7), accent: p.b === base ? p.a : p.b }
+}
+
+/** Fundo com as cores do brasão, faixas diagonais e a marca grande e apagada no canto. */
+export function CrestBackdrop({ name, crest, className }: { name: string; crest?: Partial<CrestConfig> | null; className?: string }) {
+  const t = crestTheme(name, crest)
+  return (
+    <div aria-hidden className={`pointer-events-none absolute inset-0 overflow-hidden ${className ?? ''}`} style={{ background: `linear-gradient(135deg, ${t.from} 0%, ${t.to} 100%)` }}>
+      <div className="absolute inset-0 opacity-[0.16]" style={{ background: `repeating-linear-gradient(115deg, transparent 0 46px, ${t.accent} 46px 54px, transparent 54px 110px)` }} />
+      <div className="absolute -bottom-10 -right-8 rotate-[-10deg] opacity-[0.13]"><Crest name={name} crest={crest} size={200} /></div>
+      <div className="absolute inset-0" style={{ background: 'radial-gradient(120% 90% at 0% 0%, rgb(0 0 0 / .0), rgb(0 0 0 / .28))' }} />
+    </div>
+  )
+}
+
+/** Divide o nome em até duas linhas equilibradas, como nas assinaturas de liga ("Futebol de" / "Domingo"). */
+export function lockupLines(name: string): string[] {
+  const words = name.trim().split(/\s+/).filter(Boolean)
+  if (words.length < 2) return words
+  const total = words.join(' ').length
+  let best = 1, diff = Infinity
+  for (let i = 1; i < words.length; i++) {
+    const d = Math.abs(words.slice(0, i).join(' ').length - total / 2)
+    if (d < diff) { diff = d; best = i }
+  }
+  return [words.slice(0, best).join(' '), words.slice(best).join(' ')]
+}
+
+/** Assinatura: marca + nome do grupo, com a tipografia de cada estilo. */
+export function CrestLockup({ name, crest, size = 72, layout = 'horizontal', className }: { name: string; crest?: Partial<CrestConfig> | null; size?: number; layout?: 'horizontal' | 'vertical'; className?: string }) {
+  const c = resolveCrest(name, crest)
+  const p = CREST_PALETTES[c.palette]
+  const lines = lockupLines(name)
+  // Título como escrito (estilo Coroa), ou caixa-alta espaçada nos estilos geométricos.
+  const titleCase = c.style === 'coroa'
+  const wide = ['monograma', 'hexa', 'raio', 'letra', 'mosaico', 'arco'].includes(c.style)
+  const lum = (h: string) => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
+  // Segunda linha na cor de destaque só quando ela tem contraste sobre fundo escuro.
+  const accent2 = ['raio', 'hexa', 'arco', 'mosaico'].includes(c.style) && lum(p.b) > 0.35 && p.b !== '#FFFFFF'
+  const fs = Math.round(size * (layout === 'vertical' ? 0.3 : 0.34))
+  const vertical = layout === 'vertical'
+  return (
+    <div className={`flex ${vertical ? 'flex-col items-center text-center' : 'items-center'} gap-3 ${className ?? ''}`}>
+      <Crest name={name} crest={crest} size={size} className="shrink-0 drop-shadow-lg" />
+      <div className="min-w-0 font-heading font-extrabold" style={{ fontSize: fs, lineHeight: titleCase ? 0.95 : 1, letterSpacing: wide ? '0.06em' : titleCase ? '-0.01em' : '0.01em', textTransform: titleCase ? 'none' : 'uppercase' }}>
+        {lines.map((l, i) => (
+          <span key={i} className="block truncate" style={i === 1 && accent2 ? { color: p.b } : undefined}>{l}</span>
+        ))}
+      </div>
+    </div>
   )
 }

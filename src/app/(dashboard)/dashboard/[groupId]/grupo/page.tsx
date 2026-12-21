@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { BadgeDollarSign, Copy, PaintBrush, Plus, Repeat, Settings2, Shapes, Users } from '@/components/fin/icons'
-import { CREST_EMBLEMS, CREST_PALETTES, CREST_PATTERNS, CREST_PRESETS, CREST_SHAPES, Crest, type CrestConfig, resolveCrest } from '@/components/fin/crest'
+import { CREST_EMBLEMS, CREST_PALETTES, CREST_PATTERNS, CREST_PRESETS, CREST_SHAPES, Crest, CrestBackdrop, CrestLockup, LEAGUE_STYLES, type CrestConfig, resolveCrest } from '@/components/fin/crest'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -57,12 +57,13 @@ function Brasao() {
   const active = d.members.filter(m => m.status === 'active')
   const count = (t: string) => active.filter(m => m.member_type === t).length
   return (
-    <section className="card-modern flex flex-wrap items-center gap-4 p-4 sm:p-5">
-      <Crest name={d.group.name} crest={d.group.crest} size={84} className="drop-shadow-md" />
-      <div className="min-w-0 flex-1 basis-48">
-        <h2 className="font-heading text-xl font-extrabold leading-tight">{d.group.name.trim()}</h2>
-        <p className="mt-0.5 text-sm text-muted-foreground">{count('mensalista')} {count('mensalista') === 1 ? 'mensalista' : 'mensalistas'} · {count('avulso')} {count('avulso') === 1 ? 'avulso' : 'avulsos'}</p>
-        <Button variant="outline" size="sm" className="mt-3" onClick={() => setOpen(true)}><PaintBrush className="size-4" /> Editar brasão</Button>
+    <section className="relative flex flex-wrap items-center gap-4 overflow-hidden rounded-[1.25rem] bg-brand-navy p-4 text-white shadow-lg sm:p-5">
+      <CrestBackdrop name={d.group.name} crest={d.group.crest} />
+      <div className="relative min-w-0 flex-1 basis-60">
+        <h2 className="sr-only">{d.group.name.trim()}</h2>
+        <CrestLockup name={d.group.name} crest={d.group.crest} size={76} />
+        <p className="mt-0.5 text-sm text-white/75">{count('mensalista')} {count('mensalista') === 1 ? 'mensalista' : 'mensalistas'} · {count('avulso')} {count('avulso') === 1 ? 'avulso' : 'avulsos'}</p>
+        <Button size="sm" className="mt-3 bg-white/15 text-white hover:bg-white/25" onClick={() => setOpen(true)}><PaintBrush className="size-4" /> Editar brasão</Button>
       </div>
       <Modal open={open} onOpenChange={setOpen} title="Brasão do grupo" description="Aparece no topo do app, na prestação e no link público.">
         {open && <CrestForm initial={resolveCrest(d.group.name, d.group.crest)} name={d.group.name} onClose={() => setOpen(false)} save={c => A.saveCrest(supabase, d, c)} />}
@@ -73,6 +74,7 @@ function Brasao() {
 
 function CrestForm({ initial, name, onClose, save }: { initial: CrestConfig; name: string; onClose: () => void; save: (c: CrestConfig) => Promise<unknown> }) {
   const [c, setC] = useState(initial)
+  const [view, setView] = useState<'marca' | 'assinatura' | 'fundo'>('assinatura')
   const { busy, run } = useRun()
   const set = (p: Partial<CrestConfig>) => setC(prev => ({ ...prev, ...p }))
   const tile = (on: boolean) => `grid justify-items-center gap-1 rounded-xl border p-2 text-[0.75rem] font-semibold transition-colors ${on ? 'border-brand-green bg-brand-green/10 txt-gramado' : 'hover:bg-muted'}`
@@ -80,10 +82,30 @@ function CrestForm({ initial, name, onClose, save }: { initial: CrestConfig; nam
   const year = c.year && !/^\d{4}$/.test(c.year) ? 'Use 4 números, como 2019.' : undefined
   return (
     <div className="grid gap-5">
-      <div className="sticky top-0 z-10 -mx-1 grid place-items-center bg-popover/95 py-2 backdrop-blur"><Crest name={name} crest={c} size={120} className="drop-shadow-lg" /></div>
+      {/* Prévia da marca nas três formas: símbolo, assinatura com o nome e fundo do grupo */}
+      <div className="sticky top-0 z-10 -mx-1 grid gap-2 bg-popover/95 px-1 py-2 backdrop-blur">
+        <div className="grid grid-cols-3 gap-1 rounded-xl bg-muted p-1 text-[0.75rem] font-semibold">
+          {(['marca', 'assinatura', 'fundo'] as const).map(v => (
+            <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} className={`h-8 rounded-lg capitalize ${view === v ? 'bg-background shadow-sm' : 'text-muted-foreground'}`}>{v}</button>
+          ))}
+        </div>
+        <div className="grid h-[9.5rem] place-items-center">
+          {view === 'marca' && <Crest name={name} crest={c} size={120} className="drop-shadow-lg" />}
+          {view === 'assinatura' && <CrestLockup name={name} crest={c} size={84} />}
+          {view === 'fundo' && (
+            <div className="relative h-full w-full overflow-hidden rounded-[1.25rem] bg-brand-navy p-4 text-white">
+              <CrestBackdrop name={name} crest={c} />
+              <div className="relative grid gap-3">
+                <CrestLockup name={name} crest={c} size={46} />
+                <p className="font-heading text-[2rem] font-extrabold leading-none tabular-nums">R$ 3.211,00</p>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
 
       <div className="grid gap-2">
-        <span className={label}>Modelos prontos</span>
+        <span className={label}>Comece por um modelo</span>
         <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
           {CREST_PRESETS.map(p => (
             <button key={p.name} type="button" className={`${tile(false)} w-[5.5rem] shrink-0`} onClick={() => set(p.crest)}>
@@ -95,22 +117,38 @@ function CrestForm({ initial, name, onClose, save }: { initial: CrestConfig; nam
       </div>
 
       <div className="grid gap-2">
-        <span className={label}>Formato</span>
-        <div className="grid grid-cols-3 gap-2 min-[420px]:grid-cols-5">
-          {CREST_SHAPES.map(o => (
-            <button key={o.value} type="button" aria-pressed={c.shape === o.value} className={tile(c.shape === o.value)} onClick={() => set({ shape: o.value })}>
-              <Crest name={name} crest={{ ...c, shape: o.value }} size={44} />{o.label}
+        <span className={label}>1 · Conceito</span>
+        <div className="grid grid-cols-3 gap-2 min-[420px]:grid-cols-4">
+          <button type="button" aria-pressed={c.style === 'escudo'} className={tile(c.style === 'escudo')} onClick={() => set({ style: 'escudo' })}>
+            <Crest name={name} crest={{ ...c, style: 'escudo' }} size={44} />Escudo
+          </button>
+          {LEAGUE_STYLES.map(o => (
+            <button key={o.value} type="button" title={o.hint} aria-pressed={c.style === o.value} className={tile(c.style === o.value)} onClick={() => set({ style: o.value })}>
+              <Crest name={name} crest={{ ...c, style: o.value }} size={44} />{o.label}
+            </button>
+          ))}
+        </div>
+        <p className="text-[0.75rem] text-muted-foreground">Estilos de liga seguem os conceitos das ligas de futebol, com desenho próprio. O fundo do grupo usa a marca e as cores escolhidas.</p>
+      </div>
+
+      <div className="grid gap-2">
+        <span className={label}>2 · Cores</span>
+        <div className="flex flex-wrap gap-2">
+          {Object.entries(CREST_PALETTES).map(([k, p]) => (
+            <button key={k} type="button" aria-label={p.name} title={p.name} aria-pressed={c.palette === k} onClick={() => set({ palette: k })} className={`grid size-11 place-items-center rounded-xl border-2 bg-muted ${c.palette === k ? 'border-brand-green' : 'border-transparent'}`}>
+              <svg viewBox="0 0 20 20" width="26" height="26" aria-hidden><circle cx="10" cy="10" r="9" fill={p.a} /><path d="M10 1a9 9 0 0 1 0 18z" fill={p.b} /></svg>
             </button>
           ))}
         </div>
       </div>
 
+      {c.style === 'escudo' && (<>
       <div className="grid gap-2">
-        <span className={label}>Cores</span>
-        <div className="flex flex-wrap gap-2">
-          {Object.entries(CREST_PALETTES).map(([k, p]) => (
-            <button key={k} type="button" aria-label={p.name} title={p.name} aria-pressed={c.palette === k} onClick={() => set({ palette: k })} className={`grid size-11 place-items-center rounded-xl border-2 bg-muted ${c.palette === k ? 'border-brand-green' : 'border-transparent'}`}>
-              <svg viewBox="0 0 20 20" width="26" height="26" aria-hidden><circle cx="10" cy="10" r="9" fill={p.a} /><path d="M10 1a9 9 0 0 1 0 18z" fill={p.b} /></svg>
+        <span className={label}>3 · Formato do escudo</span>
+        <div className="grid grid-cols-3 gap-2 min-[420px]:grid-cols-5">
+          {CREST_SHAPES.map(o => (
+            <button key={o.value} type="button" aria-pressed={c.shape === o.value} className={tile(c.shape === o.value)} onClick={() => set({ shape: o.value })}>
+              <Crest name={name} crest={{ ...c, shape: o.value }} size={44} />{o.label}
             </button>
           ))}
         </div>
@@ -139,6 +177,9 @@ function CrestForm({ initial, name, onClose, save }: { initial: CrestConfig; nam
         <p className="text-[0.75rem] text-muted-foreground">Com símbolo, a sigla vai para a faixa de baixo.</p>
       </div>
 
+      </>)}
+
+      {(c.style === 'escudo' || c.style === 'diagonal') && (
       <div className="grid gap-2">
         <span className={label}>Estrelas (títulos)</span>
         <div className="grid grid-cols-4 gap-2">
@@ -147,10 +188,11 @@ function CrestForm({ initial, name, onClose, save }: { initial: CrestConfig; nam
           ))}
         </div>
       </div>
+      )}
 
       <div className="grid grid-cols-2 gap-3">
         <Field label="Sigla"><Input value={c.mono} maxLength={3} onChange={e => set({ mono: e.target.value.toUpperCase() })} /></Field>
-        <Field label="Ano de fundação" hint={year ?? 'Opcional'}><Input inputMode="numeric" value={c.year} maxLength={4} placeholder="2019" onChange={e => set({ year: e.target.value.replace(/\D/g, '') })} /></Field>
+        <Field label="Ano de fundação" hint={year ?? (c.style === 'escudo' ? 'Opcional' : 'Aparece no estilo Escudo')}><Input inputMode="numeric" value={c.year} maxLength={4} placeholder="2019" onChange={e => set({ year: e.target.value.replace(/\D/g, '') })} /></Field>
       </div>
 
       <div className="grid grid-cols-2 gap-2">
