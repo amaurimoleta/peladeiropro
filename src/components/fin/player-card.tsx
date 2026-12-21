@@ -107,11 +107,11 @@ export function PlayerCard({ name, nickname, positionLabel, stats, groupName, cr
         {/* imagem do jogador */}
         <div className="absolute" style={photoUrl
           ? { right: 6 * s, top: 20 * s, width: 165 * s, height: 176 * s, WebkitMaskImage: fade, maskImage: fade }
-          : { right: -4 * s, top: 6 * s, width: 196 * s, height: 236 * s, WebkitMaskImage: chestFade, maskImage: chestFade }}>
+          : { right: 0, top: 8 * s, width: 186 * s, height: 236 * s, overflow: 'hidden', WebkitMaskImage: chestFade, maskImage: chestFade }}>
           {photoUrl
             // eslint-disable-next-line @next/next/no-img-element
             ? <img src={photoUrl} alt="" className="size-full rounded-[inherit] object-cover object-top" />
-            : <PlayerToon name={name} shirt={g.from} trim={g.accent} badge={<Crest name={groupName} crest={crest} size={24 * s} />} />}
+            : <PlayerToon name={name} shirt={g.from} trim={g.accent} badge={<Crest name={groupName} crest={crest} size={15 * s} />} />}
         </div>
 
         {/* nota, posição, brasão, ranking */}
