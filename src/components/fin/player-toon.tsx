@@ -43,6 +43,42 @@ export function avatarIndex(name: string) {
 const layer = (kind: string, i: number) => `/avatars/${kind}-${String(i).padStart(2, '0')}.webp`
 
 /** Personagem 3D com o uniforme do grupo. Proporção da imagem: 360 × 640. */
+// Centro do rosto de cada avatar (fração da largura e da altura da imagem), para o recorte do seletor
+const FACE_AT: [number, number][] = [
+  [0.494, 0.160],
+  [0.451, 0.160],
+  [0.428, 0.154],
+  [0.451, 0.160],
+  [0.492, 0.160],
+  [0.470, 0.160],
+  [0.493, 0.157],
+  [0.497, 0.160],
+  [0.497, 0.152],
+  [0.488, 0.154],
+  [0.488, 0.142],
+  [0.462, 0.145],
+  [0.445, 0.155],
+  [0.461, 0.160],
+  [0.432, 0.160],
+  [0.501, 0.140],
+  [0.472, 0.145],
+]
+
+/** Rosto do avatar recortado e centralizado num círculo, para o seletor no cadastro. */
+export function ToonFace({ name, avatar, shirt, trim, size = 56 }: { name: string; avatar?: number | null; shirt: string; trim: string; size?: number }) {
+  const i = avatar && avatar >= 1 && avatar <= CREST_AT.length ? avatar : avatarIndex(name)
+  const [fx, fy] = FACE_AT[i - 1] ?? [0.47, 0.15]
+  const w = size * 1.9
+  const h = w * (640 / 360)
+  return (
+    <span className="relative block shrink-0 overflow-hidden rounded-full bg-white/[0.06]" style={{ width: size, height: size }} aria-hidden>
+      <span className="absolute" style={{ width: w, left: size / 2 - fx * w, top: size / 2 - fy * h }}>
+        <PlayerToon name={name} avatar={i} shirt={shirt} trim={trim} />
+      </span>
+    </span>
+  )
+}
+
 export function PlayerToon({ name, avatar, shirt, trim, badge }: { name: string; avatar?: number | null; shirt: string; trim: string; badge?: ReactNode }) {
   const i = avatar && avatar >= 1 && avatar <= CREST_AT.length ? avatar : avatarIndex(name)
   const [cx, cy, cw] = CREST_AT[i - 1]

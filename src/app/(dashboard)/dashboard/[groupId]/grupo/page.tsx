@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { BadgeDollarSign, Camera, Copy, Trash2, PaintBrush, Plus, Repeat, Settings2, Shapes, Sparkles, Users } from '@/components/fin/icons'
-import { CREST_EMBLEMS, CREST_PALETTES, CREST_PATTERNS, CREST_PRESETS, CREST_SHAPES, Crest, CrestBackdrop, CrestLockup, LEAGUE_STYLES, type CrestConfig, resolveCrest } from '@/components/fin/crest'
+import { CREST_EMBLEMS, CREST_PALETTES, CREST_PATTERNS, CREST_PRESETS, CREST_SHAPES, Crest, CrestBackdrop, CrestLockup, LEAGUE_STYLES, crestTheme, type CrestConfig, resolveCrest } from '@/components/fin/crest'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { AVATAR_COUNT, ToonFace } from '@/components/fin/player-toon'
 import { useFinance, type FinMember, type FinRecurring } from '@/components/fin/finance-provider'
 import { Avatar, Chip, Field, useOrigin, Medal, categoryIcon, FilterChips, LoadingPage, Modal, NativeSelect, PageTitle, Panel, parseAmount } from '@/components/fin/ui'
 import { EXPENSE_CATEGORY_LABELS, MEMBER_TYPE_LABELS, type Month, type PriceKind, addMonths, monthName, money, pricePeriods, toMonth } from '@/lib/finance/core'
@@ -344,6 +345,11 @@ function MemberForm({ member, onClose }: { member: FinMember | null; onClose: ()
   const [photoRemoved, setPhotoRemoved] = useState(false)
   const [preview, setPreview] = useState<string | null>(member?.photo_url || null)
   const fileRef = useRef<HTMLInputElement>(null)
+  // avatar 3D usado quando não há foto: null = automático (pelo nome)
+  const [avatar, setAvatar] = useState<number | null>(member?.avatar ?? null)
+  const kit = crestTheme(d.group.name, d.group.crest)
+  const avatarOptions = Array.from({ length: AVATAR_COUNT }, (_, i) => i + 1)
+  if (member?.avatar && member.avatar > AVATAR_COUNT) avatarOptions.unshift(member.avatar)
   const { busy, run } = useRun()
 
   useEffect(() => () => { if (preview?.startsWith('blob:')) URL.revokeObjectURL(preview) }, [preview])
@@ -368,7 +374,7 @@ function MemberForm({ member, onClose }: { member: FinMember | null; onClose: ()
     if (!member) {
       run(async () => {
         const photoUrl = await photoPatch()
-        return A.addMember(supabase, d, { name, memberType: type, start, phone: phone.trim() || null, photoUrl: photoUrl ?? null })
+        return A.addMember(supabase, d, { name, memberType: type, start, phone: phone.trim() || null, photoUrl: photoUrl ?? null, avatar })
       }, `${name.trim()} entrou no grupo`, onClose)
       return
     }
@@ -379,6 +385,7 @@ function MemberForm({ member, onClose }: { member: FinMember | null; onClose: ()
           name: name.trim(),
           phone: phone.trim() || null,
           ...(photo !== undefined ? { photo_url: photo } : {}),
+          ...(avatar !== (member.avatar ?? null) ? { avatar } : {}),
           member_type: type,
           status: active ? 'active' : 'inactive',
           joined_at: new Date(start + '-01T12:00:00').toISOString(),
@@ -410,6 +417,25 @@ function MemberForm({ member, onClose }: { member: FinMember | null; onClose: ()
             </div>
           </div>
           <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={e => { pickPhoto(e.target.files?.[0]); e.target.value = '' }} />
+        </div>
+        <div className="grid gap-2">
+          <div>
+            <p className="text-[0.9375rem] font-semibold">Avatar</p>
+            <p className="text-[0.75rem] text-muted-foreground">{preview ? 'Com foto, a foto aparece no lugar do avatar.' : 'Aparece no card enquanto o jogador não tiver foto.'}</p>
+          </div>
+          <div role="radiogroup" aria-label="Avatar do jogador" className="grid grid-cols-6 justify-items-center gap-1.5 sm:grid-cols-9">
+            <button type="button" role="radio" aria-checked={avatar === null} onClick={() => setAvatar(null)}
+              className={`grid size-[3.25rem] shrink-0 place-items-center rounded-full border-2 text-[0.6875rem] font-bold uppercase leading-tight transition-colors ${avatar === null ? 'border-[#00C853] bg-[#00C853]/15 text-[#00E676]' : 'border-white/15 text-muted-foreground hover:border-white/40'}`}>
+              Auto
+            </button>
+            {avatarOptions.map(n => (
+              <button key={n} type="button" role="radio" aria-checked={avatar === n} aria-label={`Avatar ${n}`} onClick={() => setAvatar(n)}
+                className={`shrink-0 rounded-full border-2 p-0.5 transition-colors ${avatar === n ? 'border-[#00C853]' : 'border-transparent hover:border-white/30'}`}>
+                <ToonFace name={name || 'Jogador'} avatar={n} shirt={kit.from} trim={kit.accent} size={48} />
+              </button>
+            ))}
+          </div>
+          {avatar === null && <p className="flex items-center gap-2 text-[0.75rem] text-muted-foreground"><ToonFace name={name || 'Jogador'} shirt={kit.from} trim={kit.accent} size={24} />Automático: escolhido pelo nome.</p>}
         </div>
         <Field label="Nome e sobrenome"><Input value={name} onChange={e => setName(e.target.value)} required maxLength={60} /></Field>
         <Field label="Telefone (WhatsApp)" hint="Opcional. Só com DDD, ex.: 41999998888"><Input inputMode="tel" value={phone} onChange={e => setPhone(e.target.value)} maxLength={20} /></Field>
