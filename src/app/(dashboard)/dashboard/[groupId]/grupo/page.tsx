@@ -425,7 +425,7 @@ function MemberForm({ member, onClose }: { member: FinMember | null; onClose: ()
           </div>
           <div role="radiogroup" aria-label="Avatar do jogador" className="grid grid-cols-6 justify-items-center gap-1.5 sm:grid-cols-9">
             <button type="button" role="radio" aria-checked={avatar === null} onClick={() => setAvatar(null)}
-              className={`grid size-[3.25rem] shrink-0 place-items-center rounded-full border-2 text-[0.6875rem] font-bold uppercase leading-tight transition-colors ${avatar === null ? 'border-[#00C853] bg-[#00C853]/15 text-[#00E676]' : 'border-white/15 text-muted-foreground hover:border-white/40'}`}>
+              className={`grid size-[3.25rem] shrink-0 place-items-center rounded-full border-2 text-[0.75rem] font-bold uppercase leading-tight transition-colors ${avatar === null ? 'border-[#00C853] bg-[#00C853]/15 text-[#00E676]' : 'border-white/15 text-muted-foreground hover:border-white/40'}`}>
               Auto
             </button>
             {avatarOptions.map(n => (
