@@ -157,7 +157,7 @@ export default function ResumoPage() {
                 .slice(0, 6)
                 .map(([mid, fs]) => (
                   <li key={mid} className="flex items-center gap-3 py-2.5">
-                    <Avatar name={byId.get(mid)?.name || 'Jogador'} status="aberto" />
+                    <Avatar name={byId.get(mid)?.name || 'Jogador'} photo={byId.get(mid)?.photo_url} status="aberto" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-base font-medium">{byId.get(mid)?.name || 'Jogador'}</span>
                       <span className="text-sm text-muted-foreground">{fs.map(f => monthName(f.reference_month, { year: false }).slice(0, 3)).join(', ')}</span>

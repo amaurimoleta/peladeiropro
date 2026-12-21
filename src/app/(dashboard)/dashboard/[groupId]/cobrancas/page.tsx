@@ -166,7 +166,7 @@ function Mensalistas({ month }: { month: Month }) {
                     onClick={() => (canPick ? toggle(f.id) : picking ? undefined : setSel(f))}
                     className={`flex min-w-0 flex-1 items-center gap-3 py-3 text-left hover:bg-muted/60 sm:grid sm:grid-cols-[auto_minmax(0,1fr)_9rem_8rem_8rem] ${picking ? 'pr-4' : 'px-4'}`}
                   >
-                    <Avatar name={m?.name || '?'} status={f.status === 'paid' ? 'pago' : isOpen ? 'aberto' : 'disp'} />
+                    <Avatar name={m?.name || '?'} photo={m?.photo_url} status={f.status === 'paid' ? 'pago' : isOpen ? 'aberto' : 'disp'} />
                     <span className="min-w-0 flex-1">
                       <span className="block text-base font-medium leading-snug">{m?.name || 'Jogador removido'}</span>
                       <span className="block text-sm text-muted-foreground sm:hidden">{info}</span>
@@ -274,7 +274,7 @@ function PlayerSheet({ memberId, onClose }: { memberId: string; onClose: () => v
     <Modal open onOpenChange={o => !o && onClose()} title={member.name} description={`${MEMBER_TYPE_LABELS[member.member_type] || member.member_type} · ${paid.length} mensalidade${paid.length === 1 ? '' : 's'} paga${paid.length === 1 ? '' : 's'}`}>
       <div className="grid gap-4">
         <div className="grid items-center gap-4 rounded-2xl bg-[radial-gradient(ellipse_at_top,rgba(0,200,83,0.14),transparent_70%)] py-2 sm:grid-cols-[auto_1fr]">
-          <PlayerCard name={member.name} positionLabel={posLabel} stats={stats} groupName={d.group.name} crest={d.group.crest} width={260} />
+          <PlayerCard name={member.name} photoUrl={member.photo_url} avatar={member.avatar} positionLabel={posLabel} stats={stats} groupName={d.group.name} crest={d.group.crest} width={260} />
           <div className="grid gap-2">
             <p className="text-[0.75rem] font-bold uppercase tracking-wider text-muted-foreground">Atributos{stats.rank ? ` · ${stats.rank}º no ranking geral` : ''}</p>
             <PlayerAttrs stats={stats} />

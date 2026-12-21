@@ -231,7 +231,7 @@ function PlayerPending() {
       {sel && (
         <div className="mt-4 grid gap-3">
           <div className="flex items-center gap-3">
-            <Avatar name={sel.m.name} status={sel.open.length ? 'aberto' : 'pago'} />
+            <Avatar name={sel.m.name} photo={sel.m.photo_url} status={sel.open.length ? 'aberto' : 'pago'} />
             <div className="min-w-0 flex-1">
               <p className="truncate font-semibold">{sel.m.name.trim()}</p>
               <p className="text-sm text-muted-foreground">{sel.open.length ? `${sel.open.length} mensalidade${sel.open.length > 1 ? 's' : ''} pendente${sel.open.length > 1 ? 's' : ''}` : 'Nenhuma mensalidade pendente'}</p>

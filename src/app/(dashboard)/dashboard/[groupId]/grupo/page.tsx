@@ -1,7 +1,7 @@
 'use client'
 
-import { useState } from 'react'
-import { BadgeDollarSign, Copy, PaintBrush, Plus, Repeat, Settings2, Shapes, Sparkles, Users } from '@/components/fin/icons'
+import { useEffect, useRef, useState } from 'react'
+import { BadgeDollarSign, Camera, Copy, Trash2, PaintBrush, Plus, Repeat, Settings2, Shapes, Sparkles, Users } from '@/components/fin/icons'
 import { CREST_EMBLEMS, CREST_PALETTES, CREST_PATTERNS, CREST_PRESETS, CREST_SHAPES, Crest, CrestBackdrop, CrestLockup, LEAGUE_STYLES, type CrestConfig, resolveCrest } from '@/components/fin/crest'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -10,6 +10,7 @@ import { useFinance, type FinMember, type FinRecurring } from '@/components/fin/
 import { Avatar, Chip, Field, useOrigin, Medal, categoryIcon, FilterChips, LoadingPage, Modal, NativeSelect, PageTitle, Panel, parseAmount } from '@/components/fin/ui'
 import { EXPENSE_CATEGORY_LABELS, MEMBER_TYPE_LABELS, type Month, type PriceKind, addMonths, monthName, money, pricePeriods, toMonth } from '@/lib/finance/core'
 import * as A from '@/lib/finance/actions'
+import { removeStoredPhoto, uploadMemberPhoto } from '@/lib/photo'
 
 export default function GrupoPage() {
   const { data, error } = useFinance()
@@ -311,7 +312,7 @@ function Jogadores() {
         {list.map(m => (
           <li key={m.id}>
             <button type="button" onClick={() => setEdit(m)} className="flex w-full items-center gap-3 py-2.5 text-left hover:bg-muted/50">
-              <Avatar name={m.name} status={m.member_type === 'mensalista' ? undefined : 'isento'} />
+              <Avatar name={m.name} photo={m.photo_url} status={m.member_type === 'mensalista' ? undefined : 'isento'} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-base font-medium">{m.name}</span>
                 <span className="text-sm text-muted-foreground">
@@ -338,25 +339,54 @@ function MemberForm({ member, onClose }: { member: FinMember | null; onClose: ()
   const [type, setType] = useState<FinMember['member_type']>(member?.member_type || 'mensalista')
   const [start, setStart] = useState<Month>(member ? toMonth(new Date(member.joined_at)) : addMonths(thisMonth, 1))
   const [active, setActive] = useState(member ? member.status === 'active' : true)
+  // foto: arquivo novo escolhido, ou "remover"; a prévia é local até salvar
+  const [photoFile, setPhotoFile] = useState<File | null>(null)
+  const [photoRemoved, setPhotoRemoved] = useState(false)
+  const [preview, setPreview] = useState<string | null>(member?.photo_url || null)
+  const fileRef = useRef<HTMLInputElement>(null)
   const { busy, run } = useRun()
+
+  useEffect(() => () => { if (preview?.startsWith('blob:')) URL.revokeObjectURL(preview) }, [preview])
+
+  function pickPhoto(f: File | undefined) {
+    if (!f) return
+    if (!f.type.startsWith('image/')) return toast.error('Escolha uma imagem (JPG, PNG ou WebP).')
+    if (f.size > 15 * 1024 * 1024) return toast.error('Foto muito grande (máximo 15 MB).')
+    setPhotoFile(f); setPhotoRemoved(false); setPreview(URL.createObjectURL(f))
+  }
+
+  /** Envia a foto nova (se houver) e diz o que gravar em photo_url. undefined = não mexer. */
+  async function photoPatch(): Promise<string | null | undefined> {
+    if (photoFile) return await uploadMemberPhoto(supabase, photoFile)
+    if (photoRemoved) return null
+    return undefined
+  }
 
   function submit(e: React.FormEvent) {
     e.preventDefault()
     if (name.trim().split(/\s+/).length < 2) return toast.error('Informe nome e sobrenome')
     if (!member) {
-      run(() => A.addMember(supabase, d, { name, memberType: type, start, phone: phone.trim() || null }), `${name.trim()} entrou no grupo`, onClose)
+      run(async () => {
+        const photoUrl = await photoPatch()
+        return A.addMember(supabase, d, { name, memberType: type, start, phone: phone.trim() || null, photoUrl: photoUrl ?? null })
+      }, `${name.trim()} entrou no grupo`, onClose)
       return
     }
     run(
-      () =>
-        A.updateMember(supabase, d, member.id, {
+      async () => {
+        const photo = await photoPatch()
+        const undo = await A.updateMember(supabase, d, member.id, {
           name: name.trim(),
           phone: phone.trim() || null,
+          ...(photo !== undefined ? { photo_url: photo } : {}),
           member_type: type,
           status: active ? 'active' : 'inactive',
           joined_at: new Date(start + '-01T12:00:00').toISOString(),
           ...(type === 'isento' && !member.position ? { position: 'goleiro' } : {}),
-        }),
+        })
+        if (photo !== undefined && member.photo_url && member.photo_url !== photo) await removeStoredPhoto(supabase, member.photo_url).catch(() => {})
+        return undo
+      },
       'Jogador atualizado',
       onClose,
     )
@@ -365,6 +395,22 @@ function MemberForm({ member, onClose }: { member: FinMember | null; onClose: ()
   return (
     <Modal open onOpenChange={o => !o && onClose()} title={member ? 'Editar jogador' : 'Novo jogador'}>
       <form onSubmit={submit} className="grid gap-4">
+        <div className="flex items-center gap-4">
+          <button type="button" onClick={() => fileRef.current?.click()} aria-label={preview ? 'Trocar foto' : 'Adicionar foto'}
+            className="relative grid size-20 shrink-0 place-items-center overflow-hidden rounded-full border-2 border-dashed border-white/20 bg-white/[0.04] transition-colors hover:border-[#00C853]/60">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {preview ? <img src={preview} alt="" className="size-full object-cover" /> : <Camera className="size-7 text-muted-foreground" />}
+          </button>
+          <div className="grid gap-1.5">
+            <p className="text-[0.9375rem] font-semibold">Foto do jogador</p>
+            <p className="text-[0.75rem] text-muted-foreground">Aparece no card e nas listas. Opcional.</p>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="outline" size="sm" onClick={() => fileRef.current?.click()}><Camera className="size-4" />{preview ? 'Trocar' : 'Adicionar foto'}</Button>
+              {preview && <Button type="button" variant="ghost" size="sm" onClick={() => { setPhotoFile(null); setPhotoRemoved(true); setPreview(null) }}><Trash2 className="size-4" />Remover</Button>}
+            </div>
+          </div>
+          <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={e => { pickPhoto(e.target.files?.[0]); e.target.value = '' }} />
+        </div>
         <Field label="Nome e sobrenome"><Input value={name} onChange={e => setName(e.target.value)} required maxLength={60} /></Field>
         <Field label="Telefone (WhatsApp)" hint="Opcional. Só com DDD, ex.: 41999998888"><Input inputMode="tel" value={phone} onChange={e => setPhone(e.target.value)} maxLength={20} /></Field>
         <Field label="Tipo">

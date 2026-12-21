@@ -3,6 +3,7 @@
 // Card do jogador: nota justa (ver fairRating), imagem, nome em destaque e seis notas.
 // A cor do card é a do nível: ouro, prata, bronze ou novato (primeiros 6 meses de casa). Desenho próprio; nenhuma marca de terceiros.
 import { useId } from 'react'
+import { PlayerToon } from './player-toon'
 import { Crest, crestTheme, type CrestConfig } from './crest'
 import { buildRanking, daysLate, feePoints, GOLD_MIN_MONTHS as NOVATO_MONTHS, money, SCORE_ON_TIME, type ScoreFee, type ScoreMember } from '@/lib/finance/core'
 
@@ -70,28 +71,12 @@ const TIERS: Record<Tier, { li: string; mid: string; dk: string; label: string }
 
 const TEKO = 'var(--font-teko), var(--font-barlow-condensed), sans-serif'
 
-/** Silhueta lisa do jogador, para quem ainda não tem foto. */
-function PlayerSilhouette({ color }: { color: string }) {
-  const id = useId().replace(/:/g, '')
-  return (
-    <svg viewBox="0 0 200 200" className="size-full" aria-hidden>
-      <defs>
-        <linearGradient id={`sil${id}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={color} /><stop offset="1" stopColor={color} stopOpacity="0" /></linearGradient>
-      </defs>
-      <g fill={`url(#sil${id})`}>
-        <circle cx="100" cy="70" r="36" />
-        <path d="M30 200C30 148 62 120 100 120S170 148 170 200Z" />
-      </g>
-    </svg>
-  )
-}
-
 function initialsOf(name: string) {
   const w = name.trim().split(/\s+/).filter(Boolean)
   return ((w[0]?.[0] ?? '') + (w.length > 1 ? w[w.length - 1][0] : (w[0]?.[1] ?? ''))).toUpperCase()
 }
 
-export function PlayerCard({ name, nickname, positionLabel, stats, groupName, crest, photoUrl, width = 280 }: {
+export function PlayerCard({ name, nickname, positionLabel, stats, groupName, crest, photoUrl, avatar, width = 280 }: {
   name: string
   nickname?: string | null
   positionLabel: string
@@ -99,6 +84,7 @@ export function PlayerCard({ name, nickname, positionLabel, stats, groupName, cr
   groupName: string
   crest: Partial<CrestConfig> | null
   photoUrl?: string | null
+  avatar?: number | null
   width?: number
 }) {
   const t = TIERS[stats.tier]
@@ -108,6 +94,8 @@ export function PlayerCard({ name, nickname, positionLabel, stats, groupName, cr
   // nome em destaque: o maior tamanho que cabe numa linha
   const nameSize = Math.min(40, Math.max(26, 420 / Math.max(full.length, 7)))
   const fade = 'linear-gradient(180deg,#000 55%,transparent 100%)'
+  // o avatar desce por trás do nome; o peito some aos poucos para o nome continuar legível
+  const chestFade = 'linear-gradient(180deg,#000 72%,transparent 97%)'
   return (
     <figure className="relative mx-auto select-none" style={{ width, height: 400 * s, borderRadius: 24 * s, padding: 1.5 * s, background: `linear-gradient(150deg,${t.li},${t.mid}55 35%,transparent 60%,${t.dk})`, boxShadow: `0 ${22 * s}px ${44 * s}px -${16 * s}px rgba(0,0,0,0.75)` }}
       aria-label={`Card de ${name}: nota ${stats.ovr ?? 'sem nota'}, nível ${t.label}`}>
@@ -118,11 +106,13 @@ export function PlayerCard({ name, nickname, positionLabel, stats, groupName, cr
         )}
 
         {/* imagem do jogador */}
-        <div className="absolute" style={{ right: 6 * s, top: 20 * s, width: 165 * s, height: 176 * s, WebkitMaskImage: photoUrl ? fade : undefined, maskImage: photoUrl ? fade : undefined }}>
+        <div className="absolute" style={photoUrl
+          ? { right: 6 * s, top: 20 * s, width: 165 * s, height: 176 * s, WebkitMaskImage: fade, maskImage: fade }
+          : { right: 0, top: 8 * s, width: 186 * s, height: 236 * s, overflow: 'hidden', WebkitMaskImage: chestFade, maskImage: chestFade }}>
           {photoUrl
             // eslint-disable-next-line @next/next/no-img-element
             ? <img src={photoUrl} alt="" className="size-full rounded-[inherit] object-cover object-top" />
-            : <PlayerSilhouette color={t.li} />}
+            : <PlayerToon name={name} avatar={avatar} shirt={g.from} trim={g.accent} badge={<Crest name={groupName} crest={crest} size={15 * s} />} />}
         </div>
 
         {/* nota, posição, brasão, ranking */}
@@ -136,7 +126,7 @@ export function PlayerCard({ name, nickname, positionLabel, stats, groupName, cr
         {/* nome em destaque */}
         <div className="absolute" style={{ left: 20 * s, right: 20 * s, top: 194 * s }}>
           <div className="h-px" style={{ background: `linear-gradient(90deg,${t.mid},transparent)` }} />
-          <p className="truncate uppercase" style={{ fontFamily: TEKO, fontWeight: 600, fontSize: nameSize * s, lineHeight: 1, marginTop: 10 * s, letterSpacing: '0.01em' }}>{full}</p>
+          <p className="truncate uppercase" style={{ fontFamily: TEKO, fontWeight: 600, fontSize: nameSize * s, lineHeight: 1, marginTop: 10 * s, letterSpacing: '0.01em', textShadow: '0 2px 10px rgba(11,13,31,0.9)' }}>{full}</p>
         </div>
 
         {/* seis notas */}

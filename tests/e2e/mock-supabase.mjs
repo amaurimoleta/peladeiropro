@@ -98,17 +98,40 @@ function report(slug) {
 }
 
 const links = {}
+const files = {}
 const user = { id: USER, aud: 'authenticated', role: 'authenticated', email: 'admin@exemplo.com', app_metadata: {}, user_metadata: { full_name: 'Admin Teste' }, created_at: '2026-01-01T00:00:00Z' }
 
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x')
-  let body = ''
-  for await (const c of req) body += c
+  const chunks = []
+  for await (const c of req) chunks.push(c)
+  const raw = Buffer.concat(chunks)
+  const body = raw.toString()
   const send = (code, obj, headers = {}) => {
     res.writeHead(code, { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': 'content-range', ...headers })
     res.end(obj === undefined ? '' : JSON.stringify(obj))
   }
   if (req.method === 'OPTIONS') return send(204)
+  // depósito de fotos (avatars): guarda em memória e serve pelo endereço público
+  const obj = url.pathname.match(/^\/storage\/v1\/object\/(?:public\/)?avatars\/(.+)$/)
+  if (obj && req.method === 'POST') {
+    // o supabase-js envia Blob como multipart: pega só o arquivo
+    let data = raw, type = req.headers['content-type'] || 'image/webp'
+    const bd = /boundary=(.+)$/.exec(type)
+    if (bd) {
+      const sep = Buffer.from('--' + bd[1])
+      for (let i = raw.indexOf(sep); i >= 0;) {
+        const next = raw.indexOf(sep, i + sep.length); if (next < 0) break
+        const part = raw.subarray(i + sep.length + 2, next - 2), h = part.indexOf('\r\n\r\n')
+        const head = part.subarray(0, h).toString()
+        if (/filename=|content-type:\s*image/i.test(head)) { data = part.subarray(h + 4); type = (/content-type:\s*([^\r\n]+)/i.exec(head) || [, 'image/webp'])[1] }
+        i = next
+      }
+    }
+    files[obj[1]] = { type, data }; return send(200, { Key: 'avatars/' + obj[1] })
+  }
+  if (obj && req.method === 'GET') { const f = files[obj[1]]; if (!f) return send(404, { message: 'not found' }); res.writeHead(200, { 'content-type': f.type, 'access-control-allow-origin': '*' }); return res.end(f.data) }
+  if (url.pathname === '/storage/v1/object/avatars' && req.method === 'DELETE') return send(200, [])
   if (url.pathname === '/auth/v1/user') return send(200, user)
   if (url.pathname === '/auth/v1/logout') return send(204)
   if (url.pathname.startsWith('/auth/v1/token')) return send(200, { access_token: 'tok', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: 'r', user })
