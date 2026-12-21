@@ -232,11 +232,11 @@ export async function deletePrice(sb: SupabaseClient, id: string) {
 export async function addMember(
   sb: SupabaseClient,
   data: FinData,
-  p: { name: string; memberType: 'mensalista' | 'avulso' | 'isento'; start: Month; phone: string | null; position?: string | null },
+  p: { name: string; memberType: 'mensalista' | 'avulso' | 'isento'; start: Month; phone: string | null; position?: string | null; photoUrl?: string | null },
 ): Promise<Undo> {
   const row = check(
     await sb.from('group_members').insert({
-      group_id: data.group.id, name: p.name.trim(), phone: p.phone, member_type: p.memberType, role: 'member', status: 'active',
+      group_id: data.group.id, name: p.name.trim(), phone: p.phone, photo_url: p.photoUrl ?? null, member_type: p.memberType, role: 'member', status: 'active',
       position: p.position ?? (p.memberType === 'isento' ? 'goleiro' : null),
       joined_at: new Date(p.start + '-01T12:00:00').toISOString(),
     }).select('id').single(),
@@ -247,7 +247,7 @@ export async function addMember(
   }
 }
 
-export async function updateMember(sb: SupabaseClient, data: FinData, id: string, patch: Partial<Pick<FinMember, 'name' | 'phone' | 'member_type' | 'status' | 'joined_at' | 'position'>>): Promise<Undo> {
+export async function updateMember(sb: SupabaseClient, data: FinData, id: string, patch: Partial<Pick<FinMember, 'name' | 'phone' | 'photo_url' | 'member_type' | 'status' | 'joined_at' | 'position'>>): Promise<Undo> {
   const before = data.members.find(m => m.id === id)
   check(await sb.from('group_members').update(patch).eq('id', id))
   await logAudit(sb, { groupId: data.group.id, action: 'update_member', entityType: 'group_member', entityId: id, details: patch })

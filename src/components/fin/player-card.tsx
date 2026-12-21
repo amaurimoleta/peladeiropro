@@ -3,6 +3,7 @@
 // Card do jogador: nota justa (ver fairRating), imagem, nome em destaque e seis notas.
 // A cor do card é a do nível: ouro, prata, bronze ou novato (primeiros 6 meses de casa). Desenho próprio; nenhuma marca de terceiros.
 import { useId } from 'react'
+import { PlayerToon } from './player-toon'
 import { Crest, crestTheme, type CrestConfig } from './crest'
 import { buildRanking, daysLate, feePoints, GOLD_MIN_MONTHS as NOVATO_MONTHS, money, SCORE_ON_TIME, type ScoreFee, type ScoreMember } from '@/lib/finance/core'
 
@@ -70,22 +71,6 @@ const TIERS: Record<Tier, { li: string; mid: string; dk: string; label: string }
 
 const TEKO = 'var(--font-teko), var(--font-barlow-condensed), sans-serif'
 
-/** Silhueta lisa do jogador, para quem ainda não tem foto. */
-function PlayerSilhouette({ color }: { color: string }) {
-  const id = useId().replace(/:/g, '')
-  return (
-    <svg viewBox="0 0 200 200" className="size-full" aria-hidden>
-      <defs>
-        <linearGradient id={`sil${id}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={color} /><stop offset="1" stopColor={color} stopOpacity="0" /></linearGradient>
-      </defs>
-      <g fill={`url(#sil${id})`}>
-        <circle cx="100" cy="70" r="36" />
-        <path d="M30 200C30 148 62 120 100 120S170 148 170 200Z" />
-      </g>
-    </svg>
-  )
-}
-
 function initialsOf(name: string) {
   const w = name.trim().split(/\s+/).filter(Boolean)
   return ((w[0]?.[0] ?? '') + (w.length > 1 ? w[w.length - 1][0] : (w[0]?.[1] ?? ''))).toUpperCase()
@@ -122,7 +107,7 @@ export function PlayerCard({ name, nickname, positionLabel, stats, groupName, cr
           {photoUrl
             // eslint-disable-next-line @next/next/no-img-element
             ? <img src={photoUrl} alt="" className="size-full rounded-[inherit] object-cover object-top" />
-            : <PlayerSilhouette color={t.li} />}
+            : <PlayerToon name={name} shirt={g.from} trim={g.accent} />}
         </div>
 
         {/* nota, posição, brasão, ranking */}

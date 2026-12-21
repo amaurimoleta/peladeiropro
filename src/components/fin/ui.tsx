@@ -24,7 +24,9 @@ export function Medal({ icon: Icon, tone = 'navy', variant = 'soft', size = 'md'
 }
 
 /** Iniciais do jogador, tingidas pela situação. */
-export function Avatar({ name, status, className }: { name: string; status?: 'pago' | 'aberto' | 'disp' | 'isento'; className?: string }) {
+export function Avatar({ name, status, photo, className }: { name: string; status?: 'pago' | 'aberto' | 'disp' | 'isento'; photo?: string | null; className?: string }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  if (photo) return <span aria-hidden className={cn('avatar overflow-hidden p-0', status && `avatar-${status}`, className)}><img src={photo} alt="" className="size-full rounded-full object-cover" loading="lazy" /></span>
   const parts = name.trim().split(/\s+/)
   const ini = ((parts[0]?.[0] || '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase()
   return <span aria-hidden className={cn('avatar', status && `avatar-${status}`, className)}>{ini}</span>

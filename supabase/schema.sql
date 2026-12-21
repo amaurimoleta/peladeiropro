@@ -64,6 +64,7 @@ create table public.group_members (
   profile_id uuid,
   name text not null,
   phone text,
+  photo_url text,
   role text default 'member'::text not null,
   status text default 'active'::text not null,
   joined_at timestamp with time zone default now() not null,
