@@ -1,144 +1,173 @@
 import Link from 'next/link'
-import { ArrowRight, Check, ChevronDown, Mic, Sparkles } from '@/components/fin/icons'
+import { ArrowRight, Check, ChevronDown, FileText, Mic, Receipt, ShieldCheck, Sparkles, Trophy, Users, Wallet } from '@/components/fin/icons'
 import { Logo } from '@/components/shared/logo'
+import { Crest } from '@/components/fin/crest'
 
-// Página pública. Só promete o que o app faz hoje: nada de números de uso,
-// depoimentos ou funções de jogo (ver PRODUCT.md).
+// Página pública no tema Noite de jogo. Só promete o que o app faz hoje: nada de
+// números de uso, depoimentos ou funções de jogo (ver PRODUCT.md).
+// Jogadores e valores das prévias são fictícios.
 
-const extras = [
-  { t: 'Valor com histórico', d: 'A mensalidade subiu de 70 para 80 em março? Cada mês é cobrado pelo valor que valia nele.' },
-  { t: 'Dispensa com motivo', d: 'DM, afastado ou viajando: o jogador sai da cobrança só naquele mês, e o motivo fica registrado.' },
-  { t: 'Goleiro isento', d: 'Quem não paga fica no grupo sem gerar cobrança nem aparecer como devedor.' },
-  { t: 'Avulsos do dia', d: 'Quem jogou uma vez paga o avulso. Se virar mensalista, é um toque.' },
-  { t: 'Despesas por categoria', d: 'Quadra, goleiro, material, confraternização. As fixas entram sozinhas todo mês.' },
-  { t: 'Um grupo por vez', d: 'Organiza mais de uma pelada? Troque de grupo no topo; cada um tem seu caixa.' },
+const steps = [
+  { n: '01', t: 'Monte o grupo', d: 'Nome, valores, vencimento, brasão e PIX, uma tela por vez. Leva uns 2 minutos.' },
+  { n: '02', t: 'Lance pelo copiloto', d: 'Recebeu um PIX? Escreva ou fale “Bruno pagou dezembro”. Ele monta a ficha e você confirma.' },
+  { n: '03', t: 'Mande o placar no grupo', d: 'Adimplentes × inadimplentes, ranking e prestação de contas num link, sem planilha.' },
+]
+
+const features = [
+  { icon: Receipt, t: 'Cobranças do mês', d: 'Valor certo para cada mensalista, avulsos do dia e link de cobrança com PIX para o WhatsApp.' },
+  { icon: Wallet, t: 'Caixa e despesas', d: 'Quadra, goleiro, material. As fixas entram sozinhas e o previsto × realizado aparece mês a mês.' },
+  { icon: FileText, t: 'Prestação e relatório anual', d: 'Saldo anterior, entradas, saídas, médias mensais e PDF pronto para o grupo.' },
+  { icon: Trophy, t: 'Placar e ranking', d: '3 pontos para quem paga em dia, 1 para atraso de até 10 dias. A resenha cobra por você.' },
+  { icon: Users, t: 'Jogador sem login', d: 'Cada um recebe um link com o que deve, o recibo do que pagou e o PIX para copiar.' },
+  { icon: ShieldCheck, t: 'Um grupo por vez', d: 'Organiza mais de uma pelada? Cada grupo tem seu caixa, seus administradores e seu brasão.' },
 ]
 
 const faqs = [
   { q: 'Quanto custa?', a: 'Nada. O PeladeiroPro é gratuito, sem cartão de crédito.' },
-  { q: 'Preciso instalar alguma coisa?', a: 'Não. Funciona no navegador do celular ou do computador. Se quiser, dá para adicionar à tela inicial como um app.' },
-  { q: 'Os jogadores precisam criar conta?', a: 'Não. Só quem cuida do dinheiro entra no app. O grupo recebe o link da prestação de contas, que abre sem login.' },
-  { q: 'O link público mostra quem está devendo?', a: 'Não. Ele mostra entradas, saídas, saldo e quantos pagaram, sem nomes. Os nomes ficam só para quem administra.' },
+  { q: 'Preciso instalar alguma coisa?', a: 'Não. Funciona no navegador do celular ou do computador. No iPhone e no Android dá para adicionar à tela de início como um app.' },
+  { q: 'Os jogadores precisam criar conta?', a: 'Não. Só quem cuida do dinheiro entra no app. O grupo recebe os links da prestação de contas e do placar, que abrem sem login.' },
+  { q: 'O placar mostra quem está devendo?', a: 'Mostra, se o administrador mandar o link: é o jogo do mês, adimplentes × inadimplentes. Telefone e chave PIX dos jogadores nunca aparecem.' },
   { q: 'Posso dividir a tesouraria com outra pessoa?', a: 'Sim. Um grupo pode ter mais de um administrador ou tesoureiro, e cada um vê só os grupos em que está.' },
-  { q: 'Meus dados estão seguros?', a: 'Os dados ficam no Supabase, com regras de acesso por grupo: ninguém de fora vê o caixa do seu grupo.' },
+  { q: 'Meus dados estão seguros?', a: 'Os dados ficam no Supabase, com regras de acesso por grupo: ninguém de fora mexe no caixa do seu grupo.' },
 ]
 
 export default function LandingPage() {
   return (
-    <div className="flex min-h-dvh flex-col bg-background text-foreground">
-      <header className="gradient-brand text-white">
+    <div className="noite-page flex min-h-dvh flex-col bg-[#0D0F26] text-[#EDEEF7]">
+      {/* Brilho de refletor no topo */}
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[42rem] bg-[radial-gradient(60rem_28rem_at_75%_-10%,rgba(0,200,83,0.22),transparent_60%),radial-gradient(40rem_24rem_at_10%_0%,rgba(61,72,190,0.35),transparent_65%)]" />
+
+      <header className="relative">
         <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
           <Logo size="sm" variant="white" />
           <div className="flex items-center gap-1 sm:gap-2">
-            <Link href="/login" className="inline-flex h-11 items-center rounded-xl px-3 text-base font-semibold text-white/90 hover:bg-white/10 hover:text-white">
-              Entrar
-            </Link>
-            <Link href="/register" className="inline-flex h-11 items-center rounded-xl bg-brand-green px-4 text-base font-bold text-brand-navy hover:bg-brand-green-light">
-              Criar conta
-            </Link>
+            <Link href="/login" className="inline-flex h-11 items-center rounded-xl px-3 text-base font-semibold text-white/85 hover:bg-white/10 hover:text-white">Entrar</Link>
+            <Link href="/register" className="inline-flex h-11 items-center rounded-xl bg-brand-green px-4 text-base font-bold text-brand-navy hover:bg-brand-green-light">Criar conta</Link>
           </div>
         </nav>
 
-        {/* Hero: a promessa e o app funcionando */}
-        <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-20 pt-10 sm:px-6 md:grid-cols-[1.1fr_0.9fr] md:pb-28 md:pt-16">
+        <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-20 pt-8 sm:px-6 md:grid-cols-[1.05fr_0.95fr] md:pb-28 md:pt-14">
           <div>
-            <h1 className="text-balance font-heading text-4xl font-extrabold leading-[1.08] tracking-tight sm:text-5xl">
-              A tesouraria da pelada, sem planilha e sem climão.
+            <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[0.75rem] font-bold uppercase tracking-[0.14em] text-[#3DFF8E]">
+              <span className="size-1.5 rounded-full bg-[#3DFF8E]" /> Tesouraria de pelada · grátis
+            </p>
+            <h1 className="mt-5 text-balance font-heading text-[3.5rem] font-extrabold uppercase leading-[0.92]">
+              O caixa da pelada <span className="text-brand-green">no placar.</span>
             </h1>
-            <p className="mt-5 max-w-xl text-lg leading-relaxed text-white/80">
-              Mensalidades, avulsos e despesas do grupo num lugar só. Recebeu um PIX? Escreva “Bruno pagou dezembro” e pronto. No fim do mês, a prestação de contas vai para o WhatsApp.
+            <p className="mt-5 max-w-xl text-[1.0625rem] leading-relaxed text-[#A3A8CC]">
+              Mensalidades, avulsos e despesas num lugar só. Recebeu um PIX, fala com o copiloto. No fim do mês, o placar de quem pagou e a prestação de contas vão direto para o WhatsApp.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/register" className="inline-flex h-12 items-center gap-2 rounded-xl bg-brand-green px-6 text-base font-bold text-brand-navy shadow-[0_8px_24px_-8px_rgba(0,200,83,0.6)] hover:bg-brand-green-light">
+              <Link href="/register" className="inline-flex h-12 items-center gap-2 rounded-xl bg-brand-green px-6 text-base font-bold text-brand-navy shadow-[0_10px_30px_-10px_rgba(0,200,83,0.8)] hover:bg-brand-green-light">
                 Criar meu grupo <ArrowRight className="size-5" />
               </Link>
-              <Link href="/login" className="inline-flex h-12 items-center rounded-xl border border-white/25 px-6 text-base font-semibold hover:bg-white/10">
-                Já tenho conta
-              </Link>
+              <Link href="/login" className="inline-flex h-12 items-center rounded-xl border border-white/20 px-6 text-base font-semibold hover:bg-white/10">Já tenho conta</Link>
             </div>
-            <p className="mt-4 text-sm text-white/70">Grátis. Sem cartão. Jogador não precisa de conta.</p>
+            <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-[0.9375rem] text-[#A3A8CC]">
+              {['Sem cartão', 'Jogador não precisa de conta', 'Funciona no celular'].map(t => (
+                <li key={t} className="flex items-center gap-1.5"><Check className="size-4 text-brand-green" />{t}</li>
+              ))}
+            </ul>
           </div>
 
-          <CopilotPreview />
+          <Scoreboard />
         </div>
       </header>
 
-      <main className="flex-1">
-        {/* O que o app faz, em três movimentos */}
-        <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6 md:py-28">
-          <h2 className="max-w-2xl text-balance font-heading text-2xl font-extrabold leading-tight tracking-tight text-brand-navy dark:text-white sm:text-4xl">
-            Do PIX recebido ao saldo do mês, sem conta de cabeça.
-          </h2>
-
-          <div className="mt-14 grid gap-16 md:gap-24">
-            <Row
-              title="Quem pagou, quem deve, num relance"
-              text="As cobranças do mês saem com o valor certo para cada mensalista. Pagou, marcou. Atrasou, fica em vermelho. Dá para marcar vários de uma vez depois do jogo."
-              visual={<FeesPreview />}
-            />
-            <Row
-              flip
-              title="Fale com o copiloto como fala no grupo"
-              text="“Gastei 350 com o aluguel do campo”, “Eduardo está no DM em dezembro”, “mensalidade passa para 90 em janeiro”. O copiloto monta a ficha, você confere e confirma. Errou? Desfaz."
-              visual={<CopilotChips />}
-            />
-            <Row
-              title="Prestação de contas que ninguém contesta"
-              text="Saldo anterior, entradas, saídas por categoria e saldo final, com as médias dos últimos meses. Um link público, sem nomes de quem deve, pronto para o grupo."
-              visual={<ReportPreview />}
-            />
+      <main className="relative flex-1">
+        {/* Como funciona */}
+        <section className="border-y border-white/10 bg-[#11143A]/60">
+          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-20">
+            <SectionTitle kicker="Como funciona" title="Três lances e o caixa está em dia." />
+            <ol className="mt-10 grid gap-4 md:grid-cols-3">
+              {steps.map(s => (
+                <li key={s.n} className="relative overflow-hidden rounded-[1.25rem] border border-white/10 bg-[#161A3D] p-6">
+                  <span aria-hidden className="absolute right-4 top-3 font-heading text-[3.5rem] font-extrabold leading-none text-white/[0.05]">{s.n}</span>
+                  <span className="font-heading text-[1.375rem] font-extrabold text-brand-green">{s.n}</span>
+                  <h3 className="mt-2 font-heading text-[1.375rem] font-extrabold uppercase">{s.t}</h3>
+                  <p className="mt-2 text-[0.9375rem] leading-relaxed text-[#A3A8CC]">{s.d}</p>
+                </li>
+              ))}
+            </ol>
           </div>
         </section>
 
-        {/* Detalhes que fazem diferença no dia a dia */}
-        <section className="border-y bg-muted/40">
-          <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-            <h2 className="font-heading text-2xl font-extrabold tracking-tight text-brand-navy dark:text-white">Feito para o jeito que a pelada funciona</h2>
-            <dl className="mt-10 grid gap-x-12 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
-              {extras.map(e => (
-                <div key={e.t} className="flex gap-3">
-                  <Check className="mt-1 size-5 shrink-0 text-brand-green" aria-hidden />
-                  <div>
-                    <dt className="text-lg font-bold text-brand-navy dark:text-white">{e.t}</dt>
-                    <dd className="mt-1 text-base leading-relaxed text-muted-foreground">{e.d}</dd>
-                  </div>
+        {/* Copiloto + ranking */}
+        <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-20 sm:px-6 md:grid-cols-2 md:py-28">
+          <div>
+            <SectionTitle kicker="Copiloto" title="Fale como fala no grupo." />
+            <p className="mt-4 max-w-[34rem] text-[1.0625rem] leading-relaxed text-[#A3A8CC]">
+              “Gastei 350 com o aluguel do campo”, “Eduardo está no DM em dezembro”, “mensalidade passa para 90 em janeiro”. Por texto ou por voz: ele monta a ficha, você confere e confirma. Errou? Desfaz.
+            </p>
+            <div className="mt-6 grid gap-2.5">
+              {['Gastei 350 com o aluguel do campo', 'Pedro jogou de avulso hoje e pagou 30', 'Mensalidade passa para 90 em janeiro'].map((m, i) => (
+                <p key={m} className={`w-fit max-w-full rounded-2xl rounded-br-md border border-white/10 bg-[#1B1F4B] px-4 py-2.5 text-[0.9375rem] ${i === 1 ? 'sm:ml-10' : ''}`}>{m}</p>
+              ))}
+            </div>
+          </div>
+          <CopilotCard />
+        </section>
+
+        <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-20 sm:px-6 md:grid-cols-2 md:pb-28">
+          <div className="md:order-2">
+            <SectionTitle kicker="Placar e ranking" title="Quem paga em dia sobe na tabela." />
+            <p className="mt-4 max-w-[34rem] text-[1.0625rem] leading-relaxed text-[#A3A8CC]">
+              Cada mês é um jogo: adimplentes × inadimplentes. Pagou até o vencimento, 3 pontos. Até 10 dias de atraso, 1 ponto. Depois disso, zero. O ranking do ano fica no link do grupo e a resenha faz o resto.
+            </p>
+          </div>
+          <RankingCard />
+        </section>
+
+        {/* Tudo o que vem no app */}
+        <section className="border-y border-white/10 bg-[#11143A]/60">
+          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-20">
+            <SectionTitle kicker="Escalação completa" title="Feito para o jeito que a pelada funciona." />
+            <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {features.map(({ icon: I, t, d }) => (
+                <div key={t} className="rounded-[1.25rem] border border-white/10 bg-[#161A3D] p-5">
+                  <span className="grid size-11 place-items-center rounded-xl bg-brand-green/15 text-[#3DFF8E]"><I className="size-5" /></span>
+                  <h3 className="mt-4 font-heading text-[1.25rem] font-extrabold">{t}</h3>
+                  <p className="mt-1.5 text-[0.9375rem] leading-relaxed text-[#A3A8CC]">{d}</p>
                 </div>
               ))}
-            </dl>
+            </div>
           </div>
         </section>
 
         <section className="mx-auto max-w-3xl px-4 py-20 sm:px-6">
-          <h2 className="font-heading text-2xl font-extrabold tracking-tight text-brand-navy dark:text-white">Perguntas frequentes</h2>
-          <div className="mt-8 divide-y rounded-2xl border bg-card">
+          <SectionTitle kicker="Dúvidas" title="Perguntas frequentes" />
+          <div className="mt-8 divide-y divide-white/10 rounded-[1.25rem] border border-white/10 bg-[#161A3D]">
             {faqs.map(f => (
               <details key={f.q} className="group px-5 py-1">
-                <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 text-base font-semibold [&::-webkit-details-marker]:hidden">
+                <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 text-[1.0625rem] font-semibold [&::-webkit-details-marker]:hidden">
                   {f.q}
-                  <ChevronDown className="size-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
+                  <ChevronDown className="size-5 shrink-0 text-[#A3A8CC] transition-transform group-open:rotate-180" aria-hidden />
                 </summary>
-                <p className="pb-4 text-base leading-relaxed text-muted-foreground">{f.a}</p>
+                <p className="pb-4 text-[0.9375rem] leading-relaxed text-[#A3A8CC]">{f.a}</p>
               </details>
             ))}
           </div>
         </section>
 
-        <section className="gradient-brand text-white">
-          <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 px-4 py-16 sm:px-6 md:flex-row md:items-center md:justify-between">
-            <div>
-              <h2 className="font-heading text-2xl font-extrabold tracking-tight">Bora organizar o caixa?</h2>
-              <p className="mt-2 text-lg text-white/80">Crie o grupo, cadastre os mensalistas e lance o primeiro pagamento em poucos minutos.</p>
+        <section className="px-4 pb-20 sm:px-6">
+          <div className="relative mx-auto max-w-6xl overflow-hidden rounded-[1.5rem] bg-[linear-gradient(120deg,#1B1F4B,#2D3278)] p-8 md:p-12">
+            <div aria-hidden className="absolute -right-10 -top-10 size-64 rounded-full bg-brand-green/25 blur-3xl" />
+            <div className="relative flex flex-col items-start gap-6 md:flex-row md:items-center md:justify-between">
+              <div>
+                <h2 className="font-heading text-[2.5rem] font-extrabold uppercase leading-none">Bora organizar o caixa?</h2>
+                <p className="mt-3 text-[1.0625rem] text-white/80">Crie o grupo e lance o primeiro pagamento em poucos minutos.</p>
+              </div>
+              <Link href="/register" className="inline-flex h-12 shrink-0 items-center gap-2 rounded-xl bg-brand-green px-6 text-base font-bold text-brand-navy hover:bg-brand-green-light">
+                Criar meu grupo <ArrowRight className="size-5" />
+              </Link>
             </div>
-            <Link href="/register" className="inline-flex h-12 shrink-0 items-center gap-2 rounded-xl bg-brand-green px-6 text-base font-bold text-brand-navy hover:bg-brand-green-light">
-              Criar meu grupo <ArrowRight className="size-5" />
-            </Link>
           </div>
         </section>
       </main>
 
-      <footer className="border-t">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-8 text-sm text-muted-foreground sm:px-6">
-          <Logo size="sm" />
+      <footer className="border-t border-white/10">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-8 text-[0.9375rem] text-[#A3A8CC] sm:px-6">
+          <Logo size="sm" variant="white" />
           <p>PeladeiroPro · tesouraria de pelada, gratuita.</p>
         </div>
       </footer>
@@ -146,107 +175,123 @@ export default function LandingPage() {
   )
 }
 
-function Row({ title, text, visual, flip }: { title: string; text: string; visual: React.ReactNode; flip?: boolean }) {
+function SectionTitle({ kicker, title }: { kicker: string; title: string }) {
   return (
-    <div className="grid items-center gap-8 md:grid-cols-2 md:gap-16">
-      <div className={flip ? 'md:order-2' : ''}>
-        <h3 className="text-balance font-heading text-2xl font-extrabold tracking-tight text-brand-navy dark:text-white">{title}</h3>
-        <p className="mt-3 max-w-[34rem] text-lg leading-relaxed text-muted-foreground">{text}</p>
-      </div>
-      <div className={flip ? 'md:order-1' : ''}>{visual}</div>
+    <div>
+      <p className="text-[0.75rem] font-bold uppercase tracking-[0.16em] text-[#3DFF8E]">{kicker}</p>
+      <h2 className="mt-2 max-w-2xl text-balance font-heading text-[2rem] font-extrabold uppercase leading-[1.02] sm:text-[2.5rem]">{title}</h2>
     </div>
   )
 }
 
-// Prévias do app com jogadores fictícios.
+// Prévias do app, com jogadores fictícios.
 
-function CopilotPreview() {
+function Scoreboard() {
   return (
-    <div className="mx-auto w-full max-w-sm rounded-[1.75rem] bg-white p-4 text-foreground shadow-[0_30px_60px_-20px_rgba(0,0,0,0.5)] dark:bg-card" aria-label="Exemplo do copiloto">
-      <div className="flex items-center gap-2 border-b pb-3">
-        <span className="grid size-9 place-items-center rounded-full bg-brand-green/15 text-brand-green"><Sparkles className="size-5" /></span>
-        <p className="text-base font-bold text-brand-navy dark:text-white">Copiloto</p>
+    <div className="relative mx-auto w-full max-w-md" aria-label="Exemplo do placar do mês">
+      <div className="rounded-[1.5rem] border border-white/10 bg-[#0A0C20] p-5 shadow-[0_40px_80px_-30px_rgba(0,0,0,0.8),0_0_0_1px_rgba(0,200,83,0.08)]">
+        <div className="flex items-center justify-between">
+          <span className="flex items-center gap-2.5">
+            <Crest name="Pelada de Quinta" crest={{ style: 'coroa', palette: 'ametista' }} size={36} />
+            <span>
+              <b className="block font-heading text-[1.0625rem] font-extrabold uppercase leading-none">Pelada de Quinta</b>
+              <span className="text-[0.75rem] text-[#A3A8CC]">Dezembro · 2º tempo</span>
+            </span>
+          </span>
+          <span className="flex items-center gap-1.5 rounded-full bg-[#FF0039]/15 px-2.5 py-1 text-[0.75rem] font-bold text-[#FF5A7A]"><span className="size-1.5 animate-pulse rounded-full bg-[#FF0039]" />Ao vivo</span>
+        </div>
+
+        <div className="mt-5 grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-2xl bg-[radial-gradient(ellipse_at_center,rgba(0,200,83,0.12),transparent_70%)] py-4 text-center">
+          <div>
+            <p className="font-heading text-[3.5rem] font-extrabold leading-none text-[#3DFF8E] tabular-nums">17</p>
+            <p className="mt-1 text-[0.75rem] font-bold uppercase tracking-wider text-[#A3A8CC]">Adimplentes</p>
+          </div>
+          <span className="font-heading text-[2rem] font-extrabold text-white/30">×</span>
+          <div>
+            <p className="font-heading text-[3.5rem] font-extrabold leading-none text-[#FF5A7A] tabular-nums">5</p>
+            <p className="mt-1 text-[0.75rem] font-bold uppercase tracking-wider text-[#A3A8CC]">Inadimplentes</p>
+          </div>
+        </div>
+
+        <div className="mt-4 flex h-2 overflow-hidden rounded-full bg-white/10">
+          <span className="w-[71%] bg-brand-green" /><span className="w-[8%] bg-white/30" /><span className="flex-1 bg-[#FF0039]" />
+        </div>
+        <div className="mt-2 flex justify-between text-[0.75rem] text-[#A3A8CC]">
+          <span>R$ 1.445 recebido</span><span>R$ 425 em aberto</span>
+        </div>
+
+        <ul className="mt-4 grid gap-2">
+          {[
+            { n: 'Bruno Dias', s: 'Pagou dia 08 · +3', c: 'text-[#3DFF8E]' },
+            { n: 'Felipe Nunes', s: 'Pagou dia 12 · +1', c: 'text-[#FFC24D]' },
+            { n: 'Diego Ramos', s: '11 dias de atraso', c: 'text-[#FF5A7A]' },
+          ].map(r => (
+            <li key={r.n} className="flex items-center justify-between rounded-xl bg-white/[0.04] px-3 py-2.5">
+              <span className="flex items-center gap-2.5">
+                <span className="grid size-8 place-items-center rounded-full bg-white/10 font-heading text-[0.9375rem] font-extrabold">{r.n.split(' ').map(p => p[0]).join('')}</span>
+                <span className="text-[0.9375rem] font-semibold">{r.n}</span>
+              </span>
+              <span className={`text-[0.75rem] font-bold ${r.c}`}>{r.s}</span>
+            </li>
+          ))}
+        </ul>
       </div>
-      <p className="ml-auto mt-4 w-fit max-w-[85%] rounded-2xl rounded-br-md bg-brand-navy px-4 py-2.5 text-base text-white">Bruno pagou dezembro dia 8</p>
-      <div className="mt-3 rounded-2xl border bg-muted/40 p-4">
-        <p className="text-sm font-semibold text-muted-foreground">Confere?</p>
-        <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-base">
-          <dt className="text-muted-foreground">Jogador</dt><dd className="text-right font-semibold">Bruno Dias</dd>
-          <dt className="text-muted-foreground">Mês</dt><dd className="text-right font-semibold">Dezembro</dd>
-          <dt className="text-muted-foreground">Pago em</dt><dd className="text-right font-semibold">08/12</dd>
-          <dt className="text-muted-foreground">Valor</dt><dd className="text-right font-bold tabular-nums txt-gramado">R$&nbsp;85,00</dd>
+    </div>
+  )
+}
+
+function CopilotCard() {
+  return (
+    <div className="mx-auto w-full max-w-sm rounded-[1.5rem] border border-white/10 bg-[#161A3D] p-4 shadow-[0_30px_60px_-24px_rgba(0,0,0,0.7)]" aria-label="Exemplo do copiloto">
+      <div className="flex items-center gap-2 border-b border-white/10 pb-3">
+        <span className="grid size-9 place-items-center rounded-full bg-brand-green/15 text-[#3DFF8E]"><Sparkles className="size-5" /></span>
+        <p className="font-heading text-[1.25rem] font-extrabold">Copiloto</p>
+      </div>
+      <p className="ml-auto mt-4 w-fit max-w-[85%] rounded-2xl rounded-br-md bg-[#2D3278] px-4 py-2.5 text-[0.9375rem]">Bruno pagou dezembro dia 8</p>
+      <div className="mt-3 rounded-2xl border border-white/10 bg-[#0D0F26] p-4">
+        <p className="text-[0.75rem] font-bold uppercase tracking-wider text-[#A3A8CC]">Confere?</p>
+        <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-[0.9375rem]">
+          <dt className="text-[#A3A8CC]">Jogador</dt><dd className="text-right font-semibold">Bruno Dias</dd>
+          <dt className="text-[#A3A8CC]">Mês</dt><dd className="text-right font-semibold">Dezembro</dd>
+          <dt className="text-[#A3A8CC]">Pago em</dt><dd className="text-right font-semibold">08/12</dd>
+          <dt className="text-[#A3A8CC]">Valor</dt><dd className="text-right font-bold tabular-nums text-[#3DFF8E]">R$&nbsp;85,00</dd>
         </dl>
         <div className="mt-4 grid grid-cols-2 gap-2">
-          <span className="grid h-11 place-items-center rounded-xl border text-base font-semibold">Corrigir</span>
-          <span className="grid h-11 place-items-center rounded-xl bg-brand-green text-base font-bold text-brand-navy">Confirmar</span>
+          <span className="grid h-11 place-items-center rounded-xl border border-white/15 text-[0.9375rem] font-semibold">Corrigir</span>
+          <span className="grid h-11 place-items-center rounded-xl bg-brand-green text-[0.9375rem] font-bold text-brand-navy">Confirmar</span>
         </div>
       </div>
-      <div className="mt-3 flex items-center gap-2 rounded-xl border px-3 py-2 text-base text-muted-foreground">
+      <div className="mt-3 flex items-center gap-2 rounded-xl border border-white/10 px-3 py-2.5 text-[0.9375rem] text-[#A3A8CC]">
         <span className="flex-1">Escreva ou fale…</span>
-        <Mic className="size-5" aria-hidden />
+        <span className="grid size-8 place-items-center rounded-full bg-brand-green text-brand-navy"><Mic className="size-4" aria-hidden /></span>
       </div>
     </div>
   )
 }
 
-function FeesPreview() {
+function RankingCard() {
   const rows = [
-    { n: 'Bruno Dias', s: 'Pago em 08/12', v: '85,00', c: 'pago', l: 'Pago' },
-    { n: 'Diego Ramos', s: 'Venceu 10/12', v: '85,00', c: 'aberto', l: 'Atrasado' },
-    { n: 'Eduardo Lima', s: 'Departamento médico', v: '—', c: 'disp', l: 'DM' },
-    { n: 'Felipe Nunes', s: 'Pago em 09/12', v: '85,00', c: 'pago', l: 'Pago' },
+    { n: 'Bruno Dias', p: 36, m: '#FFC24D' },
+    { n: 'Felipe Nunes', p: 33, m: '#C9CEDB' },
+    { n: 'Marcos Silva', p: 31, m: '#D98A4E' },
+    { n: 'Rafael Costa', p: 27 },
+    { n: 'Diego Ramos', p: 14 },
   ]
   return (
-    <div className="card-modern overflow-hidden p-0">
-      <div className="border-b p-4">
-        <div className="flex items-baseline justify-between">
-          <p className="text-base font-bold text-brand-navy dark:text-white">Dezembro</p>
-          <p className="text-sm text-muted-foreground"><span className="font-heading text-xl font-extrabold text-brand-navy dark:text-white">2</span> de 3 pagas</p>
-        </div>
-        <div className="mt-2 h-2.5 rounded-full bg-[#FFE5EA] dark:bg-debito/20"><div className="h-2.5 w-2/3 rounded-full bg-brand-green" /></div>
+    <div className="mx-auto w-full max-w-sm rounded-[1.5rem] border border-white/10 bg-[#161A3D] p-5 md:order-1" aria-label="Exemplo do ranking dos pagadores">
+      <div className="flex items-center justify-between">
+        <p className="flex items-center gap-2 font-heading text-[1.25rem] font-extrabold"><Trophy className="size-5 text-[#FFC24D]" /> Ranking 2026</p>
+        <span className="text-[0.75rem] font-bold uppercase tracking-wider text-[#A3A8CC]">Pontos</span>
       </div>
-      <ul className="divide-y">
-        {rows.map(r => (
-          <li key={r.n} className="flex items-center gap-3 px-4 py-3">
-            <span className="min-w-0 flex-1">
-              <span className="block text-base font-medium">{r.n}</span>
-              <span className="block text-sm text-muted-foreground">{r.s}</span>
-            </span>
-            <span className="flex flex-col items-end gap-1">
-              <span className="whitespace-nowrap text-base font-semibold tabular-nums">{r.v === '—' ? '—' : <>R$&nbsp;{r.v}</>}</span>
-              <span className={`chip chip-${r.c}`}>{r.l}</span>
-            </span>
+      <ol className="mt-4 grid gap-2">
+        {rows.map((r, i) => (
+          <li key={r.n} className="flex items-center gap-3 rounded-xl bg-white/[0.04] px-3 py-2.5">
+            <span className="grid size-7 place-items-center rounded-full font-heading text-[0.9375rem] font-extrabold" style={r.m ? { background: r.m, color: '#0D0F26' } : { background: 'rgba(255,255,255,0.08)' }}>{i + 1}</span>
+            <span className="flex-1 text-[0.9375rem] font-semibold">{r.n}</span>
+            <span className="font-heading text-[1.25rem] font-extrabold tabular-nums">{r.p}</span>
           </li>
         ))}
-      </ul>
-    </div>
-  )
-}
-
-function CopilotChips() {
-  const msgs = ['Gastei 350 com o aluguel do campo', 'Eduardo está no DM em dezembro', 'Pedro jogou de avulso hoje e pagou 30', 'Mensalidade passa para 90 em janeiro']
-  return (
-    <div className="grid gap-3">
-      {msgs.map((m, i) => (
-        <p key={m} className={`w-fit max-w-full rounded-2xl rounded-br-md bg-brand-navy px-4 py-3 text-base text-white shadow-sm ${i % 2 ? 'sm:ml-12' : ''}`}>{m}</p>
-      ))}
-    </div>
-  )
-}
-
-function ReportPreview() {
-  return (
-    <div className="gradient-brand rounded-2xl p-6 text-white shadow-lg">
-      <p className="text-sm font-medium text-white/75">Dezembro de 2026</p>
-      <dl className="mt-3 grid gap-2 text-base">
-        <div className="flex justify-between gap-3"><dt className="text-white/80">Saldo anterior</dt><dd className="tabular-nums">R$&nbsp;615,00</dd></div>
-        <div className="flex justify-between gap-3"><dt className="text-white/80">Entradas</dt><dd className="font-semibold tabular-nums text-brand-green-light">+&nbsp;R$&nbsp;365,00</dd></div>
-        <div className="flex justify-between gap-3"><dt className="text-white/80">Saídas</dt><dd className="font-semibold tabular-nums text-[#FF8FA3]">−&nbsp;R$&nbsp;520,00</dd></div>
-      </dl>
-      <div className="mt-4 border-t border-white/15 pt-4">
-        <p className="text-base font-semibold">Saldo final</p>
-        <p className="font-heading text-4xl font-extrabold leading-none tabular-nums">R$&nbsp;460,00</p>
-      </div>
+      </ol>
     </div>
   )
 }

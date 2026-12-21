@@ -11,6 +11,7 @@ import { Amount, Avatar, Chip, Empty, Medal, Field, FilterChips, LoadingPage, Mo
 import { MEMBER_TYPE_LABELS, type Month, WAIVER_LABELS, WAIVER_REASONS, type WaiverReason, addMonths, formatDateBR, monthName, monthShort, money, priceAt, waiverLabel } from '@/lib/finance/core'
 import * as A from '@/lib/finance/actions'
 import { usePlayerLink } from '@/components/fin/player-link'
+import { PlayerAttrs, PlayerCard, playerStats } from '@/components/fin/player-card'
 
 type Filter = 'todos' | 'aberto' | 'pago' | 'disp'
 
@@ -258,6 +259,9 @@ function PlayerSheet({ memberId, onClose }: { memberId: string; onClose: () => v
   const owed = open.reduce((s, f) => s + f.amount, 0)
   const paid = history.filter(f => f.status === 'paid')
   const link = open.length ? A.chargeHref(d, member, open, playerLink) : null
+  const rankMembers = d.members.filter(m => m.member_type === 'mensalista').map(m => ({ id: m.id, name: m.name }))
+  const stats = playerStats(memberId, d.fees, rankMembers, today)
+  const posLabel = (member.position || (member.member_type === 'isento' ? 'ISE' : member.member_type === 'avulso' ? 'AVU' : 'MEN')).slice(0, 3).toUpperCase()
   const shareLink = playerLink
     ? (member.phone ? A.whatsappLink(member.phone, A.playerLinkMessage(d, member, playerLink)) : null) ?? A.whatsappShare(A.playerLinkMessage(d, member, playerLink))
     : null
@@ -269,6 +273,13 @@ function PlayerSheet({ memberId, onClose }: { memberId: string; onClose: () => v
   return (
     <Modal open onOpenChange={o => !o && onClose()} title={member.name} description={`${MEMBER_TYPE_LABELS[member.member_type] || member.member_type} · ${paid.length} mensalidade${paid.length === 1 ? '' : 's'} paga${paid.length === 1 ? '' : 's'}`}>
       <div className="grid gap-4">
+        <div className="grid items-center gap-4 rounded-2xl bg-[radial-gradient(ellipse_at_top,rgba(0,200,83,0.14),transparent_70%)] py-2 sm:grid-cols-[auto_1fr]">
+          <PlayerCard name={member.name} positionLabel={posLabel} stats={stats} groupName={d.group.name} crest={d.group.crest} width={230} />
+          <div className="grid gap-2">
+            <p className="text-[0.75rem] font-bold uppercase tracking-wider text-muted-foreground">Atributos{stats.rank ? ` · ${stats.rank}º no ranking geral` : ''}</p>
+            <PlayerAttrs stats={stats} />
+          </div>
+        </div>
         <div className="rounded-xl bg-muted p-4">
           {owed > 0 ? (
             <p className="text-base">Deve <span className="whitespace-nowrap font-heading text-lg font-extrabold txt-debito">{money(owed)}</span> em {open.length} mês{open.length > 1 ? 'es' : ''}</p>

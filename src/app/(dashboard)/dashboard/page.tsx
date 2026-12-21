@@ -51,6 +51,8 @@ export default async function DashboardPage() {
 
   // Quem administra um grupo só vai direto para ele.
   if (!isMaster && groups.length === 1) redirect(`/dashboard/${groups[0].id}`)
+  // Usuário novo, sem grupo: vai direto para as boas-vindas e o passo a passo.
+  if (!isMaster && groups.length === 0) redirect('/dashboard/novo-grupo')
 
   const firstName = (profile?.full_name || '').split(' ')[0]
 
