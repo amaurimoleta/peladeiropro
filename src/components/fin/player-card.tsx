@@ -2,8 +2,8 @@
 
 // Card do jogador: nota justa (ver fairRating), anel de nota em volta da foto e
 // radar com seis atributos de pagamento. Desenho próprio; nenhuma marca de terceiros.
-import { useId, useMemo } from 'react'
-import { Crest, type CrestConfig } from './crest'
+import { useId } from 'react'
+import { Crest, crestTheme, type CrestConfig } from './crest'
 import { buildRanking, daysLate, feePoints, GOLD_MIN_MONTHS, money, SCORE_ON_TIME, type ScoreFee, type ScoreMember } from '@/lib/finance/core'
 
 export interface CardFee extends ScoreFee { amount: number }
@@ -21,6 +21,9 @@ export interface PlayerStats {
   tenure: number
   attrs: { k: string; label: string; v: string; score: number }[]
 }
+
+/** Nota de cada atributo no card, de 30 a 99. */
+export const attrNote = (score: number) => Math.round(30 + (Math.max(0, Math.min(99, score)) / 99) * 69)
 
 const clamp = (n: number) => Math.max(0, Math.min(99, Math.round(n)))
 
@@ -51,7 +54,7 @@ export function playerStats(memberId: string, fees: CardFee[], members: ScoreMem
     { k: 'ATR', label: 'Atraso médio', v: `${Math.round(avgLate)}d`, score: paid.length ? clamp(99 - avgLate * 6) : 0 },
     { k: 'DEV', label: 'Em aberto', v: owed ? money(owed).replace(',00', '') : 'R$ 0', score: owed ? clamp(99 - open.length * 20) : 99 },
     { k: 'PAG', label: 'Meses pagos', v: String(paid.length), score: n ? clamp((paid.length / n) * 99) : 0 },
-    { k: 'CASA', label: 'Meses de casa', v: String(tenure), score: clamp((tenure / 24) * 99) },
+    { k: 'CAS', label: 'Meses de casa', v: String(tenure), score: clamp((tenure / 24) * 99) },
   ]
   const rating = row && n ? row.rating : null
   const { tier, goldPending } = tierOf(rating ?? 0, n)
@@ -59,17 +62,33 @@ export function playerStats(memberId: string, fees: CardFee[], members: ScoreMem
   return { ovr: rating, tier, goldPending, rank: row && n ? row.position : null, total: ranked.length, months: n, tenure, attrs }
 }
 
-const TIERS: Record<Tier, { accent: string; soft: string; chip: string; label: string }> = {
-  ouro: { accent: '#F5C542', soft: 'rgba(245,197,66,0.30)', chip: 'rgba(245,197,66,0.14)', label: 'Ouro' },
-  prata: { accent: '#C9D3E6', soft: 'rgba(201,211,230,0.26)', chip: 'rgba(201,211,230,0.12)', label: 'Prata' },
-  bronze: { accent: '#E39A62', soft: 'rgba(227,154,98,0.30)', chip: 'rgba(227,154,98,0.14)', label: 'Bronze' },
-  estreia: { accent: '#3DFF8E', soft: 'rgba(61,255,142,0.24)', chip: 'rgba(61,255,142,0.12)', label: 'Estreia' },
+const TIERS: Record<Tier, { accent: string; label: string }> = {
+  ouro: { accent: '#F5C542', label: 'Ouro' },
+  prata: { accent: '#DDE3EF', label: 'Prata' },
+  bronze: { accent: '#E8A06A', label: 'Bronze' },
+  estreia: { accent: '#3DFF8E', label: 'Estreia' },
 }
 
-function tenureText(m: number) {
-  if (m < 12) return `${m} ${m === 1 ? 'mês' : 'meses'} de casa`
-  const y = Math.floor(m / 12)
-  return `${y} ${y === 1 ? 'ano' : 'anos'} de casa`
+/** Figura do jogador com a camisa nas cores do grupo, para quem ainda não tem foto. */
+function PlayerFigure({ shirt, trim }: { shirt: string; trim: string }) {
+  const id = useId().replace(/:/g, '')
+  return (
+    <svg viewBox="0 0 200 220" className="size-full" aria-hidden>
+      <defs>
+        <linearGradient id={`sk${id}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#C98E66" /><stop offset="1" stopColor="#A96F4C" /></linearGradient>
+        <linearGradient id={`sh${id}`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={shirt} /><stop offset="1" stopColor={shirt} stopOpacity="0.75" /></linearGradient>
+      </defs>
+      <path d="M86 112 L114 112 L118 138 L82 138 Z" fill="#A96F4C" />
+      <path d="M18 220 C22 168 46 146 82 136 L100 152 L118 136 C154 146 178 168 182 220 Z" fill={`url(#sh${id})`} />
+      <path d="M82 136 L100 152 L118 136" fill="none" stroke={trim} strokeWidth="6" strokeLinejoin="round" />
+      <path d="M40 220 C42 190 50 172 62 160" fill="none" stroke={trim} strokeWidth="4" opacity="0.6" />
+      <path d="M160 220 C158 190 150 172 138 160" fill="none" stroke={trim} strokeWidth="4" opacity="0.6" />
+      <ellipse cx="100" cy="80" rx="34" ry="40" fill={`url(#sk${id})`} />
+      <path d="M64 74 C62 44 82 30 102 31 C124 32 140 46 137 74 C131 60 120 52 100 54 C82 55 70 62 64 74 Z" fill="#2A1C14" />
+      <ellipse cx="66" cy="84" rx="5" ry="9" fill="#A96F4C" />
+      <ellipse cx="134" cy="84" rx="5" ry="9" fill="#A96F4C" />
+    </svg>
+  )
 }
 
 export function PlayerCard({ name, nickname, positionLabel, stats, groupName, crest, photoUrl, width = 280 }: {
@@ -83,87 +102,61 @@ export function PlayerCard({ name, nickname, positionLabel, stats, groupName, cr
   width?: number
 }) {
   const t = TIERS[stats.tier]
-  const uid = useId().replace(/:/g, '')
-  const initials = useMemo(() => name.split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]).join('').toUpperCase(), [name])
-  const display = nickname || name.split(' ').slice(0, 2).join(' ')
+  const g = crestTheme(groupName, crest)
+  const parts = (nickname || name).trim().split(/\s+/)
+  const first = nickname ? '' : parts.length > 1 ? parts[0] : ''
+  const last = nickname ? nickname : parts[parts.length - 1]
   const s = width / 280
-  // anel da nota: 40 a 99 vira 0 a 100%
-  const ring = stats.ovr === null ? 0 : Math.max(0, Math.min(1, (stats.ovr - 40) / 59))
-  const R = 58, C = 2 * Math.PI * R
-  // radar
-  const cx = 140, cy = 334, rr = 54
-  const pt = (i: number, f: number) => {
-    const a = (-90 + i * 60) * (Math.PI / 180)
-    return [cx + Math.cos(a) * rr * f, cy + Math.sin(a) * rr * f] as const
-  }
-  const poly = (f: (i: number) => number) => stats.attrs.map((_, i) => pt(i, f(i)).join(',')).join(' ')
-
+  const fade = 'linear-gradient(180deg,#000 62%,transparent 98%)'
   return (
-    <figure className="relative mx-auto select-none overflow-hidden text-white" style={{ width, height: 440 * s, borderRadius: 28 * s, background: '#0D0F26', boxShadow: `0 ${24 * s}px ${48 * s}px -${18 * s}px rgba(0,0,0,0.7), inset 0 0 0 1px rgba(255,255,255,0.08)` }}
+    <figure className="relative mx-auto select-none overflow-hidden text-white" style={{ width, height: 400 * s, borderRadius: 22 * s, background: `linear-gradient(160deg, ${g.from} 0%, ${g.to} 58%, #0D0F26 100%)`, boxShadow: `0 ${22 * s}px ${44 * s}px -${16 * s}px rgba(0,0,0,0.75), inset 0 0 0 ${2 * s}px ${t.accent}` }}
       aria-label={`Card de ${name}: nota ${stats.ovr ?? 'sem nota'}, nível ${t.label}`}>
-      {/* brilho na cor do nível */}
-      <div aria-hidden className="absolute inset-0" style={{ background: `radial-gradient(90% 55% at 50% 0%, ${t.soft}, transparent 70%), radial-gradient(70% 40% at 100% 100%, rgba(61,72,190,0.35), transparent 70%)` }} />
-      <div aria-hidden className="absolute inset-0 opacity-[0.06]" style={{ backgroundImage: 'radial-gradient(rgba(255,255,255,0.9) 0.6px, transparent 0.6px)', backgroundSize: `${6 * s}px ${6 * s}px` }} />
+      {/* raios de luz e faixas diagonais nas cores do grupo */}
+      <div aria-hidden className="absolute inset-0" style={{ background: `radial-gradient(60% 45% at 70% 30%, ${t.accent}55, transparent 70%)` }} />
+      <div aria-hidden className="absolute inset-0 opacity-25" style={{ background: `repeating-linear-gradient(125deg, transparent 0 ${38 * s}px, ${g.accent} ${38 * s}px ${44 * s}px, transparent ${44 * s}px ${90 * s}px)` }} />
+      <div aria-hidden className="absolute inset-0 opacity-[0.08]" style={{ background: 'repeating-conic-gradient(from 0deg at 70% 30%, #fff 0deg 2deg, transparent 2deg 9deg)' }} />
 
-      <svg viewBox="0 0 280 440" width={width} height={440 * s} className="absolute inset-0" aria-hidden>
-        <defs>
-          <linearGradient id={`g${uid}`} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor={t.accent} />
-            <stop offset="1" stopColor={t.accent} stopOpacity="0.55" />
-          </linearGradient>
-        </defs>
-        {/* anel da nota */}
-        <circle cx="140" cy="112" r={R} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="6" />
-        <circle cx="140" cy="112" r={R} fill="none" stroke={`url(#g${uid})`} strokeWidth="6" strokeLinecap="round"
-          strokeDasharray={`${C * ring} ${C}`} transform="rotate(-90 140 112)" />
-        {/* radar */}
-        {[1, 0.66, 0.33].map(f => <polygon key={f} points={poly(() => f)} fill="none" stroke="rgba(255,255,255,0.10)" strokeWidth="1" />)}
-        {stats.attrs.map((_, i) => { const [x, y] = pt(i, 1); return <line key={i} x1={cx} y1={cy} x2={x} y2={y} stroke="rgba(255,255,255,0.07)" /> })}
-        <polygon points={poly(i => Math.max(0.06, stats.attrs[i].score / 99))} fill={t.soft} stroke={t.accent} strokeWidth="1.6" strokeLinejoin="round" />
-        {stats.attrs.map((a, i) => { const [x, y] = pt(i, Math.max(0.06, a.score / 99)); return <circle key={a.k} cx={x} cy={y} r="2.6" fill={t.accent} /> })}
-      </svg>
-
-      {/* topo: grupo e nível */}
-      <div className="absolute inset-x-0 flex items-center justify-between" style={{ top: 16 * s, paddingInline: 18 * s }}>
-        <span className="flex min-w-0 items-center" style={{ gap: 6 * s }}>
-          <Crest name={groupName} crest={crest} size={22 * s} />
-          <span className="truncate font-semibold text-white/70" style={{ fontSize: 11 * s }}>{groupName}</span>
-        </span>
-        <span className="shrink-0 rounded-full font-heading font-extrabold uppercase tracking-[0.14em]" style={{ fontSize: 10 * s, padding: `${3 * s}px ${9 * s}px`, color: t.accent, background: t.chip, boxShadow: `inset 0 0 0 1px ${t.soft}` }}>{t.label}</span>
-      </div>
-
-      {/* foto */}
-      <div className="absolute overflow-hidden rounded-full" style={{ left: (140 - 48) * s, top: (112 - 48) * s, width: 96 * s, height: 96 * s, background: 'linear-gradient(160deg,#2D3278,#161A3D)' }}>
+      {/* imagem do jogador */}
+      <div className="absolute" style={{ right: -6 * s, top: 18 * s, width: 210 * s, height: 232 * s, WebkitMaskImage: fade, maskImage: fade }}>
         {photoUrl
-          ? <img src={photoUrl} alt="" className="size-full object-cover" />
-          : <span className="grid size-full place-items-center font-heading font-extrabold text-white/90" style={{ fontSize: 36 * s }}>{initials}</span>}
-      </div>
-      {/* nota */}
-      <div className="absolute left-1/2 flex -translate-x-1/2 items-baseline rounded-full font-heading font-extrabold tabular-nums" style={{ top: 156 * s, gap: 4 * s, padding: `${2 * s}px ${12 * s}px`, background: t.accent, color: '#0D0F26', boxShadow: `0 ${6 * s}px ${16 * s}px -${4 * s}px ${t.soft}` }}>
-        <span style={{ fontSize: 22 * s, lineHeight: 1.1 }}>{stats.ovr ?? '—'}</span>
-        <span style={{ fontSize: 11 * s }}>{positionLabel}</span>
+          ? <img src={photoUrl} alt="" className="size-full object-cover object-top" />
+          : <PlayerFigure shirt={g.from} trim={t.accent} />}
       </div>
 
-      {/* nome */}
-      <div className="absolute inset-x-0 text-center" style={{ top: 194 * s, paddingInline: 16 * s }}>
-        <p className="truncate font-heading font-extrabold leading-tight" style={{ fontSize: 24 * s }}>{display}</p>
-        <p className="truncate text-white/60" style={{ fontSize: 11 * s }}>
-          {stats.rank ? `${stats.rank}º de ${stats.total}` : 'Sem ranking ainda'} · {tenureText(stats.tenure)}
-        </p>
-        {stats.goldPending && <p className="truncate" style={{ fontSize: 10 * s, color: '#F5C542' }}>Nota de ouro · vira ouro com {GOLD_MIN_MONTHS} meses</p>}
+      {/* nota, posição, brasão */}
+      <div className="absolute flex flex-col items-center" style={{ left: 18 * s, top: 20 * s, width: 70 * s }}>
+        <span className="font-heading font-extrabold leading-[0.85] tabular-nums" style={{ fontSize: 64 * s, color: t.accent, textShadow: `0 ${2 * s}px ${12 * s}px rgba(0,0,0,0.45)` }}>{stats.ovr ?? '—'}</span>
+        <span className="font-heading font-extrabold uppercase tracking-[0.1em]" style={{ fontSize: 18 * s, marginTop: 2 * s }}>{positionLabel}</span>
+        <span className="h-px w-3/4 bg-white/40" style={{ margin: `${8 * s}px 0` }} />
+        <Crest name={groupName} crest={crest} size={34 * s} />
+        {stats.rank && <span className="font-heading font-extrabold" style={{ fontSize: 14 * s, marginTop: 6 * s }}>{stats.rank}º</span>}
       </div>
 
-      {/* rótulos do radar */}
-      {stats.attrs.map((a, i) => {
-        const [x, y] = pt(i, 1.48)
-        return (
-          <div key={a.k} className="absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center leading-none" style={{ left: x * s, top: y * s }} title={a.label}>
-            <span className="font-heading font-extrabold tabular-nums" style={{ fontSize: 14 * s }}>{a.v}</span>
-            <span className="font-bold uppercase tracking-[0.12em] text-white/50" style={{ fontSize: 8.5 * s, marginTop: 2 * s }}>{a.k}</span>
+      {/* faixa do nome */}
+      <div className="absolute inset-x-0" style={{ top: 222 * s }}>
+        <div className="relative" style={{ marginLeft: -8 * s, marginRight: 40 * s, padding: `${6 * s}px ${14 * s}px ${6 * s}px ${26 * s}px`, background: '#0D0F26', transform: 'skewX(-12deg)', boxShadow: `${4 * s}px 0 0 ${t.accent}` }}>
+          <div style={{ transform: 'skewX(12deg)' }}>
+            {first && <p className="truncate font-semibold uppercase tracking-[0.18em] text-white/70" style={{ fontSize: 10 * s, lineHeight: 1.2 }}>{first}</p>}
+            <p className="truncate font-heading font-extrabold uppercase leading-none" style={{ fontSize: 30 * s, color: t.accent }}>{last}</p>
           </div>
-        )
-      })}
+        </div>
+      </div>
 
+      {/* seis notas */}
+      <dl className="absolute grid grid-cols-3" style={{ left: 16 * s, right: 16 * s, top: 286 * s, rowGap: 8 * s, columnGap: 6 * s }}>
+        {stats.attrs.map(a => (
+          <div key={a.k} className="flex items-baseline justify-center rounded-lg" style={{ gap: 6 * s, padding: `${5 * s}px 0`, background: 'rgba(13,15,38,0.45)', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.08)' }} title={`${a.label}: ${a.v}`}>
+            <dd className="font-heading font-extrabold tabular-nums leading-none" style={{ fontSize: 24 * s }}>{attrNote(a.score)}</dd>
+            <dt className="font-heading font-bold uppercase tracking-[0.08em]" style={{ fontSize: 13 * s, color: t.accent }}>{a.k}</dt>
+          </div>
+        ))}
+      </dl>
+
+      {/* rodapé: grupo e nível */}
+      <div className="absolute inset-x-0 flex items-center justify-between" style={{ bottom: 12 * s, paddingInline: 18 * s }}>
+        <span className="truncate font-semibold text-white/65" style={{ fontSize: 10 * s }}>{groupName}</span>
+        <span className="font-heading font-extrabold uppercase tracking-[0.2em]" style={{ fontSize: 10 * s, color: t.accent }}>{t.label}</span>
+      </div>
     </figure>
   )
 }
@@ -176,7 +169,7 @@ export function PlayerAttrs({ stats }: { stats: PlayerStats }) {
         <li key={a.k} className="grid gap-1">
           <div className="flex items-baseline justify-between gap-3">
             <span className="text-[0.9375rem]"><b className="font-heading font-extrabold">{a.k}</b> <span className="text-muted-foreground">{a.label}</span></span>
-            <b className="font-heading text-[1.0625rem] font-extrabold tabular-nums">{a.v}</b>
+            <span className="flex items-baseline gap-2"><span className="text-[0.9375rem] tabular-nums text-muted-foreground">{a.v}</span><b className="font-heading text-[1.25rem] font-extrabold tabular-nums">{attrNote(a.score)}</b></span>
           </div>
           <span className="h-1.5 overflow-hidden rounded-full bg-muted">
             <span className="block h-full rounded-full" style={{ width: `${Math.max(a.score, 3)}%`, background: a.score >= 80 ? '#00C853' : a.score >= 55 ? '#FFC24D' : '#FF0039' }} />
