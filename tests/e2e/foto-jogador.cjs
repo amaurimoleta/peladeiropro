@@ -44,6 +44,23 @@ const FOTO = path.join(__dirname, 'fixtures', 'jogador-ficticio.jpg')
     await m.keyboard.press('Escape')
   })
 
+  await step('escolher avatar e ver no card', async () => {
+    await m.goto(`${BASE}/dashboard/${G1}/grupo`, { waitUntil: 'networkidle' })
+    await m.getByRole('button', { name: /Marcos Silva/ }).first().click()
+    const dlg = m.getByRole('dialog')
+    await dlg.getByRole('radio', { name: 'Avatar 5' }).click()
+    await m.waitForTimeout(400)
+    await m.screenshot({ path: `${OUT}/f-cadastro-avatar.png` })
+    await dlg.getByRole('button', { name: 'Salvar' }).click()
+    await m.getByText('Jogador atualizado').waitFor()
+    await m.goto(`${BASE}/dashboard/${G1}/cobrancas`, { waitUntil: 'networkidle' })
+    await m.getByRole('tab', { name: 'Grade', exact: true }).click()
+    await m.getByRole('button', { name: 'Marcos Silva' }).click()
+    await m.getByRole('dialog').locator('figure img[src*="corpo-05"]').waitFor()
+    await m.getByRole('dialog').locator('figure').screenshot({ path: `${OUT}/f-card-avatar.png` })
+    await m.keyboard.press('Escape')
+  })
+
   await step('remover foto', async () => {
     await m.goto(`${BASE}/dashboard/${G1}/grupo`, { waitUntil: 'networkidle' })
     await m.getByRole('button', { name: /Diego Ramos/ }).first().click()
