@@ -1,20 +1,18 @@
 'use client'
 
-// Card do jogador: nota justa (ver fairRating), anel de nota em volta da foto e
-// radar com seis atributos de pagamento. Desenho próprio; nenhuma marca de terceiros.
+// Card do jogador: nota justa (ver fairRating), imagem, nome em destaque e seis notas.
+// A cor do card é a do nível: ouro, prata, bronze ou novato (primeiros 6 meses de casa). Desenho próprio; nenhuma marca de terceiros.
 import { useId } from 'react'
 import { Crest, crestTheme, type CrestConfig } from './crest'
-import { buildRanking, daysLate, feePoints, GOLD_MIN_MONTHS, money, SCORE_ON_TIME, type ScoreFee, type ScoreMember } from '@/lib/finance/core'
+import { buildRanking, daysLate, feePoints, GOLD_MIN_MONTHS as NOVATO_MONTHS, money, SCORE_ON_TIME, type ScoreFee, type ScoreMember } from '@/lib/finance/core'
 
 export interface CardFee extends ScoreFee { amount: number }
 
-export type Tier = 'ouro' | 'prata' | 'bronze' | 'estreia'
+export type Tier = 'ouro' | 'prata' | 'bronze' | 'novato'
 
 export interface PlayerStats {
   ovr: number | null
   tier: Tier
-  /** Nota de ouro, mas ainda sem os 6 meses que o nível pede. */
-  goldPending: boolean
   rank: number | null
   total: number
   months: number
@@ -27,10 +25,10 @@ export const attrNote = (score: number) => Math.round(30 + (Math.max(0, Math.min
 
 const clamp = (n: number) => Math.max(0, Math.min(99, Math.round(n)))
 
-export function tierOf(rating: number, months: number): { tier: Tier; goldPending: boolean } {
-  if (!months) return { tier: 'estreia', goldPending: false }
-  if (rating >= 85) return months >= GOLD_MIN_MONTHS ? { tier: 'ouro', goldPending: false } : { tier: 'prata', goldPending: true }
-  return { tier: rating >= 65 ? 'prata' : 'bronze', goldPending: false }
+/** Novato nos primeiros 6 meses de casa; depois, ouro (85+), prata (65 a 84) ou bronze. */
+export function tierOf(rating: number, tenure: number): Tier {
+  if (tenure < NOVATO_MONTHS) return 'novato'
+  return rating >= 85 ? 'ouro' : rating >= 65 ? 'prata' : 'bronze'
 }
 
 /** Estatísticas do card. Meses dispensados (DM, viagem, afastado) não entram na nota. */
@@ -57,16 +55,17 @@ export function playerStats(memberId: string, fees: CardFee[], members: ScoreMem
     { k: 'CAS', label: 'Meses de casa', v: String(tenure), score: clamp((tenure / 24) * 99) },
   ]
   const rating = row && n ? row.rating : null
-  const { tier, goldPending } = tierOf(rating ?? 0, n)
+  const tier = tierOf(rating ?? 0, tenure)
   const ranked = ranking.filter(r => r.months > 0)
-  return { ovr: rating, tier, goldPending, rank: row && n ? row.position : null, total: ranked.length, months: n, tenure, attrs }
+  return { ovr: rating, tier, rank: row && n ? row.position : null, total: ranked.length, months: n, tenure, attrs }
 }
 
-const TIERS: Record<Tier, { accent: string; label: string }> = {
-  ouro: { accent: '#F5C542', label: 'Ouro' },
-  prata: { accent: '#DDE3EF', label: 'Prata' },
-  bronze: { accent: '#E8A06A', label: 'Bronze' },
-  estreia: { accent: '#3DFF8E', label: 'Estreia' },
+// Cada nível tem fundo próprio; a tinta (texto) muda para manter contraste.
+const TIERS: Record<Tier, { bg: string; ink: string; sub: string; band: string; bandInk: string; chip: string; label: string }> = {
+  ouro: { bg: 'linear-gradient(155deg,#FFF0B3 0%,#F2C94C 30%,#D4A23A 64%,#A8781E 100%)', ink: '#2A1A02', sub: 'rgba(42,26,2,0.7)', band: '#2A1A02', bandInk: '#FFE58A', chip: 'rgba(255,255,255,0.28)', label: 'Ouro' },
+  prata: { bg: 'linear-gradient(155deg,#FFFFFF 0%,#E1E6EE 30%,#B4BCCB 64%,#8790A3 100%)', ink: '#141824', sub: 'rgba(20,24,36,0.7)', band: '#141824', bandInk: '#F1F4F9', chip: 'rgba(255,255,255,0.35)', label: 'Prata' },
+  bronze: { bg: 'linear-gradient(155deg,#FFD7B0 0%,#E9A774 30%,#C27740 64%,#93522A 100%)', ink: '#2B1204', sub: 'rgba(43,18,4,0.72)', band: '#2B1204', bandInk: '#FFD0A8', chip: 'rgba(255,255,255,0.25)', label: 'Bronze' },
+  novato: { bg: 'linear-gradient(155deg,#9DFFC6 0%,#3DE07F 34%,#00B04C 68%,#0A8A3E 100%)', ink: '#06210F', sub: 'rgba(6,33,15,0.72)', band: '#0D0F26', bandInk: '#3DFF8E', chip: 'rgba(255,255,255,0.25)', label: 'Novato' },
 }
 
 /** Figura do jogador com a camisa nas cores do grupo, para quem ainda não tem foto. */
@@ -103,59 +102,54 @@ export function PlayerCard({ name, nickname, positionLabel, stats, groupName, cr
 }) {
   const t = TIERS[stats.tier]
   const g = crestTheme(groupName, crest)
-  const parts = (nickname || name).trim().split(/\s+/)
-  const first = nickname ? '' : parts.length > 1 ? parts[0] : ''
-  const last = nickname ? nickname : parts[parts.length - 1]
+  const full = (nickname || name).trim().split(/\s+/).slice(0, 3).join(' ').toUpperCase()
   const s = width / 280
-  const fade = 'linear-gradient(180deg,#000 62%,transparent 98%)'
+  // nome em destaque: o maior tamanho que cabe na faixa
+  const nameSize = Math.min(38, Math.max(24, 300 / Math.max(full.length, 6)))
+  const fade = 'linear-gradient(180deg,#000 70%,transparent 100%)'
   return (
-    <figure className="relative mx-auto select-none overflow-hidden text-white" style={{ width, height: 400 * s, borderRadius: 22 * s, background: `linear-gradient(160deg, ${g.from} 0%, ${g.to} 58%, #0D0F26 100%)`, boxShadow: `0 ${22 * s}px ${44 * s}px -${16 * s}px rgba(0,0,0,0.75), inset 0 0 0 ${2 * s}px ${t.accent}` }}
+    <figure className="relative mx-auto select-none overflow-hidden" style={{ width, height: 400 * s, borderRadius: 22 * s, background: t.bg, color: t.ink, boxShadow: `0 ${22 * s}px ${44 * s}px -${16 * s}px rgba(0,0,0,0.75), inset 0 0 0 ${1.5 * s}px rgba(255,255,255,0.55)` }}
       aria-label={`Card de ${name}: nota ${stats.ovr ?? 'sem nota'}, nível ${t.label}`}>
-      {/* raios de luz e faixas diagonais nas cores do grupo */}
-      <div aria-hidden className="absolute inset-0" style={{ background: `radial-gradient(60% 45% at 70% 30%, ${t.accent}55, transparent 70%)` }} />
-      <div aria-hidden className="absolute inset-0 opacity-25" style={{ background: `repeating-linear-gradient(125deg, transparent 0 ${38 * s}px, ${g.accent} ${38 * s}px ${44 * s}px, transparent ${44 * s}px ${90 * s}px)` }} />
-      <div aria-hidden className="absolute inset-0 opacity-[0.08]" style={{ background: 'repeating-conic-gradient(from 0deg at 70% 30%, #fff 0deg 2deg, transparent 2deg 9deg)' }} />
+      {/* brilho, raios e faixas */}
+      <div aria-hidden className="absolute inset-0" style={{ background: 'radial-gradient(60% 45% at 68% 26%, rgba(255,255,255,0.55), transparent 70%)' }} />
+      <div aria-hidden className="absolute inset-0 opacity-[0.16]" style={{ background: 'repeating-conic-gradient(from 0deg at 68% 26%, #fff 0deg 2deg, transparent 2deg 9deg)' }} />
+      <div aria-hidden className="absolute inset-0 opacity-[0.14]" style={{ background: `repeating-linear-gradient(125deg, transparent 0 ${40 * s}px, #fff ${40 * s}px ${46 * s}px, transparent ${46 * s}px ${92 * s}px)` }} />
 
       {/* imagem do jogador */}
-      <div className="absolute" style={{ right: -6 * s, top: 18 * s, width: 210 * s, height: 232 * s, WebkitMaskImage: fade, maskImage: fade }}>
+      <div className="absolute" style={{ right: -4 * s, top: 16 * s, width: 206 * s, height: 214 * s, WebkitMaskImage: fade, maskImage: fade }}>
         {photoUrl
           ? <img src={photoUrl} alt="" className="size-full object-cover object-top" />
-          : <PlayerFigure shirt={g.from} trim={t.accent} />}
+          : <PlayerFigure shirt={g.from} trim={g.accent} />}
       </div>
 
-      {/* nota, posição, brasão */}
-      <div className="absolute flex flex-col items-center" style={{ left: 18 * s, top: 20 * s, width: 70 * s }}>
-        <span className="font-heading font-extrabold leading-[0.85] tabular-nums" style={{ fontSize: 64 * s, color: t.accent, textShadow: `0 ${2 * s}px ${12 * s}px rgba(0,0,0,0.45)` }}>{stats.ovr ?? '—'}</span>
+      {/* nota, posição, brasão, ranking */}
+      <div className="absolute flex flex-col items-center" style={{ left: 16 * s, top: 18 * s, width: 72 * s }}>
+        <span className="font-heading font-extrabold leading-[0.85] tabular-nums" style={{ fontSize: 66 * s }}>{stats.ovr ?? '—'}</span>
         <span className="font-heading font-extrabold uppercase tracking-[0.1em]" style={{ fontSize: 18 * s, marginTop: 2 * s }}>{positionLabel}</span>
-        <span className="h-px w-3/4 bg-white/40" style={{ margin: `${8 * s}px 0` }} />
+        <span className="h-px w-3/4" style={{ margin: `${8 * s}px 0`, background: t.sub }} />
         <Crest name={groupName} crest={crest} size={34 * s} />
-        {stats.rank && <span className="font-heading font-extrabold" style={{ fontSize: 14 * s, marginTop: 6 * s }}>{stats.rank}º</span>}
+        {stats.rank && <span className="font-heading font-extrabold" style={{ fontSize: 15 * s, marginTop: 6 * s }}>{stats.rank}º</span>}
       </div>
 
-      {/* faixa do nome */}
-      <div className="absolute inset-x-0" style={{ top: 222 * s }}>
-        <div className="relative" style={{ marginLeft: -8 * s, marginRight: 40 * s, padding: `${6 * s}px ${14 * s}px ${6 * s}px ${26 * s}px`, background: '#0D0F26', transform: 'skewX(-12deg)', boxShadow: `${4 * s}px 0 0 ${t.accent}` }}>
-          <div style={{ transform: 'skewX(12deg)' }}>
-            {first && <p className="truncate font-semibold uppercase tracking-[0.18em] text-white/70" style={{ fontSize: 10 * s, lineHeight: 1.2 }}>{first}</p>}
-            <p className="truncate font-heading font-extrabold uppercase leading-none" style={{ fontSize: 30 * s, color: t.accent }}>{last}</p>
-          </div>
-        </div>
+      {/* nome em destaque */}
+      <div className="absolute inset-x-0 flex items-center justify-center" style={{ top: 214 * s, height: 58 * s, background: t.band, boxShadow: `0 -${2 * s}px 0 rgba(255,255,255,0.35)` }}>
+        <p className="truncate px-3 font-heading font-extrabold uppercase leading-none tracking-[0.02em]" style={{ fontSize: nameSize * s, color: t.bandInk }}>{full}</p>
       </div>
 
       {/* seis notas */}
       <dl className="absolute grid grid-cols-3" style={{ left: 16 * s, right: 16 * s, top: 286 * s, rowGap: 8 * s, columnGap: 6 * s }}>
         {stats.attrs.map(a => (
-          <div key={a.k} className="flex items-baseline justify-center rounded-lg" style={{ gap: 6 * s, padding: `${5 * s}px 0`, background: 'rgba(13,15,38,0.45)', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.08)' }} title={`${a.label}: ${a.v}`}>
+          <div key={a.k} className="flex items-baseline justify-center rounded-lg" style={{ gap: 6 * s, padding: `${5 * s}px 0`, background: t.chip }} title={`${a.label}: ${a.v}`}>
             <dd className="font-heading font-extrabold tabular-nums leading-none" style={{ fontSize: 24 * s }}>{attrNote(a.score)}</dd>
-            <dt className="font-heading font-bold uppercase tracking-[0.08em]" style={{ fontSize: 13 * s, color: t.accent }}>{a.k}</dt>
+            <dt className="font-heading font-bold uppercase tracking-[0.08em]" style={{ fontSize: 13 * s, color: t.sub }}>{a.k}</dt>
           </div>
         ))}
       </dl>
 
       {/* rodapé: grupo e nível */}
       <div className="absolute inset-x-0 flex items-center justify-between" style={{ bottom: 12 * s, paddingInline: 18 * s }}>
-        <span className="truncate font-semibold text-white/65" style={{ fontSize: 10 * s }}>{groupName}</span>
-        <span className="font-heading font-extrabold uppercase tracking-[0.2em]" style={{ fontSize: 10 * s, color: t.accent }}>{t.label}</span>
+        <span className="truncate font-semibold" style={{ fontSize: 10 * s, color: t.sub }}>{groupName}</span>
+        <span className="font-heading font-extrabold uppercase tracking-[0.2em]" style={{ fontSize: 10 * s }}>{t.label}</span>
       </div>
     </figure>
   )
