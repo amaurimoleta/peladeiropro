@@ -17,7 +17,7 @@ async function fetchAll<T>(build: (from: number, to: number) => PromiseLike<{ da
 export async function loadFinance(supabase: SupabaseClient, groupId: string): Promise<{ data: FinData; error: null } | { data: null; error: string }> {
   const [g, m, f, gu, e, r, p, c, rec, cm] = await Promise.all([
     supabase.from('groups').select('id, name, monthly_fee_amount, due_day, initial_balance, goalkeeper_pays_fee, public_slug, pix_key, pix_key_type, pix_beneficiary_name, created_by, crest').eq('id', groupId).single(),
-    supabase.from('group_members').select('id, name, phone, photo_url, role, status, member_type, position, joined_at, profile_id').eq('group_id', groupId).order('name'),
+    supabase.from('group_members').select('id, name, phone, photo_url, avatar, role, status, member_type, position, joined_at, profile_id').eq('group_id', groupId).order('name'),
     fetchAll<FinFee>((a, b) => supabase.from('monthly_fees').select('id, member_id, reference_month, amount, due_date, status, paid_at, waiver_reason, notes').eq('group_id', groupId).order('reference_month').order('id').range(a, b)),
     fetchAll<FinGuest>((a, b) => supabase.from('guest_players').select('id, name, phone, match_date, amount, paid, paid_at').eq('group_id', groupId).order('match_date', { ascending: false }).order('id').range(a, b)),
     fetchAll<FinExpense>((a, b) => supabase.from('expenses').select('id, category, custom_category_id, description, amount, expense_date, notes').eq('group_id', groupId).order('expense_date', { ascending: false }).order('id').range(a, b)),

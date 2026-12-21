@@ -76,7 +76,7 @@ function initialsOf(name: string) {
   return ((w[0]?.[0] ?? '') + (w.length > 1 ? w[w.length - 1][0] : (w[0]?.[1] ?? ''))).toUpperCase()
 }
 
-export function PlayerCard({ name, nickname, positionLabel, stats, groupName, crest, photoUrl, width = 280 }: {
+export function PlayerCard({ name, nickname, positionLabel, stats, groupName, crest, photoUrl, avatar, width = 280 }: {
   name: string
   nickname?: string | null
   positionLabel: string
@@ -84,6 +84,7 @@ export function PlayerCard({ name, nickname, positionLabel, stats, groupName, cr
   groupName: string
   crest: Partial<CrestConfig> | null
   photoUrl?: string | null
+  avatar?: number | null
   width?: number
 }) {
   const t = TIERS[stats.tier]
@@ -111,7 +112,7 @@ export function PlayerCard({ name, nickname, positionLabel, stats, groupName, cr
           {photoUrl
             // eslint-disable-next-line @next/next/no-img-element
             ? <img src={photoUrl} alt="" className="size-full rounded-[inherit] object-cover object-top" />
-            : <PlayerToon name={name} shirt={g.from} trim={g.accent} badge={<Crest name={groupName} crest={crest} size={15 * s} />} />}
+            : <PlayerToon name={name} avatar={avatar} shirt={g.from} trim={g.accent} badge={<Crest name={groupName} crest={crest} size={15 * s} />} />}
         </div>
 
         {/* nota, posição, brasão, ranking */}

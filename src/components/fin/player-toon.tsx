@@ -26,6 +26,8 @@ const CREST_AT: [number, number, number][] = [
   [0.627, 0.377, 0.065],
   [0.607, 0.387, 0.075],
   [0.606, 0.381, 0.066],
+  // 17+: avatares personalizados (feitos a partir da foto do jogador), fora do sorteio por nome
+  [0.569, 0.324, 0.071],
 ]
 
 function hash(s: string) {
@@ -41,8 +43,8 @@ export function avatarIndex(name: string) {
 const layer = (kind: string, i: number) => `/avatars/${kind}-${String(i).padStart(2, '0')}.webp`
 
 /** Personagem 3D com o uniforme do grupo. Proporção da imagem: 360 × 640. */
-export function PlayerToon({ name, shirt, trim, badge }: { name: string; shirt: string; trim: string; badge?: ReactNode }) {
-  const i = avatarIndex(name)
+export function PlayerToon({ name, avatar, shirt, trim, badge }: { name: string; avatar?: number | null; shirt: string; trim: string; badge?: ReactNode }) {
+  const i = avatar && avatar >= 1 && avatar <= CREST_AT.length ? avatar : avatarIndex(name)
   const [cx, cy, cw] = CREST_AT[i - 1]
   const mask = (kind: string) => ({ WebkitMaskImage: `url(${layer(kind, i)})`, maskImage: `url(${layer(kind, i)})`, WebkitMaskSize: '100% 100%', maskSize: '100% 100%' })
   return (

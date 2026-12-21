@@ -65,6 +65,7 @@ create table public.group_members (
   name text not null,
   phone text,
   photo_url text,
+  avatar smallint check (avatar between 1 and 99),
   role text default 'member'::text not null,
   status text default 'active'::text not null,
   joined_at timestamp with time zone default now() not null,

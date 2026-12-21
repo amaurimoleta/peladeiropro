@@ -28,6 +28,7 @@ export interface FinMember {
   name: string
   phone: string | null
   photo_url?: string | null
+  avatar?: number | null
   role: string
   status: 'active' | 'inactive'
   member_type: 'mensalista' | 'avulso' | 'isento'
