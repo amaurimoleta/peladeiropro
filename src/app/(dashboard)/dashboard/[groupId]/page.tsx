@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { AlertTriangle, ArrowDownLeft, ArrowUpRight, CalendarPlus, ChevronRight, FileText, HandCoins, Lock, Receipt, Repeat, TrendUp, Trophy, Wallet } from '@/components/fin/icons'
 import { useFinance } from '@/components/fin/finance-provider'
-import { Crest } from '@/components/fin/crest'
+import { Crest, CrestBackdrop } from '@/components/fin/crest'
 import { InstallHint } from '@/components/fin/install-hint'
 import { BalanceChart } from '@/components/fin/charts'
 import { Amount, Avatar, Chip, LoadingPage, Medal, Panel } from '@/components/fin/ui'
@@ -38,9 +38,8 @@ export default function ResumoPage() {
       <h1 className="sr-only">Resumo</h1>
 
       {/* Cartão-placar */}
-      <section className="gradient-brand relative overflow-hidden rounded-[1.25rem] p-5 text-white shadow-lg sm:p-6">
-        <div aria-hidden className="pointer-events-none absolute -right-16 -top-16 size-56 rounded-full border-2 border-white/[0.06]" />
-        <div aria-hidden className="pointer-events-none absolute -bottom-24 right-10 size-64 rounded-full border-2 border-white/[0.05]" />
+      <section className="relative overflow-hidden rounded-[1.25rem] bg-brand-navy p-5 text-white shadow-lg sm:p-6">
+        <CrestBackdrop name={data.group.name} crest={data.group.crest} />
         <Crest name={data.group.name} crest={data.group.crest} size={64} className="absolute right-4 top-4 drop-shadow-lg sm:right-6 sm:top-6 sm:size-[76px]" />
         <div className="relative">
           <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-white/70">
