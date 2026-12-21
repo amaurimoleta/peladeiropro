@@ -274,7 +274,7 @@ function PlayerSheet({ memberId, onClose }: { memberId: string; onClose: () => v
     <Modal open onOpenChange={o => !o && onClose()} title={member.name} description={`${MEMBER_TYPE_LABELS[member.member_type] || member.member_type} · ${paid.length} mensalidade${paid.length === 1 ? '' : 's'} paga${paid.length === 1 ? '' : 's'}`}>
       <div className="grid gap-4">
         <div className="grid items-center gap-4 rounded-2xl bg-[radial-gradient(ellipse_at_top,rgba(0,200,83,0.14),transparent_70%)] py-2 sm:grid-cols-[auto_1fr]">
-          <PlayerCard name={member.name} positionLabel={posLabel} stats={stats} groupName={d.group.name} crest={d.group.crest} width={230} />
+          <PlayerCard name={member.name} positionLabel={posLabel} stats={stats} groupName={d.group.name} crest={d.group.crest} width={260} />
           <div className="grid gap-2">
             <p className="text-[0.75rem] font-bold uppercase tracking-wider text-muted-foreground">Atributos{stats.rank ? ` · ${stats.rank}º no ranking geral` : ''}</p>
             <PlayerAttrs stats={stats} />

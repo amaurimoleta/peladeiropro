@@ -149,7 +149,7 @@ export function RankingBoard({ fees, members, today }: { fees: PlacarFee[]; memb
   const [all, setAll] = useState(false)
   const rows = useMemo(() => buildRanking(fees, members, scope === 'geral' ? null : scope, today), [fees, members, scope, today])
   const badges = useMemo(() => rankingBadges(rows, fees, today), [rows, fees, today])
-  const ranked = rows.filter(r => r.points > 0 || r.onTime + r.late + r.veryLate > 0)
+  const ranked = rows.filter(r => r.months > 0)
   const top = ranked.slice(0, 3)
   const rest = ranked.slice(3)
   const shown = all ? rest : rest.slice(0, 7)
@@ -171,7 +171,7 @@ export function RankingBoard({ fees, members, today }: { fees: PlacarFee[]; memb
           ))}
         </div>
       </div>
-      <p className="relative mt-1.5 text-[0.75rem] text-[#A3A8CC]">Em dia 3 pts · até {SCORE_LATE_DAYS} dias de atraso 1 pt · depois 0. Conta a data do pagamento.</p>
+      <p className="relative mt-1.5 text-[0.75rem] text-[#A3A8CC]">Ordem pela nota (40 a 99): aproveitamento dos meses que contam, em dia 3 pts · até {SCORE_LATE_DAYS} dias 1 pt · depois 0. DM, viagem e dispensas não contam; erros com mais de 12 meses pesam metade; +1 a cada 6 meses de casa.</p>
 
       {ranked.length === 0 ? (
         <p className="relative mt-6 text-center text-[0.9375rem] text-[#A3A8CC]">Sem pagamentos neste período.</p>
@@ -188,7 +188,7 @@ export function RankingBoard({ fees, members, today }: { fees: PlacarFee[]; memb
                   <Badges list={badges.get(r.member_id)} center />
                   <div className={cn('grid w-full content-start justify-items-center rounded-t-xl border-t-[3px] pt-2', s.h)} style={{ borderColor: s.color, background: `linear-gradient(180deg, ${s.color}33, ${s.color}0D)` }}>
                     <span className="font-heading text-[1.375rem] font-extrabold" style={{ color: s.color }}>{r.position}º</span>
-                    <span className="text-[0.75rem] text-[#A3A8CC]">{r.points} pts</span>
+                    <span className="text-[0.75rem] text-[#A3A8CC]">nota {r.rating} · {r.points} pts</span>
                   </div>
                 </div>
               )
@@ -208,7 +208,7 @@ export function RankingBoard({ fees, members, today }: { fees: PlacarFee[]; memb
                       {r.onTime} em dia{r.late ? ` · ${r.late} até ${SCORE_LATE_DAYS}d` : ''}{r.veryLate ? ` · ${r.veryLate} muito atrasado${r.veryLate > 1 ? 's' : ''}` : ''}{r.open ? ` · ${r.open} devendo` : ''}
                     </span>
                   </span>
-                  <span className="font-heading text-base font-extrabold tabular-nums">{r.points}</span>
+                  <span className="grid justify-items-end leading-none"><span className="font-heading text-base font-extrabold tabular-nums">{r.rating}</span><span className="mt-0.5 text-[0.75rem] text-[#A3A8CC] tabular-nums">{r.points} pts</span></span>
                 </li>
               ))}
               {rest.length > 7 && (
