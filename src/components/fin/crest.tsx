@@ -297,3 +297,41 @@ export function CrestBackdrop({ name, crest, className }: { name: string; crest?
     </div>
   )
 }
+
+/** Divide o nome em até duas linhas equilibradas, como nas assinaturas de liga ("Futebol de" / "Domingo"). */
+export function lockupLines(name: string): string[] {
+  const words = name.trim().split(/\s+/).filter(Boolean)
+  if (words.length < 2) return words
+  const total = words.join(' ').length
+  let best = 1, diff = Infinity
+  for (let i = 1; i < words.length; i++) {
+    const d = Math.abs(words.slice(0, i).join(' ').length - total / 2)
+    if (d < diff) { diff = d; best = i }
+  }
+  return [words.slice(0, best).join(' '), words.slice(best).join(' ')]
+}
+
+/** Assinatura: marca + nome do grupo, com a tipografia de cada estilo. */
+export function CrestLockup({ name, crest, size = 72, layout = 'horizontal', className }: { name: string; crest?: Partial<CrestConfig> | null; size?: number; layout?: 'horizontal' | 'vertical'; className?: string }) {
+  const c = resolveCrest(name, crest)
+  const p = CREST_PALETTES[c.palette]
+  const lines = lockupLines(name)
+  // Título como escrito (estilo Coroa), ou caixa-alta espaçada nos estilos geométricos.
+  const titleCase = c.style === 'coroa'
+  const wide = ['monograma', 'hexa', 'raio', 'letra', 'mosaico', 'arco'].includes(c.style)
+  const lum = (h: string) => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
+  // Segunda linha na cor de destaque só quando ela tem contraste sobre fundo escuro.
+  const accent2 = ['raio', 'hexa', 'arco', 'mosaico'].includes(c.style) && lum(p.b) > 0.35 && p.b !== '#FFFFFF'
+  const fs = Math.round(size * (layout === 'vertical' ? 0.3 : 0.34))
+  const vertical = layout === 'vertical'
+  return (
+    <div className={`flex ${vertical ? 'flex-col items-center text-center' : 'items-center'} gap-3 ${className ?? ''}`}>
+      <Crest name={name} crest={crest} size={size} className="shrink-0 drop-shadow-lg" />
+      <div className="min-w-0 font-heading font-extrabold" style={{ fontSize: fs, lineHeight: titleCase ? 0.95 : 1, letterSpacing: wide ? '0.06em' : titleCase ? '-0.01em' : '0.01em', textTransform: titleCase ? 'none' : 'uppercase' }}>
+        {lines.map((l, i) => (
+          <span key={i} className="block truncate" style={i === 1 && accent2 ? { color: p.b } : undefined}>{l}</span>
+        ))}
+      </div>
+    </div>
+  )
+}

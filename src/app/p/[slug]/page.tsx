@@ -7,7 +7,7 @@ import { ChevronRight, Trophy } from '@/components/fin/icons'
 import { createClient } from '@/lib/supabase/client'
 import { Logo } from '@/components/shared/logo'
 import { ReportView } from '@/components/fin/report-view'
-import { Crest, CrestBackdrop, type CrestConfig } from '@/components/fin/crest'
+import { CrestBackdrop, CrestLockup, type CrestConfig } from '@/components/fin/crest'
 import { LoadingPage } from '@/components/fin/ui'
 import { type LedgerData, type Month, buildReport, toMonth } from '@/lib/finance/core'
 
@@ -49,8 +49,8 @@ export default function PublicReportPage() {
         </div>
         {state.data && (
           <div className="relative mx-auto flex max-w-3xl items-center gap-4 px-4 pb-6 pt-1">
-            <Crest name={state.data.group.name} crest={state.data.group.crest} size={64} className="drop-shadow-lg" />
-            <h1 className="font-heading text-[2rem] font-extrabold leading-tight">{state.data.group.name.trim()}</h1>
+            <h1 className="sr-only">{state.data.group.name.trim()}</h1>
+            <CrestLockup name={state.data.group.name} crest={state.data.group.crest} size={72} />
           </div>
         )}
       </header>
