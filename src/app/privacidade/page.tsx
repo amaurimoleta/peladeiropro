@@ -27,7 +27,7 @@ export default function PrivacidadePage() {
       <p>Só o que o administrador decide compartilhar. Os links públicos mostram nomes dos jogadores, valores e situação de pagamento do grupo. <b>Telefones e fotos reais dos jogadores nunca aparecem nos links públicos</b>; no placar aparece só o avatar desenhado. O link de cada jogador mostra apenas a situação dele e o PIX do grupo.</p>
 
       <h2>4. Com quem compartilhamos</h2>
-      <p>Com os fornecedores que mantêm o app funcionando, sob contrato e só para esse fim: <b>Supabase</b> (banco de dados, login e arquivos) e <b>Vercel</b> (hospedagem do site). Também atendemos ordens de autoridades quando a lei exigir.</p>
+      <p>Com os fornecedores que mantêm o app funcionando, sob contrato e só para esse fim: <b>Supabase</b> (banco de dados, login e arquivos), <b>Vercel</b> (hospedagem do site) e <b>Stripe</b> (pagamento da assinatura). Os dados do cartão e da autorização do PIX Automático ficam só com a Stripe; o PeladeiroPro não os recebe nem guarda. Também atendemos ordens de autoridades quando a lei exigir.</p>
 
       <h2>5. Por quanto tempo</h2>
       <p>Enquanto a conta ou o grupo existir. Após pedido de exclusão, os dados são apagados, exceto o que a lei obrigar a guardar.</p>

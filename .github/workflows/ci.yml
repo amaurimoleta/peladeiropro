@@ -21,6 +21,10 @@ jobs:
       # Supabase falso com dados fictícios (tests/e2e/mock-supabase.mjs): nada toca o banco real.
       NEXT_PUBLIC_SUPABASE_URL: http://localhost:54321
       NEXT_PUBLIC_SUPABASE_ANON_KEY: x
+      # Stripe falsa no mesmo servidor de teste: nenhuma chave real, nenhuma cobrança.
+      STRIPE_SECRET_KEY: sk_test_mock
+      BILLING_SYNC_SECRET: segredo-e2e
+      STRIPE_API_BASE: http://localhost:54321
       NEXT_TELEMETRY_DISABLED: 1
     steps:
       - uses: actions/checkout@v4

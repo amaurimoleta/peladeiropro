@@ -30,7 +30,7 @@ export default async function GroupLayout({
     supabase.from('group_members').select('group_id, role').eq('profile_id', user.id).eq('status', 'active'),
     supabase.from('groups').select('id, name, created_by, crest').order('name'),
     loadFinance(supabase, groupId),
-    supabase.from('subscriptions').select('group_id, status, plan, trial_ends_at, current_period_end').eq('group_id', groupId).maybeSingle(),
+    supabase.from('subscriptions').select('group_id, status, plan, trial_ends_at, current_period_end, provider, stripe_status, cancel_at_period_end').eq('group_id', groupId).maybeSingle(),
     supabase.from('platform_settings').select('grace_days').maybeSingle(),
   ])
   if (!group) notFound()
