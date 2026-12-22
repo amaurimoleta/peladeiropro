@@ -227,7 +227,7 @@ http.createServer(async (req, res) => {
   if (url.pathname === '/rest/v1/rpc/get_public_scoreboard') {
     const g = db.groups.find(x => x.public_slug === JSON.parse(body || '{}').p_slug)
     if (!g) return send(200, null)
-    const ms = db.group_members.filter(m => m.group_id === g.id && m.member_type !== 'isento')
+    const ms = db.group_members.filter(m => m.group_id === g.id && m.member_type === 'mensalista')
     const key = new Map(ms.map((m, i) => [m.id, 'j' + (i + 1)]))
     return send(200, {
       group: { name: g.name.trim(), crest: g.crest || null },

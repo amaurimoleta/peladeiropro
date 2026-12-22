@@ -32,7 +32,7 @@ export function tierOf(rating: number, tenure: number): Tier {
   return rating >= 85 ? 'ouro' : rating >= 65 ? 'prata' : 'bronze'
 }
 
-/** Estatísticas do card. Meses dispensados (DM, viagem, afastado) não entram na nota. */
+/** Estatísticas do card. DM/viagem não gera dívida nem conta na pontualidade, mas pesa na presença da nota. */
 export function playerStats(memberId: string, fees: CardFee[], members: ScoreMember[], today: string): PlayerStats {
   const mine = fees.filter(f => f.member_id === memberId && f.status !== 'waived' && f.status !== 'dm_leave')
   const counted = mine.filter(f => f.status === 'paid' || f.due_date.slice(0, 10) < today)

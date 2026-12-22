@@ -47,7 +47,7 @@ test('desempate: quem paga mais cedo fica na frente', () => {
   assert.deepEqual(r.map(x => [x.name, x.position]), [['Bia', 1], ['Ana', 2]])
 })
 
-test('nota justa: dispensa não pesa, erro antigo pesa menos e tempo de casa dá bônus', () => {
+test('nota justa: erro antigo pesa menos, tempo de casa dá bônus e dispensa não pesa', () => {
   // Veterano: 24 meses em dia + 3 meses de DM + 1 atraso grande há 20 meses.
   const vet: ReturnType<typeof f>[] = []
   for (let i = 0; i < 24; i++) {
@@ -58,11 +58,22 @@ test('nota justa: dispensa não pesa, erro antigo pesa menos e tempo de casa dá
   const rv = fairRating(vet, '2026-12-20')
   assert.equal(rv.months, 24)
   assert.equal(rv.tenure, 27)
-  assert.ok(rv.rating >= 96, `veterano ${rv.rating}`)
-  // Novato: 2 meses em dia. Nota alta, mas sem bônus de casa.
+  assert.ok(rv.rating >= 93, `veterano ${rv.rating}`)
+  // Novato: 2 meses em dia, 5 dias antes. Nota alta, mas sem bônus de casa.
   const rn = fairRating([f('n', '2026-11', 'paid', '2026-11-05'), f('n', '2026-12', 'paid', '2026-12-05')], '2026-12-20')
-  assert.equal(rn.rating, 95)
+  assert.equal(rn.rating, 92)
   assert.ok(rv.rating > rn.rating)
   // Só dispensas: sem nota.
   assert.equal(fairRating([f('x', '2026-11', 'waived')], '2026-12-20').months, 0)
+})
+
+test('nota justa: meses de DM contam como ausência e não deixam ninguém no topo', () => {
+  const months = Array.from({ length: 12 }, (_, i) => `2026-${String(i + 1).padStart(2, '0')}`)
+  // Ano todo em dia, pagando 9 dias antes.
+  const assiduo = months.map(m => f('a', m, 'paid', `${m}-01`))
+  // Em dia nos meses que pagou, mas 5 meses de DM.
+  const dm = months.map((m, i) => (i < 7 ? f('d', m, 'paid', `${m}-10`) : f('d', m, 'dm_leave')))
+  const ra = fairRating(assiduo, '2026-12-20'), rd = fairRating(dm, '2026-12-20')
+  assert.ok(ra.rating > rd.rating + 5, `assíduo ${ra.rating} × DM ${rd.rating}`)
+  assert.ok(ra.rating >= 95)
 })

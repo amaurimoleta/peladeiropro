@@ -484,6 +484,10 @@ export const RATING_RECENT_MONTHS = 12
 export const RATING_OLD_WEIGHT = 0.5
 export const RATING_TENURE_STEP = 6
 export const RATING_TENURE_MAX = 4
+export const RATING_W_PUNCTUAL = 0.6
+export const RATING_W_PRESENCE = 0.3
+export const RATING_W_EARLY = 0.1
+export const RATING_EARLY_CAP = 10
 export const GOLD_MIN_MONTHS = 6
 
 /**
@@ -498,14 +502,25 @@ export function fairRating(list: ScoreFee[], today: string): { rating: number; m
   const tenure = list.filter(f => f.status === 'paid' || f.due_date.slice(0, 10) < today).length
   const counted = list.filter(f => f.status !== 'waived' && f.status !== 'dm_leave' && (f.status === 'paid' || f.due_date.slice(0, 10) < today))
   if (!counted.length) return { rating: 0, months: 0, tenure }
+  // Pontualidade: a regra do placar (em dia, até 10 dias, depois disso), com meses antigos pesando menos.
   let num = 0, den = 0
   for (const f of counted) {
     const w = monthsAgo(f.reference_month, today) < RATING_RECENT_MONTHS ? 1 : RATING_OLD_WEIGHT
     num += w * (feePoints(f) / SCORE_ON_TIME)
     den += w
   }
+  // Presença: meses pagos sobre os meses no grupo. DM/afastamento não gera dívida, mas conta como mês não pago.
+  const dm = list.filter(f => f.status === 'dm_leave' && f.due_date.slice(0, 10) < today).length
+  const paid = counted.filter(f => f.status === 'paid' && f.paid_at).length
+  const presence = paid / (counted.length + dm)
+  // Antecedência: quem paga antes do vencimento ganha um pouco mais (até 10 dias).
+  let early = 0
+  for (const f of counted) {
+    if (f.status === 'paid' && f.paid_at && feePoints(f) === SCORE_ON_TIME) early += Math.min(RATING_EARLY_CAP, daysBetween(paidDate(f.paid_at), f.due_date.slice(0, 10))) / RATING_EARLY_CAP
+  }
+  const score = RATING_W_PUNCTUAL * (num / den) + RATING_W_PRESENCE * presence + RATING_W_EARLY * (early / counted.length)
   const bonus = Math.min(RATING_TENURE_MAX, Math.floor(tenure / RATING_TENURE_STEP))
-  return { rating: Math.min(99, Math.round(40 + 55 * (num / den) + bonus)), months: counted.length, tenure }
+  return { rating: Math.min(99, Math.round(40 + 55 * score + bonus)), months: counted.length, tenure }
 }
 
 /** Ranking dos pagadores. year = 'AAAA' para o ano; null para todos os meses. */
