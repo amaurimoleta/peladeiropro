@@ -44,7 +44,7 @@ export default function RegisterPage() {
     <AuthShell
       title="Criar conta"
       subtitle="Só quem cuida do dinheiro precisa de conta. Os jogadores recebem o link da prestação."
-      footer={<>Já tem conta? <Link href="/login" className="font-semibold txt-gramado underline-offset-4 hover:underline">Entrar</Link></>}
+      footer={<>Já tem conta? <Link href="/login" className="inline-flex min-h-11 items-center font-semibold txt-gramado underline-offset-4 hover:underline">Entrar</Link></>}
     >
       <form onSubmit={handleRegister} className="grid gap-5">
         <div className="grid gap-2">

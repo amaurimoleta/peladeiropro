@@ -116,7 +116,7 @@ export default function ResumoPage() {
       )}
 
       <div className="grid gap-4 md:grid-cols-2">
-        <Panel icon={Receipt} tone="gramado" title={`Mensalidades de ${monthName(thisMonth, { year: false })}`} action={<Link href={`${base}/cobrancas`} className="text-sm font-semibold txt-gramado hover:underline">Ver todas</Link>}>
+        <Panel icon={Receipt} tone="gramado" title={`Mensalidades de ${monthName(thisMonth, { year: false })}`} action={<Link href={`${base}/cobrancas`} className="-my-2 inline-flex min-h-11 items-center px-1 text-sm font-semibold txt-gramado hover:underline">Ver todas</Link>}>
           <div className="flex items-end justify-between gap-3">
             <p className="font-heading text-2xl font-bold tabular-nums">
               {c.paidCount}<span className="text-lg text-muted-foreground"> de {c.paidCount + c.openCount} pagas</span>
@@ -169,7 +169,7 @@ export default function ResumoPage() {
             </ul>
           )}
           {new Set(openFees.map(f => f.member_id)).size > 6 && (
-            <Link href={`${base}/cobrancas`} className="mt-2 inline-block text-sm font-semibold txt-gramado hover:underline">
+            <Link href={`${base}/cobrancas`} className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold txt-gramado hover:underline">
               Ver todos os {new Set(openFees.map(f => f.member_id)).size}
             </Link>
           )}

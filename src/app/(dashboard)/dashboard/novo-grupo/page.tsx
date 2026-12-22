@@ -119,7 +119,7 @@ export default function NovoGrupoPage() {
       <header className="sticky top-0 z-20 border-b border-border bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur">
         <div className="mx-auto flex h-14 max-w-xl items-center justify-between gap-3 px-4">
           <span className="dark:hidden"><Logo size="sm" /></span><span className="hidden dark:inline"><Logo size="sm" variant="white" /></span>
-          <Link href="/dashboard" className="text-sm font-semibold text-muted-foreground hover:text-foreground">Sair</Link>
+          <Link href="/dashboard?voltar=1" className="-mr-2 inline-flex min-h-11 items-center px-2 text-sm font-semibold text-muted-foreground hover:text-foreground">Sair</Link>
         </div>
         {step > 0 && (
           <div className="mx-auto max-w-xl px-4 pb-3">

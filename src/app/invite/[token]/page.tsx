@@ -99,7 +99,10 @@ export default function InvitePage({
     return (
       <AuthShell title="Convite indisponível" subtitle={state.message}>
         <div className="grid gap-4">
-          <AlertCircle className="size-8 txt-debito" aria-hidden />
+          <div className="flex items-start gap-3 rounded-xl border border-[#FF0039]/25 bg-[#FF0039]/[0.07] p-4">
+            <AlertCircle className="mt-0.5 size-5 shrink-0 txt-debito" aria-hidden />
+            <p className="text-base">Confira se o link está completo ou peça um convite novo a quem administra o grupo.</p>
+          </div>
           <Link href="/login" className={btn}>Ir para o login</Link>
         </div>
       </AuthShell>

@@ -3,6 +3,8 @@
 // Placar do mês (Adimplentes × Inadimplentes) e ranking dos pagadores, no visual "Noite de jogo".
 // Usado no app (administradores) e na página pública do grupo, que mostra os nomes por decisão do grupo.
 import { PlayerName } from './player-sheet'
+import { ToonFace } from './player-toon'
+import { crestTheme, type CrestConfig } from './crest'
 import { useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight, Shield, Trophy, Zap } from '@/components/fin/icons'
 import {
@@ -39,11 +41,6 @@ function Badges({ list, center }: { list?: string[]; center?: boolean }) {
       {list.map(b => <span key={b} className="rounded-full bg-[#FFC400]/15 px-1.5 py-px text-[0.75rem] font-bold leading-tight text-[#FFD34D]">{b}</span>)}
     </span>
   )
-}
-
-function initials(name: string) {
-  const p = name.trim().split(/\s+/)
-  return ((p[0]?.[0] || '') + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase()
 }
 
 const PHASE = { '1t': '1º tempo', '2t': '2º tempo', fim: 'Encerrado' } as const
@@ -139,18 +136,36 @@ export function MatchBoard({ fees, members, month, onMonth, today, maxMonth, act
 }
 
 const POD = [
-  { color: '#C0C6D8', h: 'h-[4.75rem]' },
-  { color: '#FFC400', h: 'h-[6.25rem]' },
-  { color: '#D08A4E', h: 'h-14' },
+  { color: '#C0C6D8', h: 'min-h-[5.25rem]' },
+  { color: '#FFC400', h: 'min-h-[6.5rem]' },
+  { color: '#D08A4E', h: 'min-h-[4.5rem]' },
 ]
 
-export function RankingBoard({ fees, members, today }: { fees: PlacarFee[]; members: ScoreMember[]; today: string }) {
+/** Aparência do jogador no placar: foto (só no app do admin) ou avatar 3D com o uniforme do grupo. */
+export type PlacarLook = { photo?: string | null; avatar?: number | null }
+
+function Face({ id, name, looks, kit, size, ring }: { id: string; name: string; looks?: Map<string, PlacarLook>; kit: { from: string; accent: string }; size: number; ring: string }) {
+  const l = looks?.get(id)
+  return (
+    <span className="block shrink-0 rounded-full p-[2px]" style={{ background: ring }}>
+      {l?.photo
+        // eslint-disable-next-line @next/next/no-img-element
+        ? <img src={l.photo} alt="" className="block rounded-full object-cover" style={{ width: size, height: size }} />
+        : <ToonFace name={name} avatar={l?.avatar} shirt={kit.from} trim={kit.accent} size={size} />}
+    </span>
+  )
+}
+
+export function RankingBoard({ fees, members, today, group, looks }: { fees: PlacarFee[]; members: ScoreMember[]; today: string; group: { name: string; crest?: Partial<CrestConfig> | null }; looks?: Map<string, PlacarLook> }) {
+  const kit = useMemo(() => crestTheme(group.name, group.crest), [group.name, group.crest])
   const years = useMemo(() => Array.from(new Set(fees.map(f => f.reference_month.slice(0, 4)))).sort().reverse(), [fees])
   const [scope, setScope] = useState<string>(today.slice(0, 4))
   const [all, setAll] = useState(false)
   const rows = useMemo(() => buildRanking(fees, members, scope === 'geral' ? null : scope, today), [fees, members, scope, today])
   const badges = useMemo(() => rankingBadges(rows, fees, today), [rows, fees, today])
   const ranked = rows.filter(r => r.months > 0)
+  // posições divididas (mesma nota e mesmos critérios de desempate)
+  const tied = new Set(ranked.map(r => r.position).filter((p, i, all) => all.indexOf(p) !== i))
   const top = ranked.slice(0, 3)
   const rest = ranked.slice(3)
   const shown = all ? rest : rest.slice(0, 7)
@@ -172,7 +187,7 @@ export function RankingBoard({ fees, members, today }: { fees: PlacarFee[]; memb
           ))}
         </div>
       </div>
-      <p className="relative mt-1.5 text-[0.75rem] text-[#A3A8CC]">Ordem pela nota (40 a 99): aproveitamento dos meses que contam, em dia 3 pts · até {SCORE_LATE_DAYS} dias 1 pt · depois 0. DM, viagem e dispensas não contam; erros com mais de 12 meses pesam metade; +1 a cada 6 meses de casa.</p>
+      <p className="relative mt-1.5 text-[0.75rem] text-[#A3A8CC]">Ordem pela nota (40 a 99): aproveitamento dos meses que contam, em dia 3 pts · até {SCORE_LATE_DAYS} dias 1 pt · depois 0. DM, viagem e dispensas não contam; erros com mais de 12 meses pesam metade; +1 a cada 6 meses de casa. Quem empata em tudo divide a posição.</p>
 
       {ranked.length === 0 ? (
         <p className="relative mt-6 text-center text-[0.9375rem] text-[#A3A8CC]">Sem pagamentos neste período.</p>
@@ -184,11 +199,12 @@ export function RankingBoard({ fees, members, today }: { fees: PlacarFee[]; memb
               if (!r) return <div key={i} />
               return (
                 <div key={r.member_id} className="grid justify-items-center gap-1.5">
-                  <span className="grid size-12 place-items-center rounded-full border-2 bg-[#161A3D] font-heading text-[0.9375rem] font-extrabold" style={{ borderColor: s.color }}>{initials(r.name)}</span>
+                  <Face id={r.member_id} name={r.name} looks={looks} kit={kit} size={i === 1 ? 60 : 52} ring={s.color} />
                   <PlayerName id={r.member_id} name={r.name} className="!whitespace-normal line-clamp-2 !text-center text-[0.75rem] font-bold leading-tight" />
                   <Badges list={badges.get(r.member_id)} center />
-                  <div className={cn('grid w-full content-start justify-items-center rounded-t-xl border-t-[3px] pt-2', s.h)} style={{ borderColor: s.color, background: `linear-gradient(180deg, ${s.color}33, ${s.color}0D)` }}>
+                  <div className={cn('grid w-full content-start justify-items-center rounded-t-xl border-t-[3px] pb-2 pt-2', s.h)} style={{ borderColor: s.color, background: `linear-gradient(180deg, ${s.color}33, ${s.color}0D)` }}>
                     <span className="font-heading text-[1.375rem] font-extrabold" style={{ color: s.color }}>{r.position}º</span>
+                    {tied.has(r.position) && <span className="text-[0.75rem] font-bold uppercase tracking-wider" style={{ color: s.color }}>empate</span>}
                     <span className="text-[0.75rem] text-[#A3A8CC]">nota {r.rating} · {r.points} pts</span>
                   </div>
                 </div>
@@ -199,9 +215,9 @@ export function RankingBoard({ fees, members, today }: { fees: PlacarFee[]; memb
           {rest.length > 0 && (
             <ul className="relative mt-3 rounded-2xl border border-white/[0.06] bg-[#161A3D] px-3.5">
               {shown.map((r, i) => (
-                <li key={r.member_id} className={cn('grid min-h-[3.25rem] grid-cols-[1.75rem_2.125rem_1fr_auto] items-center gap-2.5 py-2', i > 0 && 'border-t border-white/[0.06]')}>
-                  <span className="text-center font-heading text-[0.9375rem] font-extrabold text-[#A3A8CC]">{r.position}</span>
-                  <span className={cn('grid size-[2.125rem] place-items-center rounded-[0.6rem] text-[0.75rem] font-bold', r.open > 0 ? 'bg-[#FF0039]/15 text-[#FF5C7A]' : 'bg-[#00C853]/15 text-[#3DFF8E]')}>{initials(r.name)}</span>
+                <li key={r.member_id} className={cn('grid min-h-[3.25rem] grid-cols-[1.75rem_2.375rem_1fr_auto] items-center gap-2.5 py-2', i > 0 && 'border-t border-white/[0.06]')}>
+                  <span className="text-center font-heading text-[0.9375rem] font-extrabold text-[#A3A8CC]" title={tied.has(r.position) ? 'Empate' : undefined}>{r.position}{tied.has(r.position) && <span className="block font-sans text-[0.75rem] font-bold leading-none">emp.</span>}</span>
+                  <Face id={r.member_id} name={r.name} looks={looks} kit={kit} size={34} ring={r.open > 0 ? '#FF0039' : '#00C853'} />
                   <span className="min-w-0">
                     <PlayerName id={r.member_id} name={r.name} className="block max-w-full text-[0.9375rem] font-semibold" />
                     <Badges list={badges.get(r.member_id)} />

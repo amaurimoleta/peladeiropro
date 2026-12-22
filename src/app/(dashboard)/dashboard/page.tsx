@@ -17,7 +17,8 @@ type GroupRow = {
   group_members: { count: number }[] | null
 }
 
-export default async function DashboardPage() {
+export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ voltar?: string }> }) {
+  const { voltar } = await searchParams
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
@@ -52,7 +53,8 @@ export default async function DashboardPage() {
   // Quem administra um grupo só vai direto para ele.
   if (!isMaster && groups.length === 1) redirect(`/dashboard/${groups[0].id}`)
   // Usuário novo, sem grupo: vai direto para as boas-vindas e o passo a passo.
-  if (!isMaster && groups.length === 0) redirect('/dashboard/novo-grupo')
+  // Usuário novo cai no passo a passo; quem saiu dele (?voltar=1) vê a lista vazia, com a opção de sair da conta.
+  if (!isMaster && groups.length === 0 && !voltar) redirect('/dashboard/novo-grupo')
 
   const firstName = (profile?.full_name || '').split(' ')[0]
 

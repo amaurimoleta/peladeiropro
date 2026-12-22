@@ -3,7 +3,8 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { Check, ChevronDown, FileText, House, Trophy, LogOut, Receipt, Sparkles, Users, Wallet } from '@/components/fin/icons'
+import { Check, ChevronDown, ChevronRight, DotsThree, FileText, House, Trophy, LogOut, Receipt, Sparkles, UserRound, Users, Wallet } from '@/components/fin/icons'
+import { Modal } from './ui'
 import { Logo } from '@/components/shared/logo'
 import { ThemeToggle } from '@/components/shared/theme-toggle'
 import { cn } from '@/lib/utils'
@@ -17,6 +18,13 @@ const NAV = [
   { href: '/cobrancas', label: 'Cobranças', icon: Receipt },
   { href: '/caixa', label: 'Caixa', icon: Wallet },
   { href: '/grupo', label: 'Grupo', icon: Users },
+]
+
+// Itens que, no celular, ficam no botão "Mais" da barra inferior
+const MORE = [
+  { href: '/grupo', label: 'Grupo', hint: 'Jogadores, valores, brasão e categorias', icon: Users },
+  { href: '/placar', label: 'Placar e ranking', hint: 'Adimplentes × inadimplentes e quem paga em dia', icon: Trophy },
+  { href: '/prestacao', label: 'Prestação de contas', hint: 'Entradas, saídas e relatório anual', icon: FileText },
 ]
 
 interface Props {
@@ -33,6 +41,7 @@ export function AppShell({ groupId, groupName, groups, userName, avatarUrl, isMa
   const pathname = usePathname()
   const router = useRouter()
   const [copilotOpen, setCopilotOpen] = useState(false)
+  const [moreOpen, setMoreOpen] = useState(false)
   const [switcherOpen, setSwitcherOpen] = useState(false)
   const [deskSwitcher, setDeskSwitcher] = useState(false)
   const base = `/dashboard/${groupId}`
@@ -67,7 +76,7 @@ export function AppShell({ groupId, groupName, groups, userName, avatarUrl, isMa
               )}
             >
               <Crest name={groupName} crest={crest} size={30} />
-              <span className="line-clamp-2 text-[0.75rem] font-bold leading-tight min-[400px]:text-sm">{groupName.trim()}</span>
+              <span className="line-clamp-2 text-[0.75rem] font-bold leading-tight min-[400px]:max-[449px]:text-sm">{groupName.trim()}</span>
               {groups.length > 1 && <ChevronDown className="size-4 shrink-0 opacity-80" />}
             </button>
             {switcherOpen && (
@@ -232,11 +241,40 @@ export function AppShell({ groupId, groupName, groups, userName, avatarUrl, isMa
               <Sparkles className="size-6" />
             </button>
           </div>
-          {NAV.slice(2).map(item => (
-            <BottomItem key={item.href} href={base + item.href} active={isActive(item.href)} label={item.label} icon={item.icon} />
-          ))}
+          <BottomItem href={base + '/caixa'} active={isActive('/caixa')} label="Caixa" icon={Wallet} />
+          <button type="button" onClick={() => setMoreOpen(true)} aria-haspopup="dialog"
+            className={cn('flex h-full flex-col items-center justify-center gap-0.5 text-xs font-semibold', MORE.some(m => isActive(m.href)) ? 'txt-gramado' : 'text-muted-foreground')}>
+            <span className={cn('grid h-7 w-12 place-items-center rounded-full transition-colors', MORE.some(m => isActive(m.href)) && 'bg-brand-green/15 dark:bg-brand-green/20')}>
+              <DotsThree className="size-[1.375rem]" />
+            </span>
+            Mais
+          </button>
         </div>
       </nav>
+
+      {moreOpen && (
+        <Modal open onOpenChange={o => !o && setMoreOpen(false)} title="Mais">
+          <ul className="-mx-1 grid">
+            {[...MORE, { href: null, label: 'Meu perfil', hint: 'Nome, foto, e-mail e senha', icon: UserRound }].map(item => {
+              const href = item.href === null ? '/dashboard/profile' : base + item.href
+              const on = item.href !== null && isActive(item.href)
+              return (
+                <li key={item.label}>
+                  <Link href={href} onClick={() => setMoreOpen(false)} aria-current={on ? 'page' : undefined}
+                    className={cn('flex min-h-14 items-center gap-3 rounded-xl px-2 py-2 hover:bg-muted', on && 'bg-brand-green/10')}>
+                    <span className={cn('grid size-10 shrink-0 place-items-center rounded-xl bg-muted', on && 'bg-brand-green/20 txt-gramado')}><item.icon className="size-5" /></span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-base font-semibold">{item.label}</span>
+                      <span className="block truncate text-sm text-muted-foreground">{item.hint}</span>
+                    </span>
+                    <ChevronRight className="size-5 text-muted-foreground" />
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+        </Modal>
+      )}
 
       <Copilot open={copilotOpen} onOpenChange={setCopilotOpen} />
     </div>
