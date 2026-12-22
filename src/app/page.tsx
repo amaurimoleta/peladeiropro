@@ -163,7 +163,7 @@ export default async function LandingPage() {
               <div key={p.t} className={`relative rounded-[1.25rem] border p-6 ${p.hi ? 'border-brand-green/60 bg-[#14203A] shadow-[0_0_0_1px_rgba(0,200,83,0.25)]' : 'border-white/10 bg-[#161A3D]'}`}>
                 {p.tag && <span className="absolute right-5 top-5 rounded-full bg-brand-green px-2.5 py-1 text-[0.75rem] font-bold text-brand-navy">{p.tag}</span>}
                 <p className="text-[0.75rem] font-bold uppercase tracking-[0.16em] text-[#3DFF8E]">{p.t}</p>
-                <p className="mt-3 font-heading text-[2.75rem] font-extrabold leading-none">{brl(p.v)}</p>
+                <p className="mt-3 font-heading text-[2.5rem] font-extrabold leading-none">{brl(p.v)}</p>
                 <p className="mt-1 text-[0.9375rem] text-[#A3A8CC]">{p.per} · {p.sub}</p>
                 <ul className="mt-5 grid gap-2 text-[0.9375rem]">
                   {['Copiloto por texto e voz', 'Cobrança com link e PIX no WhatsApp', 'Placar, ranking e prestação de contas', 'Relatório anual em PDF'].map(x => (
