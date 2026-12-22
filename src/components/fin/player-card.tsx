@@ -2,7 +2,6 @@
 
 // Card do jogador: nota justa (ver fairRating), imagem, nome em destaque e seis notas.
 // A cor do card é a do nível: ouro, prata, bronze ou novato (primeiros 6 meses de casa). Desenho próprio; nenhuma marca de terceiros.
-import { useId } from 'react'
 import { PlayerToon } from './player-toon'
 import { Crest, crestTheme, type CrestConfig } from './crest'
 import { buildRanking, cardAttributes, GOLD_MIN_MONTHS as NOVATO_MONTHS, type ScoreFee, type ScoreMember } from '@/lib/finance/core'
@@ -25,8 +24,6 @@ export interface PlayerStats {
 
 /** Nota de cada atributo no card, de 30 a 99. */
 export const attrNote = (score: number) => Math.round(30 + (Math.max(0, Math.min(99, score)) / 99) * 69)
-
-const clamp = (n: number) => Math.max(0, Math.min(99, Math.round(n)))
 
 /** Novato nos primeiros 6 meses de casa; depois, ouro (85+), prata (65 a 84) ou bronze. */
 export function tierOf(rating: number, tenure: number): Tier {
