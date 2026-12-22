@@ -45,10 +45,10 @@ export function PlayerSheetProvider({ children }: { children: React.ReactNode })
 }
 
 /** Devedor clicável: abre direto o lançamento do pagamento do mês. Sem administrador (página pública), é só texto. */
-export function DebtorChip({ id, name, month, className = '', children }: { id: string; name: string; month: string; className?: string; children?: React.ReactNode }) {
+export function DebtorButton({ id, name, month, className = '', children }: { id: string; name: string; month: string; className?: string; children: React.ReactNode }) {
   const sheets = useContext(Ctx)
-  if (!sheets) return <span className={className}>{name}{children}</span>
-  return <button type="button" aria-label={`Lançar pagamento de ${name}`} onClick={() => sheets.openPayment(id, month)} className={`min-h-11 hover:brightness-125 active:scale-[0.97] ${className}`}>{name}{children}</button>
+  if (!sheets) return <span className={className}>{children}</span>
+  return <button type="button" aria-label={`Lançar pagamento de ${name}`} onClick={() => sheets.openPayment(id, month)} className={`min-h-11 active:scale-[0.98] ${className}`}>{children}</button>
 }
 
 /** Nome do jogador clicável: abre a ficha. */

@@ -2,7 +2,7 @@
 
 // Placar do mês (Adimplentes × Inadimplentes) e ranking dos pagadores, no visual "Noite de jogo".
 // Usado no app (administradores) e na página pública do grupo, que mostra os nomes por decisão do grupo.
-import { DebtorChip, PlayerName } from './player-sheet'
+import { DebtorButton, PlayerName } from './player-sheet'
 import { ToonFace } from './player-toon'
 import { crestTheme, type CrestConfig } from './crest'
 import { useMemo, useState } from 'react'
@@ -101,9 +101,9 @@ export function MatchBoard({ fees, members, month, onMonth, today, maxMonth, act
           <ul className="mt-2 flex flex-wrap gap-1.5">
             {r.debtors.map(d => (
               <li key={d.member_id} className="flex">
-                <DebtorChip id={d.member_id} name={d.name} month={month} className="inline-flex items-center gap-1 rounded-full bg-[#FF0039]/15 px-3 py-1 text-[0.75rem] font-semibold text-[#FFD1DA]">
-                  <span className="font-normal text-[#FF8FA3]">· {d.days_late}d</span>
-                </DebtorChip>
+                <DebtorButton id={d.member_id} name={d.name} month={month} className="inline-flex items-center gap-1 rounded-full bg-[#FF0039]/15 px-3 py-1 text-[0.75rem] font-semibold text-[#FFD1DA] hover:brightness-125">
+                  {d.name} <span className="font-normal text-[#FF8FA3]">· {d.days_late}d</span>
+                </DebtorButton>
               </li>
             ))}
           </ul>
