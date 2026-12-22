@@ -40,10 +40,10 @@ export default function NovoGrupoPage() {
 
   // Rascunho guardado no aparelho: quem sai no meio não perde o que preencheu.
   useEffect(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(STORE) || 'null')
-      if (saved?.d) { setD({ ...EMPTY, ...saved.d }); setStep(saved.step ?? 0) }
-    } catch { /* rascunho inválido: começa do zero */ }
+    let saved: { d?: Partial<Draft>; step?: number } | null = null
+    try { saved = JSON.parse(localStorage.getItem(STORE) || 'null') } catch { /* rascunho inválido: começa do zero */ }
+    // depois da primeira pintura (o servidor não tem acesso ao rascunho do aparelho)
+    if (saved?.d) { const s = saved; queueMicrotask(() => { setD({ ...EMPTY, ...s.d }); setStep(s.step ?? 0) }) }
     createClient().auth.getUser().then(({ data: { user } }) => {
       const n = (user?.user_metadata?.full_name as string | undefined) || ''
       setFirstName(n.split(' ')[0] || '')
