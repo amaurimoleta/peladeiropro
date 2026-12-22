@@ -1,37 +1,59 @@
 'use client'
 
 // Ficha do jogador (card, atributos, cobrança e histórico), aberta de qualquer tela pelo nome do jogador.
-import { createContext, useCallback, useContext, useState } from 'react'
+import { createContext, useCallback, useContext, useMemo, useState } from 'react'
 import { toast } from 'sonner'
-import { Link2, MessageCircle, Send } from '@/components/fin/icons'
+import { ChevronRight, Link2, MessageCircle, Send } from '@/components/fin/icons'
 import { Button } from '@/components/ui/button'
 import { useFinance, type FinFee } from '@/components/fin/finance-provider'
 import { Chip, Modal } from '@/components/fin/ui'
 import { MEMBER_TYPE_LABELS, monthName, money } from '@/lib/finance/core'
 import * as A from '@/lib/finance/actions'
 import { usePlayerLink } from '@/components/fin/player-link'
+import { FeeSheet } from '@/components/fin/fee-sheet'
 import { PlayerAttrs, PlayerCard, playerStats } from '@/components/fin/player-card'
 
-const Ctx = createContext<((memberId: string) => void) | null>(null)
+interface Sheets { openPlayer: (memberId: string) => void; openPayment: (memberId: string, month: string) => void }
+const Ctx = createContext<Sheets | null>(null)
 
 const noop = () => {}
 /** Abre a ficha do jogador. Fora do provedor (ex.: páginas públicas) não faz nada. */
-export function usePlayerSheet() { return useContext(Ctx) ?? noop }
+export function usePlayerSheet() { return useContext(Ctx)?.openPlayer ?? noop }
 
 export function PlayerSheetProvider({ children }: { children: React.ReactNode }) {
+  const { data } = useFinance()
   const [memberId, setMemberId] = useState<string | null>(null)
-  const open = useCallback((id: string) => setMemberId(id), [])
+  const [feeId, setFeeId] = useState<string | null>(null)
+  const fees = data?.fees
+  const openPlayer = useCallback((id: string) => { setFeeId(null); setMemberId(id) }, [])
+  const openPayment = useCallback((id: string, month: string) => {
+    const f = fees?.find(x => x.member_id === id && x.reference_month === month)
+    if (f) setFeeId(f.id)
+    else setMemberId(id)
+  }, [fees])
+  const value = useMemo(() => ({ openPlayer, openPayment }), [openPlayer, openPayment])
+  const fee = feeId ? fees?.find(f => f.id === feeId) : undefined
   return (
-    <Ctx.Provider value={open}>
+    <Ctx.Provider value={value}>
       {children}
-      {memberId && <PlayerSheet memberId={memberId} onClose={() => setMemberId(null)} />}
+      {/* Aberto a partir da ficha, o lançamento volta para ela ao fechar. */}
+      {fee
+        ? <FeeSheet key={fee.id} fee={fee} pay onClose={() => setFeeId(null)} onOpenPlayer={openPlayer} />
+        : memberId && <PlayerSheet memberId={memberId} onPay={f => setFeeId(f.id)} onClose={() => setMemberId(null)} />}
     </Ctx.Provider>
   )
 }
 
+/** Devedor clicável: abre direto o lançamento do pagamento do mês. Sem administrador (página pública), é só texto. */
+export function DebtorChip({ id, name, month, className = '', children }: { id: string; name: string; month: string; className?: string; children?: React.ReactNode }) {
+  const sheets = useContext(Ctx)
+  if (!sheets) return <span className={className}>{name}{children}</span>
+  return <button type="button" aria-label={`Lançar pagamento de ${name}`} onClick={() => sheets.openPayment(id, month)} className={`min-h-11 hover:brightness-125 active:scale-[0.97] ${className}`}>{name}{children}</button>
+}
+
 /** Nome do jogador clicável: abre a ficha. */
 export function PlayerName({ id, name, className = '' }: { id: string; name: string; className?: string }) {
-  const open = useContext(Ctx)
+  const open = useContext(Ctx)?.openPlayer
   if (!open) return <span className={`min-w-0 truncate ${className}`}>{name}</span>
   return (
     <button type="button" onClick={e => { e.stopPropagation(); open(id) }} className={`relative min-w-0 truncate text-left underline-offset-4 before:absolute before:-inset-y-2.5 before:inset-x-0 before:content-[''] hover:underline focus-visible:underline ${className}`}>
@@ -46,7 +68,7 @@ export function StatusChip({ fee, today }: { fee: FinFee; today: string }) {
   return <Chip kind="aberto">{fee.due_date < today ? 'Atrasado' : 'Em aberto'}</Chip>
 }
 
-function PlayerSheet({ memberId, onClose }: { memberId: string; onClose: () => void }) {
+function PlayerSheet({ memberId, onPay, onClose }: { memberId: string; onPay: (fee: FinFee) => void; onClose: () => void }) {
   const { data, today, supabase } = useFinance()
   const d = data!
   const member = d.members.find(m => m.id === memberId)
@@ -103,15 +125,26 @@ function PlayerSheet({ memberId, onClose }: { memberId: string; onClose: () => v
           </div>
         </div>
         <ul className="max-h-72 divide-y overflow-y-auto rounded-xl border">
-          {history.map(f => (
-            <li key={f.id} className="flex items-center justify-between gap-3 px-3 py-2">
-              <span className="text-base">{monthName(f.reference_month, { capital: true })}</span>
-              <span className="flex items-center gap-2">
-                <span className="whitespace-nowrap text-sm tabular-nums">{f.status === 'waived' || f.status === 'dm_leave' ? '—' : money(f.amount)}</span>
-                <StatusChip fee={f} today={today} />
-              </span>
-            </li>
-          ))}
+          {history.map(f => {
+            const unpaid = f.status === 'pending' || f.status === 'overdue'
+            const row = (
+              <>
+                <span className="text-base">{monthName(f.reference_month, { capital: true })}</span>
+                <span className="flex items-center gap-2">
+                  <span className="whitespace-nowrap text-sm tabular-nums">{f.status === 'waived' || f.status === 'dm_leave' ? '—' : money(f.amount)}</span>
+                  <StatusChip fee={f} today={today} />
+                  {unpaid && <ChevronRight className="-mr-1 size-4 text-muted-foreground" aria-hidden />}
+                </span>
+              </>
+            )
+            return (
+              <li key={f.id}>
+                {unpaid
+                  ? <button type="button" aria-label={`Lançar pagamento de ${monthName(f.reference_month)}`} onClick={() => onPay(f)} className="flex min-h-11 w-full items-center justify-between gap-3 px-3 py-2 text-left hover:bg-muted">{row}</button>
+                  : <div className="flex items-center justify-between gap-3 px-3 py-2">{row}</div>}
+              </li>
+            )
+          })}
           {history.length === 0 && <li className="px-3 py-4 text-center text-base text-muted-foreground">Nenhuma mensalidade ainda.</li>}
         </ul>
       </div>
