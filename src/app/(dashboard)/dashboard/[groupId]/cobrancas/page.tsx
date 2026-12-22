@@ -10,7 +10,7 @@ import { useFinance, type FinFee, type FinGuest } from '@/components/fin/finance
 import { Amount, Avatar, Chip, Empty, Medal, Field, FilterChips, LoadingPage, Modal, MonthNav, NativeSelect, PageTitle, Segmented, parseAmount } from '@/components/fin/ui'
 import { type Month, addMonths, formatDateBR, monthName, monthShort, money, priceAt, waiverLabel } from '@/lib/finance/core'
 import * as A from '@/lib/finance/actions'
-import { StatusChip, usePlayerSheet } from '@/components/fin/player-sheet'
+import { DebtorButton, StatusChip, usePlayerSheet } from '@/components/fin/player-sheet'
 import { FeeSheet } from '@/components/fin/fee-sheet'
 
 type Filter = 'todos' | 'aberto' | 'pago' | 'disp'
@@ -267,7 +267,7 @@ function Grade({ month }: { month: Month }) {
   if (!people.length) return <Empty title="Nenhum mensalista" text="Cadastre jogadores na aba Grupo." />
   return (
     <div className="grid grid-cols-1 gap-3">
-      <p className="text-sm text-muted-foreground">✓ pago · ○ em aberto · ! atrasado · DM/D dispensado. Toque no nome para ver a ficha.</p>
+      <p className="text-sm text-muted-foreground">✓ pago · ○ em aberto · ! atrasado · DM/D dispensado. Toque num mês em aberto para lançar o pagamento ou no nome para ver a ficha.</p>
       <div className="card-modern overflow-x-auto p-0">
         <table className="w-full min-w-[34rem] border-collapse text-sm">
           <thead>
@@ -286,8 +286,15 @@ function Grade({ month }: { month: Month }) {
                     <button type="button" onClick={() => openPlayer(p.id)} className="block w-full truncate text-left text-base hover:underline">{p.name}</button>
                   </th>
                   {months.map(m => {
-                    const t = tone(cell.get(`${p.id}|${m}`))
-                    return <td key={m} className="px-1 py-1.5 text-center"><span title={t.title} className={`inline-grid size-8 place-items-center rounded-lg text-xs font-bold ${t.cls}`}>{t.label}</span></td>
+                    const f = cell.get(`${p.id}|${m}`)
+                    const t = tone(f)
+                    const mark = <span title={t.title} className={`inline-grid size-8 place-items-center rounded-lg text-xs font-bold ${t.cls}`}>{t.label}</span>
+                    const unpaid = f && (f.status === 'pending' || f.status === 'overdue')
+                    return (
+                      <td key={m} className="h-11 px-1 text-center">
+                        {unpaid ? <DebtorButton id={p.id} name={`${p.name.trim()}, ${monthName(m)}`} month={m} className="grid w-full min-w-10 place-items-center hover:brightness-110">{mark}</DebtorButton> : mark}
+                      </td>
+                    )
                   })}
                   <td className={`whitespace-nowrap px-3 py-1.5 text-right font-semibold tabular-nums ${owed > 0 ? 'txt-debito' : 'text-muted-foreground'}`}>{owed > 0 ? money(owed) : '—'}</td>
                 </tr>
