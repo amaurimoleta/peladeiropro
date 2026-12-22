@@ -23,6 +23,12 @@ const db = {
   custom_expense_categories: [{ id: id(), group_id: G1, name: 'Arbitragem', color: '#6B7280' }],
   recurring_expenses: [],
   audit_logs: [],
+  platform_settings: [{ id: true, monthly_price: 19.9, yearly_price: 199, trial_days: 30, grace_days: 5, pix_key: 'pix@peladeiro.exemplo', pix_key_type: 'email', pix_beneficiary_name: 'PeladeiroPro', support_whatsapp: '41999990000' }],
+  subscriptions: [
+    { group_id: G1, status: 'trial', plan: null, trial_ends_at: new Date(Date.now() + 12 * 86400000).toISOString(), current_period_end: null, notes: null },
+    { group_id: G2, status: 'courtesy', plan: null, trial_ends_at: null, current_period_end: null, notes: 'Grupo fundador' },
+  ],
+  subscription_payments: [],
 }
 names.forEach((nm, i) => db.group_members.push({ id: id(), group_id: G1, profile_id: null, name: nm, phone: nm === 'Diego Ramos' ? '41999990000' : null, role: 'member', status: 'active', member_type: 'mensalista', position: null, joined_at: '2026-01-01T12:00:00Z' }))
 db.group_members.push({ id: id(), group_id: G1, profile_id: null, name: 'João Batista', phone: null, role: 'member', status: 'active', member_type: 'isento', position: 'goleiro', joined_at: '2026-01-01T12:00:00Z' })
@@ -172,6 +178,17 @@ http.createServer(async (req, res) => {
       fees: db.monthly_fees.filter(f => key.has(f.member_id)).map(f => ({ member_id: key.get(f.member_id), reference_month: f.reference_month, due_date: f.due_date, status: f.status, paid_at: f.paid_at, amount: f.amount })),
     })
   }
+  if (url.pathname === '/rest/v1/rpc/register_subscription_payment') {
+    const { p_group, p_plan, p_amount, p_note } = JSON.parse(body || '{}')
+    const months = p_plan === 'anual' ? 12 : 1
+    let sub = db.subscriptions.find(x => x.group_id === p_group)
+    if (!sub) { sub = { group_id: p_group }; db.subscriptions.push(sub) }
+    const base = Math.max(Date.now(), sub.current_period_end ? Date.parse(sub.current_period_end) : 0)
+    const end = new Date(base); end.setMonth(end.getMonth() + months)
+    Object.assign(sub, { status: 'active', plan: p_plan, current_period_end: end.toISOString() })
+    db.subscription_payments.push({ id: id(), group_id: p_group, plan: p_plan, amount: p_amount, months, paid_at: new Date().toISOString(), period_end: end.toISOString(), note: p_note })
+    return send(200, end.toISOString())
+  }
   if (url.pathname === '/rest/v1/rpc/get_public_report') return send(200, report(JSON.parse(body || '{}').p_slug))
   const m = url.pathname.match(/^\/rest\/v1\/(\w+)$/)
   if (!m) return send(404, { message: 'not found ' + url.pathname })
@@ -193,6 +210,12 @@ http.createServer(async (req, res) => {
   if (req.method === 'POST') {
     const input = JSON.parse(body)
     const list = (Array.isArray(input) ? input : [input]).map(r => ({ id: id(), created_at: new Date().toISOString(), ...r }))
+    // upsert: mescla pela chave de conflito (ex.: subscriptions.group_id)
+    const conflict = url.searchParams.get('on_conflict') || ((req.headers.prefer || '').includes('merge-duplicates') && table === 'subscriptions' ? 'group_id' : null)
+    if (conflict) {
+      for (const r of list) { const hit = rows.find(x => String(x[conflict]) === String(r[conflict])); if (hit) { delete r.id; Object.assign(hit, r) } else rows.push(r) }
+      return wantReturn ? send(201, single ? list[0] : list) : send(201)
+    }
     rows.push(...list)
     if (!wantReturn) return send(201)
     return single ? send(201, list[0]) : send(201, list)

@@ -7,7 +7,7 @@ const base = 'inline-flex shrink-0 items-center justify-center gap-2 rounded-xl 
 
 export function CreateGroupDialog({ variant = 'header' }: { variant?: 'header' | 'primary' }) {
   return variant === 'header' ? (
-    <Link href="/dashboard/novo-grupo" className={`${base} h-11 bg-white/15 px-3 text-base text-white hover:bg-white/25`}><Plus className="size-5" /> Novo grupo</Link>
+    <Link href="/dashboard/novo-grupo" className={`${base} h-11 bg-white/15 px-3 text-base text-white hover:bg-white/25`}><Plus className="size-5" /><span className="max-[380px]:sr-only"> Novo grupo</span></Link>
   ) : (
     <Link href="/dashboard/novo-grupo" className={`${base} btn-modern-green h-12 px-5 text-base text-brand-navy`}><Plus className="size-5" /> Criar grupo</Link>
   )

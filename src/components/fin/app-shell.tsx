@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { Check, ChevronDown, ChevronRight, DotsThree, FileText, House, Trophy, LogOut, Receipt, Sparkles, UserRound, Users, Wallet } from '@/components/fin/icons'
+import { AlertTriangle, Check, ChevronDown, ChevronRight, CreditCard, DotsThree, FileText, House, Trophy, LogOut, Receipt, Sparkles, UserRound, Users, Wallet } from '@/components/fin/icons'
 import { Modal } from './ui'
 import { Logo } from '@/components/shared/logo'
 import { ThemeToggle } from '@/components/shared/theme-toggle'
@@ -12,6 +12,7 @@ import { createClient } from '@/lib/supabase/client'
 import { Copilot } from './copilot'
 import { Crest, type CrestConfig } from './crest'
 import { useFinance } from './finance-provider'
+import type { SubState } from '@/lib/saas/subscription'
 
 const NAV = [
   { href: '', label: 'Resumo', icon: House },
@@ -25,6 +26,7 @@ const MORE = [
   { href: '/grupo', label: 'Grupo', hint: 'Jogadores, valores, brasão e categorias', icon: Users },
   { href: '/placar', label: 'Placar e ranking', hint: 'Adimplentes × inadimplentes e quem paga em dia', icon: Trophy },
   { href: '/prestacao', label: 'Prestação de contas', hint: 'Entradas, saídas e relatório anual', icon: FileText },
+  { href: '/assinatura', label: 'Assinatura', hint: 'Plano do PeladeiroPro, vencimento e pagamento', icon: CreditCard },
 ]
 
 interface Props {
@@ -34,10 +36,11 @@ interface Props {
   userName: string
   avatarUrl?: string | null
   isMaster: boolean
+  subscription?: SubState
   children: React.ReactNode
 }
 
-export function AppShell({ groupId, groupName, groups, userName, avatarUrl, isMaster, children }: Props) {
+export function AppShell({ groupId, groupName, groups, userName, avatarUrl, isMaster, subscription, children }: Props) {
   const pathname = usePathname()
   const router = useRouter()
   const [copilotOpen, setCopilotOpen] = useState(false)
@@ -168,7 +171,7 @@ export function AppShell({ groupId, groupName, groups, userName, avatarUrl, isMa
             Falar com o copiloto
           </button>
           <nav className="grid gap-1">
-            {[...NAV, { href: '/placar', label: 'Placar e ranking', icon: Trophy }, { href: '/prestacao', label: 'Prestação de contas', icon: FileText }].map(item => {
+            {[...NAV, { href: '/placar', label: 'Placar e ranking', icon: Trophy }, { href: '/prestacao', label: 'Prestação de contas', icon: FileText }, { href: '/assinatura', label: 'Assinatura', icon: CreditCard }].map(item => {
               const on = isActive(item.href)
               return (
                 <Link
@@ -202,7 +205,10 @@ export function AppShell({ groupId, groupName, groups, userName, avatarUrl, isMa
           </div>
         </aside>
 
-        <main className="min-w-0 flex-1 pb-[calc(7.5rem+env(safe-area-inset-bottom))] pt-5 min-[450px]:pb-12 lg:pt-8 print:!p-0">{children}</main>
+        <main className="min-w-0 flex-1 pb-[calc(7.5rem+env(safe-area-inset-bottom))] pt-5 min-[450px]:pb-12 lg:pt-8 print:!p-0">
+          {subscription && <SubscriptionBanner state={subscription} href={`${base}/assinatura`} hidden={pathname.startsWith(`${base}/assinatura`)} />}
+          {children}
+        </main>
       </div>
 
       {/* Trilho lateral direito, em azul da marca: iPhone Duo (fechado e aberto), dobráveis, iPad e celular deitado */}
@@ -321,4 +327,31 @@ export function UserPhoto({ url, name, className }: { url?: string | null; name:
     return <img src={url} alt="" className={cn('shrink-0 rounded-full object-cover ring-2 ring-white/15', className)} />
   }
   return <span aria-hidden className={cn('grid shrink-0 place-items-center rounded-full bg-white/[0.12] font-heading text-xs font-bold', className)}>{initials(name)}</span>
+}
+
+/** Aviso da assinatura do PeladeiroPro: teste acabando, carência ou grupo só para consulta. */
+function SubscriptionBanner({ state, href, hidden }: { state: SubState; href: string; hidden: boolean }) {
+  if (hidden) return null
+  const d = state.daysLeft ?? 0
+  const show = state.kind === 'trial' || state.kind === 'grace' || state.kind === 'expired' || state.kind === 'canceled' || (state.kind === 'active' && d <= 7)
+  if (!show) return null
+  const blocked = !state.canWrite
+  const text =
+    state.kind === 'trial' ? `Teste grátis: ${d === 1 ? 'falta 1 dia' : `faltam ${d} dias`}. Assine para continuar lançando depois.`
+    : state.kind === 'active' ? `Sua assinatura vence em ${d === 1 ? '1 dia' : `${d} dias`}.`
+    : state.kind === 'grace' ? `Assinatura vencida. Você ainda pode lançar por ${d === 1 ? '1 dia' : `${d} dias`}.`
+    : 'Grupo só para consulta: a assinatura não está em dia. Nada foi apagado.'
+  return (
+    <div className="print:hidden mb-4">
+      <Link href={href} className={cn('flex min-h-11 items-center gap-3 rounded-2xl border px-4 py-2.5 text-sm font-semibold transition-colors',
+        blocked ? 'border-[#FF0039]/35 bg-[#FF0039]/[0.08] hover:bg-[#FF0039]/[0.12]'
+        : state.kind === 'trial' ? 'border-brand-green/30 bg-brand-green/[0.07] hover:bg-brand-green/[0.11]'
+        : 'border-[#FFB020]/35 bg-[#FFB020]/[0.08] hover:bg-[#FFB020]/[0.12]')}>
+        {blocked || state.kind === 'grace' ? <AlertTriangle className={cn('size-5 shrink-0', blocked ? 'txt-debito' : 'text-[#FFB020]')} /> : <CreditCard className="size-5 shrink-0 txt-gramado" />}
+        <span className="min-w-0 flex-1">{text}</span>
+        <span className="shrink-0 txt-gramado">{blocked ? 'Renovar' : state.kind === 'trial' ? 'Ver planos' : 'Pagar'}</span>
+        <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+      </Link>
+    </div>
+  )
 }

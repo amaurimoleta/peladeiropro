@@ -2,6 +2,19 @@ import Link from 'next/link'
 import { ArrowRight, Check, ChevronDown, FileText, Mic, Receipt, ShieldCheck, Sparkles, Trophy, Users, Wallet } from '@/components/fin/icons'
 import { Logo } from '@/components/shared/logo'
 import { Crest } from '@/components/fin/crest'
+import { createClient as createPublicClient } from '@supabase/supabase-js'
+import { brl, DEFAULT_SETTINGS, yearlySaving, type PlatformSettings } from '@/lib/saas/subscription'
+
+// Preços vêm do painel do master; a página é refeita a cada 10 minutos.
+export const revalidate = 600
+
+async function getPricing(): Promise<PlatformSettings> {
+  try {
+    const sb = createPublicClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } })
+    const { data } = await sb.from('platform_settings').select('monthly_price, yearly_price, trial_days, grace_days, pix_key, pix_key_type, pix_beneficiary_name, support_whatsapp').maybeSingle()
+    return data ? { ...DEFAULT_SETTINGS, ...data, monthly_price: Number(data.monthly_price), yearly_price: Number(data.yearly_price) } : DEFAULT_SETTINGS
+  } catch { return DEFAULT_SETTINGS }
+}
 
 // Página pública no tema Noite de jogo. Só promete o que o app faz hoje: nada de
 // números de uso, depoimentos ou funções de jogo (ver PRODUCT.md).
@@ -22,8 +35,9 @@ const features = [
   { icon: ShieldCheck, t: 'Um grupo por vez', d: 'Organiza mais de uma pelada? Cada grupo tem seu caixa, seus administradores e seu brasão.' },
 ]
 
-const faqs = [
-  { q: 'Quanto custa?', a: 'Nada. O PeladeiroPro é gratuito, sem cartão de crédito.' },
+const faqs = (p: PlatformSettings) => [
+  { q: 'Quanto custa?', a: `${p.trial_days} dias grátis para testar, sem cartão. Depois, ${brl(p.monthly_price)} por mês ou ${brl(p.yearly_price)} por ano, por grupo, com jogadores ilimitados. O pagamento é por PIX.` },
+  { q: 'E se eu não renovar?', a: 'O grupo fica só para consulta: dá para ver tudo, mas não lançar. Nada é apagado, e ao renovar tudo volta a funcionar na hora.' },
   { q: 'Preciso instalar alguma coisa?', a: 'Não. Funciona no navegador do celular ou do computador. No iPhone e no Android dá para adicionar à tela de início como um app.' },
   { q: 'Os jogadores precisam criar conta?', a: 'Não. Só quem cuida do dinheiro entra no app. O grupo recebe os links da prestação de contas e do placar, que abrem sem login.' },
   { q: 'O placar mostra quem está devendo?', a: 'Mostra, se o administrador mandar o link: é o jogo do mês, adimplentes × inadimplentes. Telefone e chave PIX dos jogadores nunca aparecem.' },
@@ -31,7 +45,9 @@ const faqs = [
   { q: 'Meus dados estão seguros?', a: 'Os dados ficam no Supabase, com regras de acesso por grupo: ninguém de fora mexe no caixa do seu grupo.' },
 ]
 
-export default function LandingPage() {
+export default async function LandingPage() {
+  const pricing = await getPricing()
+  const saving = yearlySaving(pricing)
   return (
     <div className="noite-page flex min-h-dvh flex-col bg-[#0D0F26] text-[#EDEEF7]">
       {/* Brilho de refletor no topo */}
@@ -41,6 +57,7 @@ export default function LandingPage() {
         <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
           <Logo size="sm" variant="white" />
           <div className="flex items-center gap-1 sm:gap-2">
+            <a href="#precos" className="hidden h-11 items-center rounded-xl px-3 text-base font-semibold text-white/85 hover:bg-white/10 hover:text-white sm:inline-flex">Preços</a>
             <Link href="/login" className="inline-flex h-11 items-center rounded-xl px-3 text-base font-semibold text-white/85 hover:bg-white/10 hover:text-white">Entrar</Link>
             <Link href="/register" className="inline-flex h-11 items-center rounded-xl bg-brand-green px-4 text-base font-bold text-brand-navy hover:bg-brand-green-light">Criar conta</Link>
           </div>
@@ -49,7 +66,7 @@ export default function LandingPage() {
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-20 pt-8 sm:px-6 md:grid-cols-[1.05fr_0.95fr] md:pb-28 md:pt-14">
           <div>
             <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[0.75rem] font-bold uppercase tracking-[0.14em] text-[#3DFF8E]">
-              <span className="size-1.5 rounded-full bg-[#3DFF8E]" /> Tesouraria de pelada · grátis
+              <span className="size-1.5 rounded-full bg-[#3DFF8E]" /> Tesouraria de pelada · {pricing.trial_days} dias grátis
             </p>
             <h1 className="mt-5 text-balance font-heading text-[3.5rem] font-extrabold uppercase leading-[0.92]">
               O caixa da pelada <span className="text-brand-green">no placar.</span>
@@ -134,10 +151,37 @@ export default function LandingPage() {
           </div>
         </section>
 
+        {/* Preços */}
+        <section id="precos" className="mx-auto max-w-6xl scroll-mt-8 px-4 pt-20 sm:px-6">
+          <SectionTitle kicker="Preços" title="Um preço por grupo. Jogadores ilimitados." />
+          <p className="mt-3 max-w-2xl text-[1.0625rem] text-[#A3A8CC]">Comece com {pricing.trial_days} dias grátis, sem cartão. Se não renovar, o grupo fica só para consulta e nada é apagado.</p>
+          <div className="mt-8 grid gap-4 md:grid-cols-2">
+            {[
+              { t: 'Anual', v: pricing.yearly_price, per: 'por ano', sub: `${brl(pricing.yearly_price / 12)} por mês`, tag: saving.months > 0 ? `${saving.months} meses grátis` : null, hi: true },
+              { t: 'Mensal', v: pricing.monthly_price, per: 'por mês', sub: 'Cancele quando quiser', tag: null, hi: false },
+            ].map(p => (
+              <div key={p.t} className={`relative rounded-[1.25rem] border p-6 ${p.hi ? 'border-brand-green/60 bg-[#14203A] shadow-[0_0_0_1px_rgba(0,200,83,0.25)]' : 'border-white/10 bg-[#161A3D]'}`}>
+                {p.tag && <span className="absolute right-5 top-5 rounded-full bg-brand-green px-2.5 py-1 text-[0.75rem] font-bold text-brand-navy">{p.tag}</span>}
+                <p className="text-[0.75rem] font-bold uppercase tracking-[0.16em] text-[#3DFF8E]">{p.t}</p>
+                <p className="mt-3 font-heading text-[2.75rem] font-extrabold leading-none">{brl(p.v)}</p>
+                <p className="mt-1 text-[0.9375rem] text-[#A3A8CC]">{p.per} · {p.sub}</p>
+                <ul className="mt-5 grid gap-2 text-[0.9375rem]">
+                  {['Copiloto por texto e voz', 'Cobrança com link e PIX no WhatsApp', 'Placar, ranking e prestação de contas', 'Relatório anual em PDF'].map(x => (
+                    <li key={x} className="flex items-start gap-2"><Check className="mt-0.5 size-5 shrink-0 text-[#3DFF8E]" />{x}</li>
+                  ))}
+                </ul>
+                <Link href="/register" className={`mt-6 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl text-base font-bold ${p.hi ? 'bg-brand-green text-brand-navy hover:bg-brand-green-light' : 'border border-white/20 text-white hover:bg-white/10'}`}>
+                  Testar {pricing.trial_days} dias grátis <ArrowRight className="size-5" />
+                </Link>
+              </div>
+            ))}
+          </div>
+        </section>
+
         <section className="mx-auto max-w-3xl px-4 py-20 sm:px-6">
           <SectionTitle kicker="Dúvidas" title="Perguntas frequentes" />
           <div className="mt-8 divide-y divide-white/10 rounded-[1.25rem] border border-white/10 bg-[#161A3D]">
-            {faqs.map(f => (
+            {faqs(pricing).map(f => (
               <details key={f.q} className="group px-5 py-1">
                 <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 text-[1.0625rem] font-semibold [&::-webkit-details-marker]:hidden">
                   {f.q}
@@ -155,7 +199,7 @@ export default function LandingPage() {
             <div className="relative flex flex-col items-start gap-6 md:flex-row md:items-center md:justify-between">
               <div>
                 <h2 className="font-heading text-[2.5rem] font-extrabold uppercase leading-none">Bora organizar o caixa?</h2>
-                <p className="mt-3 text-[1.0625rem] text-white/80">Crie o grupo e lance o primeiro pagamento em poucos minutos.</p>
+                <p className="mt-3 text-[1.0625rem] text-white/80">Crie o grupo e lance o primeiro pagamento em poucos minutos. {pricing.trial_days} dias grátis.</p>
               </div>
               <Link href="/register" className="inline-flex h-12 shrink-0 items-center gap-2 rounded-xl bg-brand-green px-6 text-base font-bold text-brand-navy hover:bg-brand-green-light">
                 Criar meu grupo <ArrowRight className="size-5" />
@@ -168,7 +212,11 @@ export default function LandingPage() {
       <footer className="border-t border-white/10">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-8 text-[0.9375rem] text-[#A3A8CC] sm:px-6">
           <Logo size="sm" variant="white" />
-          <p>PeladeiroPro · tesouraria de pelada, gratuita.</p>
+          <nav aria-label="Rodapé" className="flex flex-wrap items-center gap-x-1">
+            <a href="#precos" className="inline-flex min-h-11 items-center px-2 hover:text-white">Preços</a>
+            <Link href="/termos" className="inline-flex min-h-11 items-center px-2 hover:text-white">Termos de uso</Link>
+            <Link href="/privacidade" className="inline-flex min-h-11 items-center px-2 hover:text-white">Privacidade</Link>
+          </nav>
         </div>
       </footer>
     </div>

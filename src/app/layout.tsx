@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import { Barlow, Barlow_Condensed, Teko } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "@/components/shared/theme-provider";
-import { I18nProvider } from "@/lib/i18n/provider";
 import "./globals.css";
 
 // Barlow (texto) e Barlow Condensed (títulos e números): família de placar e camisa de time.
@@ -33,7 +32,7 @@ export const metadata: Metadata = {
     default: 'PeladeiroPro - Gestão de Tesouraria para Peladas',
     template: '%s | PeladeiroPro',
   },
-  description: 'Gerencie mensalidades, despesas e prestação de contas do seu grupo de futebol. Grátis para sempre.',
+  description: 'Mensalidades, despesas, placar e prestação de contas do seu grupo de futebol. Teste grátis.',
   keywords: ['pelada', 'futebol', 'tesouraria', 'mensalidade', 'gestão financeira', 'grupo de futebol', 'peladeiro', 'controle financeiro', 'prestação de contas'],
   authors: [{ name: 'PeladeiroPro' }],
   creator: 'PeladeiroPro',
@@ -101,9 +100,7 @@ export default function RootLayout({
           </div>
         )}
         <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false} storageKey="peladeiro-tema">
-          <I18nProvider>
-            {children}
-          </I18nProvider>
+          {children}
           <Toaster richColors position="top-right" />
         </ThemeProvider>
         <script

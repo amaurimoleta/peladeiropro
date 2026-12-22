@@ -390,7 +390,6 @@
 .dark .border-t { border-color: rgba(255, 255, 255, 0.08); }
 
 /* Chart tooltip in dark mode */
-.dark .recharts-tooltip-wrapper .rounded-lg { background: #161A3D !important; border-color: rgba(255,255,255,0.1) !important; }
 
 /* ── Foco financeiro: cores com significado (DESIGN.md) ── */
 .txt-debito { color: #D6002F; }
