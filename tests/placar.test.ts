@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { feePoints, daysLate, paidDate, buildMatch, buildRanking, fairRating, type ScoreFee } from '../src/lib/finance/core.ts'
+import { feePoints, daysLate, paidDate, buildMatch, buildRanking, fairRating, cardAttributes, type ScoreFee } from '../src/lib/finance/core.ts'
 
 const f = (member_id: string, m: string, status: ScoreFee['status'], paid?: string): ScoreFee & { amount: number } =>
   ({ member_id, reference_month: m, due_date: `${m}-10`, status, paid_at: paid ? new Date(paid + 'T12:00:00-03:00').toISOString() : null, amount: 85 })
@@ -76,4 +76,22 @@ test('nota justa: meses de DM contam como ausência e não deixam ninguém no to
   const ra = fairRating(assiduo, '2026-12-20'), rd = fairRating(dm, '2026-12-20')
   assert.ok(ra.rating > rd.rating + 5, `assíduo ${ra.rating} × DM ${rd.rating}`)
   assert.ok(ra.rating >= 95)
+})
+
+test('atributos do card: ritmo, finalização, passe, drible, defesa e físico', () => {
+  const ms = Array.from({ length: 12 }, (_, i) => `2026-${String(i + 1).padStart(2, '0')}`)
+  const note = (rate: number) => Math.round(30 + 69 * rate)
+  const by = (list: ReturnType<typeof f>[]) => Object.fromEntries(cardAttributes(list, '2026-12-20').map(a => [a.k, note(a.rate)]))
+  // Paga todo dia 1, 9 dias antes do vencimento (dia 10): ritmo alto, passe baixo (não adianta mês).
+  const a = by(ms.map(m => f('a', m, 'paid', `${m}-01`)))
+  assert.deepEqual([a.RIT, a.FIN, a.PAS, a.DRI, a.DEF, a['FÍS']], [92, 99, 30, 99, 99, 99])
+  // 7 meses em dia no vencimento, 5 de DM: físico cai, resto em dia.
+  const d = by(ms.map((m, i) => (i < 7 ? f('d', m, 'paid', `${m}-10`) : f('d', m, 'dm_leave'))))
+  assert.equal(d.FIN, 99); assert.equal(d.RIT, 30); assert.equal(d['FÍS'], note(7 / 12))
+  // Paga de 3 em 3 meses no começo do trimestre: passe alto; o 1º mês de cada pacote atrasa 15 dias.
+  const p = by(ms.map((m, i) => { const q = ms[i - (i % 3)]; const day = new Date(Date.UTC(+q.slice(0, 4), +q.slice(5) - 1, 25)).toISOString().slice(0, 10); return f('p', m, 'paid', day) }))
+  assert.ok(p.PAS > 70, `passe ${p.PAS}`)
+  // Deve dezembro e novembro, com atrasos longos: defesa e drible baixos.
+  const x = by(ms.map((m, i) => (i >= 10 ? f('x', m, 'overdue') : f('x', m, 'paid', `${m}-25`))))
+  assert.ok(x.DEF <= 35 && x.DRI < 70, `def ${x.DEF} dri ${x.DRI}`)
 })

@@ -560,3 +560,35 @@ export function buildRanking(fees: ScoreFee[], members: ScoreMember[], year: str
   })
   return rows
 }
+
+// ── Atributos do card (estilo futebol, ligados aos pagamentos do grupo) ──
+// Cada um é uma taxa de 0 a 1; o card mostra 30 + 69 × taxa.
+// "Meses que contam": vencidos ou pagos, sem DM, viagem e dispensa (esses só entram no FÍS).
+export interface CardAttr { k: 'RIT' | 'FIN' | 'PAS' | 'DRI' | 'DEF' | 'FÍS'; label: string; v: string; rate: number }
+
+export function cardAttributes(list: (ScoreFee & { amount?: number })[], today: string): CardAttr[] {
+  const counted = list.filter(f => f.status !== 'waived' && f.status !== 'dm_leave' && (f.status === 'paid' || f.due_date.slice(0, 10) < today))
+  const dm = list.filter(f => f.status === 'dm_leave' && f.due_date.slice(0, 10) < today).length
+  const n = counted.length
+  const paidOf = (f: ScoreFee) => f.status === 'paid' && !!f.paid_at
+  const lateDays = (f: ScoreFee) => paidOf(f) ? daysBetween(f.due_date.slice(0, 10), paidDate(f.paid_at!)) : daysBetween(f.due_date.slice(0, 10), today)
+  const paid = counted.filter(paidOf)
+  const onTime = paid.filter(f => lateDays(f) <= 0)
+  const early = onTime.reduce((s, f) => s + Math.min(10, -lateDays(f)), 0)
+  const ahead = paid.filter(f => paidDate(f.paid_at!) < `${f.reference_month}-01`)
+  const late = counted.filter(f => lateDays(f) > 0)
+  const avgLate = late.length ? late.reduce((s, f) => s + lateDays(f), 0) / late.length : 0
+  const open = counted.filter(f => !paidOf(f))
+  const longLate = late.filter(f => lateDays(f) > SCORE_LATE_DAYS).length
+  const owed = open.reduce((s, f) => s + (f.amount ?? 0), 0)
+  const r = (x: number) => Math.max(0, Math.min(1, x))
+  const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0)
+  return [
+    { k: 'RIT', label: 'Ritmo · paga antes do vencimento', v: `${onTime.length ? Math.round(early / onTime.length) : 0}d antes`, rate: n ? r(early / 10 / n) : 0 },
+    { k: 'FIN', label: 'Finalização · meses em dia', v: `${pct(onTime.length, n)}%`, rate: n ? r(onTime.length / n) : 0 },
+    { k: 'PAS', label: 'Passe · meses adiantados', v: `${ahead.length} de ${n}`, rate: n ? r(ahead.length / n) : 0 },
+    { k: 'DRI', label: 'Drible · dias para quitar um atraso', v: late.length ? `${Math.round(avgLate)}d` : 'sem atraso', rate: n ? (late.length ? r(1 - Math.max(0, avgLate - 2) / 28) : 1) : 0 },
+    { k: 'DEF', label: 'Defesa · em aberto e atrasos longos', v: owed ? money(owed).replace(',00', '') : open.length ? `${open.length} em aberto` : longLate ? `${longLate} atraso${longLate > 1 ? 's' : ''} longo${longLate > 1 ? 's' : ''}` : 'em dia', rate: n ? r(1 - 0.25 * open.length - 0.1 * longLate) : 0 },
+    { k: 'FÍS', label: 'Físico · presença (DM conta como ausência)', v: `${paid.length} de ${n + dm}`, rate: n + dm ? r(paid.length / (n + dm)) : 0 },
+  ]
+}
