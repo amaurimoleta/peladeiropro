@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { BadgeDollarSign, Camera, Copy, IdCard, Trash2, PaintBrush, Plus, Repeat, Settings2, Shapes, Sparkles, Users } from '@/components/fin/icons'
+import { BadgeDollarSign, Camera, Copy, IdCard, Trash2, PaintBrush, Plus, Repeat, Settings2, Shapes, Sparkles, Users, X } from '@/components/fin/icons'
 import { CREST_EMBLEMS, CREST_PALETTES, CREST_PATTERNS, CREST_PRESETS, CREST_SHAPES, Crest, CrestBackdrop, CrestLockup, LEAGUE_STYLES, crestTheme, type CrestConfig, resolveCrest } from '@/components/fin/crest'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -564,16 +564,16 @@ function Categorias() {
       <div className="mb-3 flex flex-wrap gap-2">
         {Object.values(EXPENSE_CATEGORY_LABELS).map(l => <span key={l} className="chip chip-isento">{l}</span>)}
         {d.categories.map(c => (
-          <span key={c.id} className="chip chip-disp">
+          <span key={c.id} className="chip chip-disp !pr-0.5">
             {c.name}
             <button
               type="button"
               aria-label={`Apagar categoria ${c.name}`}
               disabled={busy}
               onClick={() => window.confirm(`Apagar a categoria “${c.name}”? Despesas já lançadas passam para Outros.`) && run(async () => { const { error } = await supabase.from('custom_expense_categories').delete().eq('id', c.id); if (error) throw error }, 'Categoria apagada')}
-              className="ml-1 opacity-70 hover:opacity-100"
+              className="relative ml-0.5 grid size-6 place-items-center rounded-full opacity-70 before:absolute before:-inset-2.5 before:content-[''] hover:bg-black/10 hover:opacity-100"
             >
-              ×
+              <X className="size-3.5" />
             </button>
           </span>
         ))}

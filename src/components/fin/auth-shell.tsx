@@ -5,8 +5,8 @@ import { Logo } from '@/components/shared/logo'
 // computador, faixa no topo no celular, formulário em destaque.
 export function AuthShell({ title, subtitle, children, footer }: { title: string; subtitle?: string; children: React.ReactNode; footer?: React.ReactNode }) {
   return (
-    <div className="grid min-h-dvh bg-background lg:grid-cols-[1fr_1.1fr]">
-      <aside className="gradient-brand flex flex-col justify-between px-6 py-5 text-white lg:px-12 lg:py-10">
+    <div className="grid min-h-dvh grid-rows-[auto_1fr] bg-background lg:grid-cols-[1fr_1.1fr] lg:grid-rows-1">
+      <aside className="gradient-brand flex flex-col justify-between px-6 pb-5 pt-[max(1.25rem,env(safe-area-inset-top))] text-white lg:px-12 lg:py-10">
         <Link href="/" aria-label="PeladeiroPro, página inicial" className="w-fit">
           <Logo size="sm" variant="white" />
         </Link>

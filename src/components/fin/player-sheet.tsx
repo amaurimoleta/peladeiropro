@@ -34,7 +34,7 @@ export function PlayerName({ id, name, className = '' }: { id: string; name: str
   const open = useContext(Ctx)
   if (!open) return <span className={`min-w-0 truncate ${className}`}>{name}</span>
   return (
-    <button type="button" onClick={e => { e.stopPropagation(); open(id) }} className={`min-w-0 truncate text-left underline-offset-4 hover:underline focus-visible:underline ${className}`}>
+    <button type="button" onClick={e => { e.stopPropagation(); open(id) }} className={`relative min-w-0 truncate text-left underline-offset-4 before:absolute before:-inset-y-2.5 before:inset-x-0 before:content-[''] hover:underline focus-visible:underline ${className}`}>
       {name}
     </button>
   )

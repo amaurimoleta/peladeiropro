@@ -7,9 +7,10 @@ import { createClient } from '@/lib/supabase/client'
 import { Logo } from '@/components/shared/logo'
 import { LoadingPage } from '@/components/fin/ui'
 import { MatchBoard, RankingBoard, type PlacarFee } from '@/components/fin/placar'
+import type { CrestConfig } from '@/components/fin/crest'
 import { type Month, type ScoreMember, paidDate, toMonth } from '@/lib/finance/core'
 
-interface Data { group: { name: string }; members: ScoreMember[]; fees: PlacarFee[] }
+interface Data { group: { name: string; crest?: Partial<CrestConfig> | null }; members: (ScoreMember & { avatar?: number | null })[]; fees: PlacarFee[] }
 
 export default function PublicPlacarPage() {
   const { slug } = useParams<{ slug: string }>()
@@ -33,7 +34,7 @@ export default function PublicPlacarPage() {
     <div className="min-h-dvh bg-[#0A0C1F]">
       <header className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-4">
         <Logo size="sm" variant="white" />
-        <Link href={`/p/${slug}`} className="text-sm font-semibold text-white/70 hover:text-white">Prestação de contas</Link>
+        <Link href={`/p/${slug}`} className="-mr-2 inline-flex min-h-11 items-center px-2 text-sm font-semibold text-white/70 hover:text-white">Prestação de contas</Link>
       </header>
       <main className="mx-auto max-w-5xl px-4 pb-10">
         {state.data && <h1 className="mb-4 font-heading text-2xl font-bold text-white">{state.data.group.name}</h1>}
@@ -42,7 +43,7 @@ export default function PublicPlacarPage() {
         {state.data && (
           <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
             <MatchBoard fees={state.data.fees} members={state.data.members} month={month} onMonth={setMonth} today={today} maxMonth={thisMonth} />
-            <RankingBoard fees={state.data.fees} members={state.data.members} today={today} />
+            <RankingBoard fees={state.data.fees} members={state.data.members} today={today} group={state.data.group} looks={new Map(state.data.members.map(m => [m.id, { avatar: m.avatar }]))} />
           </div>
         )}
       </main>

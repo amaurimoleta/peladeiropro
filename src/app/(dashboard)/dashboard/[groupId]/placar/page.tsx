@@ -66,7 +66,7 @@ export default function PlacarPage() {
             </>
           }
         />
-        <RankingBoard fees={data.fees} members={members} today={today} />
+        <RankingBoard fees={data.fees} members={members} today={today} group={data.group} looks={new Map(data.members.map(m => [m.id, { photo: m.photo_url, avatar: m.avatar }]))} />
       </div>
       <button type="button" onClick={makeImage} disabled={making} className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-[#FFC400] font-heading text-[0.9375rem] font-bold text-[#0D0F26] shadow-[0_10px_28px_-12px_rgba(255,196,0,0.7)] transition-transform hover:-translate-y-0.5 disabled:opacity-60 lg:max-w-sm">
         <ImageIcon className="size-5" /> {making ? 'Gerando imagem…' : 'Imagem do placar para o WhatsApp'}

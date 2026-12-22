@@ -42,7 +42,7 @@ export default function LoginPage() {
     <AuthShell
       title="Entrar"
       subtitle="Acesse a tesouraria do seu grupo."
-      footer={<>Ainda não tem conta? <Link href="/register" className="font-semibold txt-gramado underline-offset-4 hover:underline">Criar conta grátis</Link></>}
+      footer={<>Ainda não tem conta? <Link href="/register" className="inline-flex min-h-11 items-center font-semibold txt-gramado underline-offset-4 hover:underline">Criar conta grátis</Link></>}
     >
       <form onSubmit={handleLogin} className="grid gap-5" noValidate={false}>
         <div className="grid gap-2">
