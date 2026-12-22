@@ -1,9 +1,9 @@
 'use client'
 
-import { PlayerName } from '@/components/fin/player-sheet'
+import { DebtorButton, PlayerName } from '@/components/fin/player-sheet'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { BarChart3, Copy, Download, FileText, History, Lock, LockOpen, MessageCircle, Trophy, UserRound } from '@/components/fin/icons'
+import { BarChart3, ChevronRight, Copy, Download, FileText, History, Lock, LockOpen, MessageCircle, Trophy, UserRound } from '@/components/fin/icons'
 import { toast } from 'sonner'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { useFinance } from '@/components/fin/finance-provider'
@@ -243,12 +243,15 @@ function PlayerPending() {
           {sel.open.length > 0 ? (
             <ul className="divide-y rounded-xl border">
               {sel.open.map(f => (
-                <li key={f.id} className="flex items-center justify-between gap-3 px-3 py-2.5">
-                  <span className="min-w-0 whitespace-nowrap"><span className="sm:hidden">{monthName(f.reference_month, { capital: true, year: false })}/{f.reference_month.slice(2, 4)}</span><span className="hidden sm:inline">{monthName(f.reference_month, { capital: true })}</span></span>
-                  <span className="flex items-center gap-2">
-                    <span className="whitespace-nowrap tabular-nums">{money(f.amount)}</span>
-                    <Chip kind="aberto">{f.due_date && f.due_date < today ? 'Atrasada' : 'Em aberto'}</Chip>
-                  </span>
+                <li key={f.id}>
+                  <DebtorButton id={sel.m.id} name={monthName(f.reference_month)} month={f.reference_month} className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left hover:bg-muted">
+                    <span className="min-w-0 whitespace-nowrap"><span className="sm:hidden">{monthName(f.reference_month, { capital: true, year: false })}/{f.reference_month.slice(2, 4)}</span><span className="hidden sm:inline">{monthName(f.reference_month, { capital: true })}</span></span>
+                    <span className="flex items-center gap-2">
+                      <span className="whitespace-nowrap tabular-nums">{money(f.amount)}</span>
+                      <Chip kind="aberto">{f.due_date && f.due_date < today ? 'Atrasada' : 'Em aberto'}</Chip>
+                      <ChevronRight className="-mr-1 size-4 shrink-0 text-muted-foreground" aria-hidden />
+                    </span>
+                  </DebtorButton>
                 </li>
               ))}
             </ul>

@@ -42,7 +42,7 @@ const cookieVal = 'base64-' + Buffer.from(JSON.stringify(session)).toString('bas
     await m.getByRole('tab', { name: 'Grade' }).click()
     await m.getByRole('table').waitFor()
     await m.screenshot({ path: `${OUT}/n-grade.png`, fullPage: true })
-    await m.getByRole('button', { name: 'Diego Ramos' }).click()
+    await m.getByRole('button', { name: 'Diego Ramos', exact: true }).click()
     await m.getByRole('dialog').getByText(/Deve|Em dia/).first().waitFor()
     await m.screenshot({ path: `${OUT}/n-ficha.png` })
     await m.keyboard.press('Escape')
