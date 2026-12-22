@@ -5,7 +5,7 @@
 import { useId } from 'react'
 import { PlayerToon } from './player-toon'
 import { Crest, crestTheme, type CrestConfig } from './crest'
-import { buildRanking, daysLate, feePoints, GOLD_MIN_MONTHS as NOVATO_MONTHS, money, SCORE_ON_TIME, type ScoreFee, type ScoreMember } from '@/lib/finance/core'
+import { buildRanking, cardAttributes, GOLD_MIN_MONTHS as NOVATO_MONTHS, type ScoreFee, type ScoreMember } from '@/lib/finance/core'
 
 export interface CardFee extends ScoreFee { amount: number }
 
@@ -19,6 +19,8 @@ export interface PlayerStats {
   months: number
   tenure: number
   attrs: { k: string; label: string; v: string; score: number }[]
+  /** selos: sequência em dia e tempo de casa */
+  badges: string[]
 }
 
 /** Nota de cada atributo no card, de 30 a 99. */
@@ -32,33 +34,23 @@ export function tierOf(rating: number, tenure: number): Tier {
   return rating >= 85 ? 'ouro' : rating >= 65 ? 'prata' : 'bronze'
 }
 
-/** Estatísticas do card. DM/viagem não gera dívida nem conta na pontualidade, mas pesa na presença da nota. */
+/** Estatísticas do card: nota do ranking, nível, seis atributos (ver cardAttributes) e selos. */
 export function playerStats(memberId: string, fees: CardFee[], members: ScoreMember[], today: string): PlayerStats {
-  const mine = fees.filter(f => f.member_id === memberId && f.status !== 'waived' && f.status !== 'dm_leave')
-  const counted = mine.filter(f => f.status === 'paid' || f.due_date.slice(0, 10) < today)
-  const paid = counted.filter(f => f.status === 'paid' && f.paid_at)
-  const onTime = paid.filter(f => feePoints(f) === SCORE_ON_TIME).length
-  const open = counted.filter(f => f.status !== 'paid')
-  const owed = open.reduce((s, f) => s + f.amount, 0)
-  const avgLate = paid.length ? paid.reduce((s, f) => s + daysLate(f), 0) / paid.length : 0
   const ranking = buildRanking(fees, members, null, today)
   const row = ranking.find(r => r.member_id === memberId)
-  const n = counted.length
+  const list = fees.filter(f => f.member_id === memberId)
+  const attrs = cardAttributes(list, today).map(a => ({ k: a.k, label: a.label, v: a.v, score: Math.round(a.rate * 99) }))
+  const n = row?.months ?? 0
   const tenure = row?.tenure ?? 0
-  const pct = n ? Math.round((onTime / n) * 100) : 0
   const streak = row?.streak ?? 0
-  const attrs = [
-    { k: 'PON', label: 'Pontualidade', v: `${pct}%`, score: n ? clamp(pct) : 0 },
-    { k: 'SEQ', label: 'Sequência em dia', v: String(streak), score: n ? clamp((streak / Math.min(n, 12)) * 99) : 0 },
-    { k: 'ATR', label: 'Atraso médio', v: `${Math.round(avgLate)}d`, score: paid.length ? clamp(99 - avgLate * 6) : 0 },
-    { k: 'DEV', label: 'Em aberto', v: owed ? money(owed).replace(',00', '') : 'R$ 0', score: owed ? clamp(99 - open.length * 20) : 99 },
-    { k: 'PAG', label: 'Meses pagos', v: String(paid.length), score: n ? clamp((paid.length / n) * 99) : 0 },
-    { k: 'CAS', label: 'Meses de casa', v: String(tenure), score: clamp((tenure / 24) * 99) },
+  const badges = [
+    ...(streak >= 2 ? [`${streak} meses seguidos em dia`] : []),
+    ...(tenure >= 12 ? [`${Math.floor(tenure / 12)} ano${tenure >= 24 ? 's' : ''} de casa`] : tenure > 0 ? [`${tenure} ${tenure === 1 ? 'mês' : 'meses'} de casa`] : []),
   ]
   const rating = row && n ? row.rating : null
   const tier = tierOf(rating ?? 0, tenure)
   const ranked = ranking.filter(r => r.months > 0)
-  return { ovr: rating, tier, rank: row && n ? row.position : null, total: ranked.length, months: n, tenure, attrs }
+  return { ovr: rating, tier, rank: row && n ? row.position : null, total: ranked.length, months: n, tenure, attrs, badges }
 }
 
 // Cada nível tem a sua cor: na borda, no brilho, na nota e na etiqueta. O fundo é vidro escuro.
@@ -151,18 +143,26 @@ export function PlayerCard({ name, nickname, positionLabel, stats, groupName, cr
 /** Legenda dos atributos, com barra de 0 a 99. */
 export function PlayerAttrs({ stats }: { stats: PlayerStats }) {
   return (
+    <div className="grid gap-3">
+    {stats.badges.length > 0 && (
+      <p className="flex flex-wrap gap-1.5">
+        {stats.badges.map(b => <span key={b} className="rounded-full bg-brand-green/[0.12] px-2.5 py-1 text-[0.75rem] font-bold txt-gramado">{b}</span>)}
+      </p>
+    )}
     <ul className="grid gap-2.5">
       {stats.attrs.map(a => (
         <li key={a.k} className="grid gap-1">
           <div className="flex items-baseline justify-between gap-3">
-            <span className="text-[0.9375rem]"><b className="font-heading font-extrabold">{a.k}</b> <span className="text-muted-foreground">{a.label}</span></span>
-            <span className="flex items-baseline gap-2"><span className="text-[0.9375rem] tabular-nums text-muted-foreground">{a.v}</span><b className="font-heading text-[1.25rem] font-extrabold tabular-nums">{attrNote(a.score)}</b></span>
+            <span className="min-w-0 text-[0.9375rem]"><b className="font-heading font-extrabold">{a.k}</b> {a.label.split(' · ')[0]}</span>
+            <span className="flex shrink-0 items-baseline gap-2 whitespace-nowrap"><span className="text-[0.9375rem] tabular-nums text-muted-foreground">{a.v}</span><b className="font-heading text-[1.25rem] font-extrabold tabular-nums">{attrNote(a.score)}</b></span>
           </div>
+          {a.label.includes(' · ') && <span className="-mt-1 text-[0.75rem] text-muted-foreground">{a.label.split(' · ').slice(1).join(' · ')}</span>}
           <span className="h-1.5 overflow-hidden rounded-full bg-muted">
             <span className="block h-full rounded-full" style={{ width: `${Math.max(a.score, 3)}%`, background: a.score >= 80 ? '#00C853' : a.score >= 55 ? '#FFC24D' : '#FF0039' }} />
           </span>
         </li>
       ))}
     </ul>
+    </div>
   )
 }
