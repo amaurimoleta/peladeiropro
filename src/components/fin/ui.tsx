@@ -1,6 +1,6 @@
 'use client'
 
-import { useSyncExternalStore } from 'react'
+import { useRef, useSyncExternalStore } from 'react'
 import { ChevronLeft, ChevronRight, CircleDollarSign, Goal, Hand, PartyPopper, Shirt, Tag, type LucideIcon } from '@/components/fin/icons'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
@@ -111,11 +111,13 @@ export function MonthNav({ month, onChange, max }: { month: Month; onChange: (m:
 }
 
 export function Modal({ open, onOpenChange, title, description, children }: { open: boolean; onOpenChange: (o: boolean) => void; title: string; description?: string; children: React.ReactNode }) {
+  // O foco inicial vai para o título: a janela abre no topo (sem rolar até o primeiro botão) e sem abrir o teclado.
+  const titleRef = useRef<HTMLHeadingElement>(null)
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto p-5 sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle className="text-[1.25rem] font-extrabold text-brand-navy dark:text-white">{title}</DialogTitle>
+      <DialogContent className="overflow-y-auto p-5" initialFocus={titleRef}>
+        <DialogHeader className="pr-10">
+          <DialogTitle ref={titleRef} tabIndex={-1} className="outline-none text-[1.25rem] font-extrabold text-brand-navy dark:text-white">{title}</DialogTitle>
           {description && <DialogDescription className="text-sm">{description}</DialogDescription>}
         </DialogHeader>
         {children}

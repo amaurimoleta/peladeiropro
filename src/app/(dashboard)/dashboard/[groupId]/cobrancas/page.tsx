@@ -11,7 +11,7 @@ import { Amount, Avatar, Chip, Empty, Medal, Field, FilterChips, LoadingPage, Mo
 import { MEMBER_TYPE_LABELS, type Month, WAIVER_LABELS, WAIVER_REASONS, type WaiverReason, addMonths, formatDateBR, monthName, monthShort, money, priceAt, waiverLabel } from '@/lib/finance/core'
 import * as A from '@/lib/finance/actions'
 import { usePlayerLink } from '@/components/fin/player-link'
-import { PlayerAttrs, PlayerCard, playerStats } from '@/components/fin/player-card'
+import { StatusChip, usePlayerSheet } from '@/components/fin/player-sheet'
 
 type Filter = 'todos' | 'aberto' | 'pago' | 'disp'
 
@@ -41,7 +41,7 @@ function Mensalistas({ month }: { month: Month }) {
   const { data, supabase, reload, today } = useFinance()
   const [filter, setFilter] = useState<Filter>('todos')
   const [sel, setSel] = useState<FinFee | null>(null)
-  const [player, setPlayer] = useState<string | null>(null)
+  const openPlayer = usePlayerSheet()
   const [picking, setPicking] = useState(false)
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [batchOpen, setBatchOpen] = useState(false)
@@ -193,8 +193,7 @@ function Mensalistas({ month }: { month: Month }) {
         </div>
       )}
 
-      {sel && <FeeSheet fee={sel} onClose={() => setSel(null)} onOpenPlayer={id => { setSel(null); setPlayer(id) }} />}
-      {player && <PlayerSheet memberId={player} onClose={() => setPlayer(null)} />}
+      {sel && <FeeSheet fee={sel} onClose={() => setSel(null)} onOpenPlayer={id => { setSel(null); openPlayer(id) }} />}
       {batchOpen && <BatchPay feeIds={[...picked]} onClose={() => setBatchOpen(false)} onDone={stopPicking} />}
     </div>
   )
@@ -248,84 +247,11 @@ function BatchPay({ feeIds, onClose, onDone }: { feeIds: string[]; onClose: () =
 }
 
 /** Ficha do jogador: histórico mês a mês, quanto deve e atalho para cobrar. */
-function PlayerSheet({ memberId, onClose }: { memberId: string; onClose: () => void }) {
-  const { data, today, supabase } = useFinance()
-  const d = data!
-  const member = d.members.find(m => m.id === memberId)
-  const playerLink = usePlayerLink(supabase, memberId)
-  if (!member) return null
-  const history = d.fees.filter(f => f.member_id === memberId).sort((a, b) => b.reference_month.localeCompare(a.reference_month))
-  const open = A.openFeesOf(d, memberId)
-  const owed = open.reduce((s, f) => s + f.amount, 0)
-  const paid = history.filter(f => f.status === 'paid')
-  const link = open.length ? A.chargeHref(d, member, open, playerLink) : null
-  const rankMembers = d.members.filter(m => m.member_type === 'mensalista').map(m => ({ id: m.id, name: m.name }))
-  const stats = playerStats(memberId, d.fees, rankMembers, today)
-  const posLabel = (member.position || (member.member_type === 'isento' ? 'ISE' : member.member_type === 'avulso' ? 'AVU' : 'MEN')).slice(0, 3).toUpperCase()
-  const shareLink = playerLink
-    ? (member.phone ? A.whatsappLink(member.phone, A.playerLinkMessage(d, member, playerLink)) : null) ?? A.whatsappShare(A.playerLinkMessage(d, member, playerLink))
-    : null
-  async function copyLink() {
-    if (!playerLink) return
-    try { await navigator.clipboard.writeText(playerLink); toast.success('Link do jogador copiado') } catch { toast.error('Não deu para copiar o link') }
-  }
-
-  return (
-    <Modal open onOpenChange={o => !o && onClose()} title={member.name} description={`${MEMBER_TYPE_LABELS[member.member_type] || member.member_type} · ${paid.length} mensalidade${paid.length === 1 ? '' : 's'} paga${paid.length === 1 ? '' : 's'}`}>
-      <div className="grid gap-4">
-        <div className="grid items-center gap-4 rounded-2xl bg-[radial-gradient(ellipse_at_top,rgba(0,200,83,0.14),transparent_70%)] py-2 sm:grid-cols-[auto_1fr]">
-          <PlayerCard name={member.name} photoUrl={member.photo_url} avatar={member.avatar} positionLabel={posLabel} stats={stats} groupName={d.group.name} crest={d.group.crest} width={260} />
-          <div className="grid gap-2">
-            <p className="text-[0.75rem] font-bold uppercase tracking-wider text-muted-foreground">Atributos{stats.rank ? ` · ${stats.rank}º no ranking geral` : ''}</p>
-            <PlayerAttrs stats={stats} />
-          </div>
-        </div>
-        <div className="rounded-xl bg-muted p-4">
-          {owed > 0 ? (
-            <p className="text-base">Deve <span className="whitespace-nowrap font-heading text-lg font-extrabold txt-debito">{money(owed)}</span> em {open.length} mês{open.length > 1 ? 'es' : ''}</p>
-          ) : (
-            <p className="text-base font-semibold txt-gramado">Em dia</p>
-          )}
-        </div>
-        {open.length > 0 && link && (
-          <>
-            <a href={link} target="_blank" rel="noreferrer" className="btn-modern-green flex h-12 items-center justify-center gap-2 text-base text-brand-navy"><MessageCircle className="size-5" /> Cobrar no WhatsApp</a>
-            {!member.phone && <p className="-mt-2 text-sm text-muted-foreground">Sem WhatsApp cadastrado: você escolhe o contato. Pela página da cobrança ele cadastra o número.</p>}
-          </>
-        )}
-        <div className="grid gap-2 rounded-xl border p-3">
-          <p className="text-sm text-muted-foreground">Link do jogador: ele vê o que está em aberto, copia o PIX{member.phone ? '' : ' e cadastra o WhatsApp'}, sem login.</p>
-          <div className="grid grid-cols-2 gap-2">
-            <Button variant="outline" className="h-11" disabled={!playerLink} onClick={copyLink}><Link2 className="size-4" /> Copiar link</Button>
-            {shareLink ? (
-              <a href={shareLink} target="_blank" rel="noreferrer" className="flex h-11 items-center justify-center gap-2 rounded-xl border text-base font-medium hover:bg-muted"><Send className="size-4" /> Enviar</a>
-            ) : (
-              <Button variant="outline" className="h-11" disabled><Send className="size-4" /> Enviar</Button>
-            )}
-          </div>
-        </div>
-        <ul className="max-h-72 divide-y overflow-y-auto rounded-xl border">
-          {history.map(f => (
-            <li key={f.id} className="flex items-center justify-between gap-3 px-3 py-2">
-              <span className="text-base">{monthName(f.reference_month, { capital: true })}</span>
-              <span className="flex items-center gap-2">
-                <span className="whitespace-nowrap text-sm tabular-nums">{f.status === 'waived' || f.status === 'dm_leave' ? '—' : money(f.amount)}</span>
-                <StatusChip fee={f} today={today} />
-              </span>
-            </li>
-          ))}
-          {history.length === 0 && <li className="px-3 py-4 text-center text-base text-muted-foreground">Nenhuma mensalidade ainda.</li>}
-        </ul>
-      </div>
-    </Modal>
-  )
-}
-
 /** Grade jogador × mês: últimos 6 meses até o mês escolhido, com o total devido. */
 function Grade({ month }: { month: Month }) {
   const { data, today } = useFinance()
   const d = data!
-  const [player, setPlayer] = useState<string | null>(null)
+  const openPlayer = usePlayerSheet()
   const months = Array.from({ length: 6 }, (_, i) => addMonths(month, i - 5))
   const people = d.members
     .filter(m => m.member_type === 'mensalista' && (m.status === 'active' || d.fees.some(f => f.member_id === m.id && months.includes(f.reference_month))))
@@ -357,7 +283,7 @@ function Grade({ month }: { month: Month }) {
               return (
                 <tr key={p.id}>
                   <th scope="row" className="sticky left-0 max-w-[9rem] bg-card px-3 py-1.5 text-left font-medium">
-                    <button type="button" onClick={() => setPlayer(p.id)} className="block w-full truncate text-left text-base hover:underline">{p.name}</button>
+                    <button type="button" onClick={() => openPlayer(p.id)} className="block w-full truncate text-left text-base hover:underline">{p.name}</button>
                   </th>
                   {months.map(m => {
                     const t = tone(cell.get(`${p.id}|${m}`))
@@ -370,16 +296,10 @@ function Grade({ month }: { month: Month }) {
           </tbody>
         </table>
       </div>
-      {player && <PlayerSheet memberId={player} onClose={() => setPlayer(null)} />}
     </div>
   )
 }
 
-function StatusChip({ fee, today }: { fee: FinFee; today: string }) {
-  if (fee.status === 'paid') return <Chip kind="pago">Pago</Chip>
-  if (fee.status === 'waived' || fee.status === 'dm_leave') return <Chip kind="disp">{fee.status === 'dm_leave' ? 'DM' : fee.waiver_reason && fee.waiver_reason.length < 12 ? fee.waiver_reason : 'Dispensado'}</Chip>
-  return <Chip kind="aberto">{fee.due_date < today ? 'Atrasado' : 'Em aberto'}</Chip>
-}
 
 function FeeSheet({ fee, onClose, onOpenPlayer }: { fee: FinFee; onClose: () => void; onOpenPlayer: (memberId: string) => void }) {
   const { data, supabase, reload, today } = useFinance()

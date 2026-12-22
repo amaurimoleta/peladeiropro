@@ -2,6 +2,7 @@
 
 // Placar do mês (Adimplentes × Inadimplentes) e ranking dos pagadores, no visual "Noite de jogo".
 // Usado no app (administradores) e na página pública do grupo, que mostra os nomes por decisão do grupo.
+import { PlayerName } from './player-sheet'
 import { useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight, Shield, Trophy, Zap } from '@/components/fin/icons'
 import {
@@ -102,7 +103,7 @@ export function MatchBoard({ fees, members, month, onMonth, today, maxMonth, act
           <p className="text-[0.75rem] font-bold uppercase tracking-[0.1em] text-[#FF8FA3]">Na marcação: devendo {monthName(month, { year: false })}</p>
           <ul className="mt-2 flex flex-wrap gap-1.5">
             {r.debtors.map(d => (
-              <li key={d.member_id} className="rounded-full bg-[#FF0039]/15 px-2.5 py-1 text-[0.75rem] font-semibold text-[#FFD1DA]">{d.name} <span className="font-normal text-[#FF8FA3]">· {d.days_late}d</span></li>
+              <li key={d.member_id} className="rounded-full bg-[#FF0039]/15 px-2.5 py-1 text-[0.75rem] font-semibold text-[#FFD1DA]"><PlayerName id={d.member_id} name={d.name} /> <span className="font-normal text-[#FF8FA3]">· {d.days_late}d</span></li>
             ))}
           </ul>
         </div>
@@ -116,7 +117,7 @@ export function MatchBoard({ fees, members, month, onMonth, today, maxMonth, act
           <ul>
             {plays.map(p => (
               <li key={p.member_id} className="grid h-11 grid-cols-[1fr_3.25rem_auto] items-center gap-2 border-t border-white/[0.06]">
-                <span className="truncate text-[0.9375rem] font-semibold">{p.name}</span>
+                <PlayerName id={p.member_id} name={p.name} className="text-[0.9375rem] font-semibold" />
                 <span className="text-center text-[0.75rem] font-bold tabular-nums text-[#A3A8CC]">{fmtDay(p.date)}</span>
                 <span className={cn('rounded-full px-2 py-0.5 text-[0.75rem] font-bold',
                   p.kind === 'em_dia' ? 'bg-[#00C853]/15 text-[#3DFF8E]' : p.kind === 'atrasado' ? 'bg-[#FFB020]/15 text-[#FFC85C]' : 'bg-[#FF0039]/15 text-[#FF8FA3]')}>
@@ -184,7 +185,7 @@ export function RankingBoard({ fees, members, today }: { fees: PlacarFee[]; memb
               return (
                 <div key={r.member_id} className="grid justify-items-center gap-1.5">
                   <span className="grid size-12 place-items-center rounded-full border-2 bg-[#161A3D] font-heading text-[0.9375rem] font-extrabold" style={{ borderColor: s.color }}>{initials(r.name)}</span>
-                  <span className="line-clamp-2 text-center text-[0.75rem] font-bold leading-tight">{r.name}</span>
+                  <PlayerName id={r.member_id} name={r.name} className="!whitespace-normal line-clamp-2 !text-center text-[0.75rem] font-bold leading-tight" />
                   <Badges list={badges.get(r.member_id)} center />
                   <div className={cn('grid w-full content-start justify-items-center rounded-t-xl border-t-[3px] pt-2', s.h)} style={{ borderColor: s.color, background: `linear-gradient(180deg, ${s.color}33, ${s.color}0D)` }}>
                     <span className="font-heading text-[1.375rem] font-extrabold" style={{ color: s.color }}>{r.position}º</span>
@@ -202,7 +203,7 @@ export function RankingBoard({ fees, members, today }: { fees: PlacarFee[]; memb
                   <span className="text-center font-heading text-[0.9375rem] font-extrabold text-[#A3A8CC]">{r.position}</span>
                   <span className={cn('grid size-[2.125rem] place-items-center rounded-[0.6rem] text-[0.75rem] font-bold', r.open > 0 ? 'bg-[#FF0039]/15 text-[#FF5C7A]' : 'bg-[#00C853]/15 text-[#3DFF8E]')}>{initials(r.name)}</span>
                   <span className="min-w-0">
-                    <span className="block truncate text-[0.9375rem] font-semibold">{r.name}</span>
+                    <PlayerName id={r.member_id} name={r.name} className="block max-w-full text-[0.9375rem] font-semibold" />
                     <Badges list={badges.get(r.member_id)} />
                     <span className="block truncate text-[0.75rem] text-[#A3A8CC]">
                       {r.onTime} em dia{r.late ? ` · ${r.late} até ${SCORE_LATE_DAYS}d` : ''}{r.veryLate ? ` · ${r.veryLate} muito atrasado${r.veryLate > 1 ? 's' : ''}` : ''}{r.open ? ` · ${r.open} devendo` : ''}

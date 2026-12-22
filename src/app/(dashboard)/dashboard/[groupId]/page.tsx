@@ -1,5 +1,6 @@
 'use client'
 
+import { PlayerName } from '@/components/fin/player-sheet'
 import Link from 'next/link'
 import { AlertTriangle, ArrowDownLeft, ArrowUpRight, CalendarPlus, ChevronRight, FileText, HandCoins, Lock, Receipt, Repeat, TrendUp, Trophy, Wallet } from '@/components/fin/icons'
 import { useFinance } from '@/components/fin/finance-provider'
@@ -159,7 +160,7 @@ export default function ResumoPage() {
                   <li key={mid} className="flex items-center gap-3 py-2.5">
                     <Avatar name={byId.get(mid)?.name || 'Jogador'} photo={byId.get(mid)?.photo_url} status="aberto" />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-base font-medium">{byId.get(mid)?.name || 'Jogador'}</span>
+                      <PlayerName id={mid} name={byId.get(mid)?.name || 'Jogador'} className="block max-w-full text-base font-medium" />
                       <span className="text-sm text-muted-foreground">{fs.map(f => monthName(f.reference_month, { year: false }).slice(0, 3)).join(', ')}</span>
                     </span>
                     <Amount value={fs.reduce((s, f) => s + f.amount, 0)} className="text-base font-semibold txt-debito" />

@@ -4,6 +4,7 @@ import type { Viewport } from 'next'
 import { AppShell } from '@/components/fin/app-shell'
 import { FinanceProvider } from '@/components/fin/finance-provider'
 import { loadFinance } from '@/lib/finance/load'
+import { PlayerSheetProvider } from '@/components/fin/player-sheet'
 
 // Ocupa a tela inteira (inclusive a faixa lateral do iPhone Duo fechado); as margens seguras ficam por conta do AppShell.
 export const viewport: Viewport = { viewportFit: 'cover', themeColor: '#1B1F4B' }
@@ -54,7 +55,7 @@ export default async function GroupLayout({
         avatarUrl={profile?.avatar_url ?? null}
         isMaster={isMaster}
       >
-        {children}
+        <PlayerSheetProvider>{children}</PlayerSheetProvider>
       </AppShell>
     </FinanceProvider>
   )
