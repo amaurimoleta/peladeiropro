@@ -1,3 +1,4 @@
+import { stripeMode, stripeReady } from '@/lib/saas/stripe'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft } from '@/components/fin/icons'
@@ -16,8 +17,8 @@ export default async function AdminPage() {
 
   const [{ data: groups }, { data: subs }, { data: settings }, { data: pays }] = await Promise.all([
     supabase.from('groups').select('id, name, created_by, created_at, group_members(count)').order('created_at', { ascending: false }),
-    supabase.from('subscriptions').select('group_id, status, plan, trial_ends_at, current_period_end, notes'),
-    supabase.from('platform_settings').select('monthly_price, yearly_price, trial_days, grace_days, pix_key, pix_key_type, pix_beneficiary_name, support_whatsapp').maybeSingle(),
+    supabase.from('subscriptions').select('group_id, status, plan, trial_ends_at, current_period_end, notes, provider, stripe_status, cancel_at_period_end'),
+    supabase.from('platform_settings').select('monthly_price, yearly_price, trial_days, grace_days, pix_key, pix_key_type, pix_beneficiary_name, support_whatsapp, stripe_enabled').maybeSingle(),
     supabase.from('subscription_payments').select('group_id, amount, paid_at'),
   ])
   const ids = [...new Set((groups ?? []).map(g => g.created_by).filter((x): x is string => !!x))]
@@ -54,7 +55,7 @@ export default async function AdminPage() {
         </div>
       </header>
       <main className="mx-auto max-w-5xl px-4 py-6">
-        <AdminPanel groups={rows} settings={s} />
+        <AdminPanel groups={rows} settings={s} stripe={{ ready: stripeReady(), mode: stripeMode() }} />
       </main>
     </div>
   )

@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { CreditCard, Crown, Settings2, Users } from '@/components/fin/icons'
+import { CreditCard, Crown, Settings2, ShieldCheck, Users } from '@/components/fin/icons'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Field, Modal, NativeSelect, Panel } from '@/components/fin/ui'
@@ -24,7 +24,19 @@ export interface AdminGroup {
 const num = (s: string) => Number(s.replace(/\./g, '').replace(',', '.'))
 const fmt = (n: number) => n.toFixed(2).replace('.', ',')
 
-export function AdminPanel({ groups, settings }: { groups: AdminGroup[]; settings: PlatformSettings }) {
+export function AdminPanel({ groups, settings, stripe }: { groups: AdminGroup[]; settings: PlatformSettings; stripe: { ready: boolean; mode: 'live' | 'test' | null } }) {
+  const [stripeOn, setStripeOn] = useState(settings.stripe_enabled === true)
+  const [stripeBusy, setStripeBusy] = useState(false)
+  async function toggleStripe(enable: boolean) {
+    setStripeBusy(true)
+    try {
+      const r = await fetch('/api/billing/setup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enable }) })
+      const j = await r.json().catch(() => ({}))
+      if (!r.ok) throw new Error(j.error || 'Não deu certo agora.')
+      setStripeOn(j.enabled === true)
+      toast.success(j.enabled ? 'Pagamento automático ligado' : 'Pagamento automático desligado')
+    } catch (e) { toast.error(e instanceof Error ? e.message : 'Não deu certo agora.') } finally { setStripeBusy(false) }
+  }
   const router = useRouter()
   const [busy, setBusy] = useState(false)
   const [pay, setPay] = useState<AdminGroup | null>(null)
@@ -112,6 +124,7 @@ export function AdminPanel({ groups, settings }: { groups: AdminGroup[]; setting
                   <p className="mt-0.5 text-sm">
                     <span className={cn('font-bold', !g.state.canWrite ? 'txt-debito' : k === 'grace' ? 'text-[#FFB020]' : 'txt-gramado')}>{g.state.label}</span>
                     {g.state.until && <span className="text-muted-foreground"> · {k === 'trial' ? 'teste até' : k === 'grace' ? 'carência até' : 'até'} {dateBR(g.state.until)}</span>}
+                    {g.sub?.provider === 'stripe' && <span className="text-muted-foreground"> · automático{g.sub.stripe_status === 'past_due' ? <span className="txt-debito"> (cobrança falhou)</span> : g.sub.cancel_at_period_end ? ' (não renova)' : ''}</span>}
                     {g.paidTotal > 0 && <span className="text-muted-foreground"> · pago {brl(g.paidTotal)}</span>}
                   </p>
                 </div>
@@ -125,6 +138,22 @@ export function AdminPanel({ groups, settings }: { groups: AdminGroup[]; setting
             )
           })}
         </ul>
+      </Panel>
+
+      <Panel title="Pagamento automático (Stripe)" icon={ShieldCheck} tone={stripeOn ? 'gramado' : undefined}>
+        <p className="text-base">
+          {!stripe.ready
+            ? <span className="txt-debito">As chaves da Stripe não chegaram ao servidor. Confira a integração da Stripe no projeto da Vercel.</span>
+            : stripeOn
+              ? <>Ligado{stripe.mode === 'test' ? <> em <b className="text-[#FFB020]">modo de teste</b> (nenhuma cobrança é real)</> : <> em <b>modo real</b></>}. Os grupos assinam por PIX Automático ou cartão e a liberação é automática.</>
+              : <>Desligado. Ao ligar, o PeladeiroPro cadastra o aviso de pagamentos e o portal do cliente na sua conta Stripe{stripe.mode === 'test' ? <> (chaves de <b className="text-[#FFB020]">teste</b>)</> : null}.</>}
+        </p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {stripeOn
+            ? <Button variant="outline" disabled={stripeBusy} onClick={() => { if (confirm('Desligar o pagamento automático? Quem já assina continua sendo cobrado pela Stripe.')) toggleStripe(false) }}>Desligar</Button>
+            : <Button disabled={stripeBusy || !stripe.ready} onClick={() => toggleStripe(true)}><ShieldCheck className="size-4" />{stripeBusy ? 'Ligando…' : 'Ligar pagamento automático'}</Button>}
+        </div>
+        <p className="mt-2 text-sm text-muted-foreground">PIX Automático e cartão precisam estar ativos em Configurações → Formas de pagamento, no painel da Stripe.</p>
       </Panel>
 
       <Panel title="Preços e recebimento" icon={Settings2}>

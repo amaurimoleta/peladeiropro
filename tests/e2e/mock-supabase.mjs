@@ -23,7 +23,7 @@ const db = {
   custom_expense_categories: [{ id: id(), group_id: G1, name: 'Arbitragem', color: '#6B7280' }],
   recurring_expenses: [],
   audit_logs: [],
-  platform_settings: [{ id: true, monthly_price: 19.9, yearly_price: 199, trial_days: 30, grace_days: 5, pix_key: 'pix@peladeiro.exemplo', pix_key_type: 'email', pix_beneficiary_name: 'PeladeiroPro', support_whatsapp: '41999990000' }],
+  platform_settings: [{ id: true, monthly_price: 19.9, yearly_price: 199, trial_days: 30, grace_days: 5, pix_key: 'pix@peladeiro.exemplo', pix_key_type: 'email', pix_beneficiary_name: 'PeladeiroPro', support_whatsapp: '41999990000', stripe_enabled: false }],
   subscriptions: [
     { group_id: G1, status: 'trial', plan: null, trial_ends_at: new Date(Date.now() + 12 * 86400000).toISOString(), current_period_end: null, notes: null },
     { group_id: G2, status: 'courtesy', plan: null, trial_ends_at: null, current_period_end: null, notes: 'Grupo fundador' },
@@ -107,6 +107,61 @@ const links = {}
 const files = {}
 const user = { id: USER, aud: 'authenticated', role: 'authenticated', email: 'admin@exemplo.com', app_metadata: {}, user_metadata: { full_name: 'Admin Teste' }, created_at: '2026-01-01T00:00:00Z' }
 
+// Stripe falsa (cobrança automática): só o necessário para os testes, com dados fictícios.
+const stripe = { n: 0, sessions: {}, subs: {}, invoices: {}, events: {}, hooks: [], portals: [], last: null }
+const sid = p => `${p}_mock_${++stripe.n}`
+const parseForm = b => { const o = {}; for (const [k, v] of new URLSearchParams(b)) o[k] = v; return o }
+function stripeSub(id) {
+  const s = stripe.subs[id]; if (!s) return null
+  return { id, object: 'subscription', status: s.status, customer: s.customer, metadata: s.metadata, cancel_at_period_end: s.cancel_at_period_end || false, cancel_at: null,
+    trial_end: s.trial_end || null, default_payment_method: { id: 'pm_mock', type: 'pix' },
+    items: { data: [{ current_period_end: s.period_end, price: { recurring: { interval: s.metadata.plan === 'anual' ? 'year' : 'month' } } }] } }
+}
+function handleStripe(req, url, body, send) {
+  const f = parseForm(body)
+  if (req.method === 'POST' && url.pathname === '/v1/checkout/sessions') {
+    stripe.last = f
+    const id = sid('cs'); const subId = sid('sub'); const now = Math.floor(Date.now() / 1000)
+    const plan = f['metadata[plan]']; const trial = Number(f['subscription_data[trial_end]'] || 0)
+    stripe.subs[subId] = { status: trial ? 'trialing' : 'active', customer: f.customer || 'cus_mock', metadata: { group_id: f['metadata[group_id]'], plan }, trial_end: trial || null, period_end: trial || now + (plan === 'anual' ? 365 : 30) * 86400 }
+    let invoice = null
+    if (!trial) { invoice = sid('in'); stripe.invoices[invoice] = { id: invoice, object: 'invoice', status: 'paid', amount_paid: Number(f['line_items[0][price_data][unit_amount]']), status_transitions: { paid_at: now }, parent: { subscription_details: { subscription: subId } } } }
+    stripe.sessions[id] = { id, object: 'checkout.session', metadata: { group_id: f['metadata[group_id]'], plan }, subscription: subId, customer: 'cus_mock', invoice }
+    return send(200, { id, object: 'checkout.session', url: f.success_url.replace('{CHECKOUT_SESSION_ID}', id) })
+  }
+  let m = url.pathname.match(/^\/v1\/checkout\/sessions\/([^/]+)$/)
+  if (m) { const s = stripe.sessions[m[1]]; if (!s) return send(404, { error: { message: 'No such session' } }); return send(200, { ...s, invoice: s.invoice ? stripe.invoices[s.invoice] : null }) }
+  m = url.pathname.match(/^\/v1\/subscriptions\/([^/]+)$/)
+  if (m) { const s = stripeSub(m[1]); return s ? send(200, s) : send(404, { error: { message: 'No such subscription' } }) }
+  m = url.pathname.match(/^\/v1\/invoices\/([^/]+)$/)
+  if (m) return send(200, stripe.invoices[m[1]])
+  m = url.pathname.match(/^\/v1\/events\/([^/]+)$/)
+  if (m) { const e = stripe.events[m[1]]; return e ? send(200, e) : send(404, { error: { message: 'No such event' } }) }
+  if (url.pathname === '/v1/billing_portal/sessions') return send(200, { id: sid('bps'), url: f.return_url + '?portal=1' })
+  if (url.pathname === '/v1/webhook_endpoints') {
+    if (req.method === 'POST') { const h = { id: sid('we'), url: f.url, status: 'enabled', enabled_events: Object.keys(f).filter(k => k.startsWith('enabled_events')).map(k => f[k]) }; stripe.hooks.push(h); return send(200, h) }
+    return send(200, { object: 'list', data: stripe.hooks, has_more: false })
+  }
+  if (url.pathname === '/v1/billing_portal/configurations') {
+    if (req.method === 'POST') { stripe.portals.push(f); return send(200, { id: sid('bpc') }) }
+    return send(200, { object: 'list', data: stripe.portals, has_more: false })
+  }
+  return send(404, { error: { message: 'mock: rota da Stripe não simulada ' + url.pathname } })
+}
+// Ganchos só de teste: ver o último pedido de pagamento e simular avisos (webhooks) da Stripe.
+function handleStripeTest(url, body, send) {
+  if (url.pathname === '/__stripe/last') return send(200, { last: stripe.last, hooks: stripe.hooks.length, portals: stripe.portals.length })
+  if (url.pathname === '/__stripe/event') {
+    const { type, status } = JSON.parse(body || '{}')
+    const subId = Object.keys(stripe.subs).pop()
+    if (status) stripe.subs[subId].status = status
+    const id = sid('evt')
+    stripe.events[id] = { id, object: 'event', type, data: { object: stripeSub(subId) } }
+    return send(200, { id })
+  }
+  return send(404, {})
+}
+
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x')
   const chunks = []
@@ -118,6 +173,8 @@ http.createServer(async (req, res) => {
     res.end(obj === undefined ? '' : JSON.stringify(obj))
   }
   if (req.method === 'OPTIONS') return send(204)
+  if (url.pathname.startsWith('/v1/')) return handleStripe(req, url, body, send)
+  if (url.pathname.startsWith('/__stripe/')) return handleStripeTest(url, body, send)
   // depósito de fotos (avatars): guarda em memória e serve pelo endereço público
   const obj = url.pathname.match(/^\/storage\/v1\/object\/(?:public\/)?avatars\/(.+)$/)
   if (obj && req.method === 'POST') {
@@ -177,6 +234,22 @@ http.createServer(async (req, res) => {
       members: ms.map(m => ({ id: key.get(m.id), name: m.name.trim() })),
       fees: db.monthly_fees.filter(f => key.has(f.member_id)).map(f => ({ member_id: key.get(f.member_id), reference_month: f.reference_month, due_date: f.due_date, status: f.status, paid_at: f.paid_at, amount: f.amount })),
     })
+  }
+  if (url.pathname === '/rest/v1/rpc/billing_apply_stripe') {
+    const p = JSON.parse(body || '{}')
+    if (p.p_secret !== 'segredo-e2e') return send(403, { code: '42501', message: 'não autorizado' })
+    let sub = db.subscriptions.find(x => x.group_id === p.p_group)
+    if (!sub) { sub = { group_id: p.p_group, status: 'trial' }; db.subscriptions.push(sub) }
+    const st = p.p_stripe_status
+    const novo = sub.status === 'courtesy' ? 'courtesy' : st === 'active' || st === 'past_due' ? 'active' : st === 'trialing' ? 'trial' : ['canceled', 'unpaid', 'incomplete_expired'].includes(st) ? 'canceled' : sub.status
+    Object.assign(sub, { provider: 'stripe', status: novo, plan: p.p_plan, stripe_customer_id: p.p_customer, stripe_subscription_id: p.p_subscription, stripe_status: st, cancel_at_period_end: !!p.p_cancel_at_period_end })
+    if (st === 'trialing') sub.trial_ends_at = p.p_period_end
+    if (st === 'active') sub.current_period_end = p.p_period_end
+    if (st === 'past_due') sub.current_period_end = sub.current_period_end || new Date().toISOString()
+    if (p.p_invoice && p.p_amount > 0 && !db.subscription_payments.some(x => x.external_id === p.p_invoice)) {
+      db.subscription_payments.push({ id: id(), group_id: p.p_group, plan: p.p_plan, amount: p.p_amount, months: p.p_plan === 'anual' ? 12 : 1, paid_at: p.p_paid_at || new Date().toISOString(), period_end: p.p_period_end, note: 'Stripe', external_id: p.p_invoice, method: p.p_method })
+    }
+    return send(200, novo)
   }
   if (url.pathname === '/rest/v1/rpc/register_subscription_payment') {
     const { p_group, p_plan, p_amount, p_note } = JSON.parse(body || '{}')

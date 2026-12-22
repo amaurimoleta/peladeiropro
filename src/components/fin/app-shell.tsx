@@ -333,7 +333,7 @@ export function UserPhoto({ url, name, className }: { url?: string | null; name:
 function SubscriptionBanner({ state, href, hidden }: { state: SubState; href: string; hidden: boolean }) {
   if (hidden) return null
   const d = state.daysLeft ?? 0
-  const show = state.kind === 'trial' || state.kind === 'grace' || state.kind === 'expired' || state.kind === 'canceled' || (state.kind === 'active' && d <= 7)
+  const show = (state.kind === 'trial' && !state.auto) || state.kind === 'grace' || state.kind === 'expired' || state.kind === 'canceled' || (state.kind === 'active' && d <= 7 && !state.auto)
   if (!show) return null
   const blocked = !state.canWrite
   const text =

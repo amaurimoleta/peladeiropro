@@ -11,6 +11,10 @@ export interface Subscription {
   trial_ends_at: string | null
   current_period_end: string | null
   notes?: string | null
+  provider?: 'manual' | 'stripe' | null
+  stripe_status?: string | null
+  stripe_customer_id?: string | null
+  cancel_at_period_end?: boolean | null
 }
 
 export interface PlatformSettings {
@@ -22,6 +26,7 @@ export interface PlatformSettings {
   pix_key_type: string | null
   pix_beneficiary_name: string | null
   support_whatsapp: string | null
+  stripe_enabled?: boolean
 }
 
 export const DEFAULT_SETTINGS: PlatformSettings = {
@@ -39,27 +44,30 @@ export interface SubState {
   /** data que importa para a pessoa (fim do teste, vencimento ou fim da carência) */
   until: string | null
   label: string
+  /** renova sozinho pela Stripe (PIX Automático ou cartão) */
+  auto: boolean
 }
 
 const DAY = 86_400_000
 const days = (iso: string, now: number) => Math.max(0, Math.ceil((new Date(iso).getTime() - now) / DAY))
 
 export function subscriptionState(sub: Subscription | null | undefined, settings: Pick<PlatformSettings, 'grace_days'> = DEFAULT_SETTINGS, now = Date.now()): SubState {
-  if (!sub) return { kind: 'courtesy', canWrite: true, daysLeft: null, until: null, label: 'Liberado' }
-  if (sub.status === 'courtesy') return { kind: 'courtesy', canWrite: true, daysLeft: null, until: null, label: 'Cortesia' }
-  if (sub.status === 'canceled') return { kind: 'canceled', canWrite: false, daysLeft: 0, until: null, label: 'Cancelada' }
+  const auto = !!sub && sub.provider === 'stripe' && ['active', 'trialing'].includes(sub.stripe_status ?? '') && !sub.cancel_at_period_end
+  if (!sub) return { kind: 'courtesy', canWrite: true, daysLeft: null, until: null, label: 'Liberado', auto }
+  if (sub.status === 'courtesy') return { kind: 'courtesy', canWrite: true, daysLeft: null, until: null, label: 'Cortesia', auto }
+  if (sub.status === 'canceled') return { kind: 'canceled', canWrite: false, daysLeft: 0, until: null, label: 'Cancelada', auto }
   if (sub.status === 'trial') {
     const end = sub.trial_ends_at
-    if (end && new Date(end).getTime() > now) return { kind: 'trial', canWrite: true, daysLeft: days(end, now), until: end, label: 'Teste grátis' }
-    return { kind: 'expired', canWrite: false, daysLeft: 0, until: end, label: 'Teste encerrado' }
+    if (end && new Date(end).getTime() > now) return { kind: 'trial', canWrite: true, daysLeft: days(end, now), until: end, label: 'Teste grátis', auto }
+    return { kind: 'expired', canWrite: false, daysLeft: 0, until: end, label: 'Teste encerrado', auto }
   }
   const end = sub.current_period_end
-  if (!end) return { kind: 'expired', canWrite: false, daysLeft: 0, until: null, label: 'Vencida' }
+  if (!end) return { kind: 'expired', canWrite: false, daysLeft: 0, until: null, label: 'Vencida', auto }
   const endMs = new Date(end).getTime()
-  if (endMs > now) return { kind: 'active', canWrite: true, daysLeft: days(end, now), until: end, label: sub.plan === 'anual' ? 'Plano anual' : 'Plano mensal' }
+  if (endMs > now) return { kind: 'active', canWrite: true, daysLeft: days(end, now), until: end, label: sub.plan === 'anual' ? 'Plano anual' : 'Plano mensal', auto }
   const grace = new Date(endMs + settings.grace_days * DAY).toISOString()
-  if (new Date(grace).getTime() > now) return { kind: 'grace', canWrite: true, daysLeft: days(grace, now), until: grace, label: 'Vencida, em carência' }
-  return { kind: 'expired', canWrite: false, daysLeft: 0, until: end, label: 'Vencida' }
+  if (new Date(grace).getTime() > now) return { kind: 'grace', canWrite: true, daysLeft: days(grace, now), until: grace, label: 'Vencida, em carência', auto }
+  return { kind: 'expired', canWrite: false, daysLeft: 0, until: end, label: 'Vencida', auto }
 }
 
 /** Economia do plano anual frente a 12 mensalidades. */

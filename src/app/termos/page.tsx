@@ -22,7 +22,7 @@ export default function TermosPage() {
       <ul>
         <li>Cada grupo novo começa com um período de teste grátis, sem cartão.</li>
         <li>Depois do teste, o uso de cada grupo depende de assinatura mensal ou anual, com os preços publicados na página inicial no momento da contratação.</li>
-        <li>O pagamento é feito por PIX e a liberação acontece após a confirmação.</li>
+        <li>O pagamento pode ser automático, por <b>PIX Automático ou cartão</b>, processado pela Stripe: a assinatura renova sozinha a cada período até ser cancelada, e o cancelamento vale a partir da renovação seguinte. Também é possível pagar por PIX avulso; nesse caso a liberação acontece após a confirmação.</li>
         <li>Se a assinatura não for renovada, há alguns dias de carência; depois, o grupo fica <b>só para consulta</b>. Nenhum dado é apagado por falta de pagamento.</li>
         <li>Na contratação pela internet, você pode desistir em até 7 dias e receber o valor de volta (art. 49 do Código de Defesa do Consumidor). Depois disso, os valores pagos não são devolvidos de forma proporcional, salvo exigência legal.</li>
         <li>Preços podem mudar; a mudança vale a partir da renovação seguinte e é avisada com antecedência no app.</li>

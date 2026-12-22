@@ -27,6 +27,23 @@ end $$;
 select 'vencida pode ler: ' || ((select count(*) from public.monthly_fees) = 1);
 reset role;
 select 'bloqueio vencida: ' || (not public.subscription_ok('10000000-0000-0000-0000-000000000001'));
+-- Cobrança automática (Stripe): segredo errado recusa; certo libera e registra a fatura uma vez só.
+insert into public.billing_secrets (name, hash) values ('stripe_sync', encode(extensions.digest('segredo-teste', 'sha256'), 'hex'));
+set local role anon;
+do $$ begin
+  begin
+    perform public.billing_apply_stripe('errado', '10000000-0000-0000-0000-000000000001', 'mensal', 'active', now() + interval '1 month', 'cus_x', 'sub_x');
+    raise notice 'SEGREDO FALHOU';
+  exception when sqlstate '42501' then raise notice 'segredo recusado ok';
+  end;
+end $$;
+select 'stripe ativa: ' || public.billing_apply_stripe('segredo-teste', '10000000-0000-0000-0000-000000000001', 'mensal', 'active', now() + interval '1 month', 'cus_x', 'sub_x', false, 'in_1', 19.90, now(), 'pix');
+select public.billing_apply_stripe('segredo-teste', '10000000-0000-0000-0000-000000000001', 'mensal', 'active', now() + interval '1 month', 'cus_x', 'sub_x', false, 'in_1', 19.90, now(), 'pix');
+reset role;
+select 'fatura uma vez: ' || ((select count(*) from public.subscription_payments where external_id = 'in_1') = 1);
+select 'grava de novo: ' || public.subscription_ok('10000000-0000-0000-0000-000000000001');
+select 'falha mantem periodo: ' || public.billing_apply_stripe('segredo-teste', '10000000-0000-0000-0000-000000000001', 'mensal', 'past_due', now() + interval '2 month', 'cus_x', 'sub_x')
+  || ' ' || ((select current_period_end from public.subscriptions where group_id = '10000000-0000-0000-0000-000000000001') < now() + interval '40 day');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000002","role":"authenticated"}', true);
 set local role authenticated;
 select 'outro usuario ve grupos: ' || (select count(*) from public.groups);
