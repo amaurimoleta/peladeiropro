@@ -1,5 +1,6 @@
 'use client'
 
+import { PlayerName } from '@/components/fin/player-sheet'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { BarChart3, Copy, Download, FileText, History, Lock, LockOpen, MessageCircle, Trophy, UserRound } from '@/components/fin/icons'
@@ -233,7 +234,7 @@ function PlayerPending() {
           <div className="flex items-center gap-3">
             <Avatar name={sel.m.name} photo={sel.m.photo_url} status={sel.open.length ? 'aberto' : 'pago'} />
             <div className="min-w-0 flex-1">
-              <p className="truncate font-semibold">{sel.m.name.trim()}</p>
+              <PlayerName id={sel.m.id} name={sel.m.name.trim()} className="block max-w-full font-semibold" />
               <p className="text-sm text-muted-foreground">{sel.open.length ? `${sel.open.length} mensalidade${sel.open.length > 1 ? 's' : ''} pendente${sel.open.length > 1 ? 's' : ''}` : 'Nenhuma mensalidade pendente'}</p>
             </div>
             {sel.open.length > 0 && <span className="whitespace-nowrap font-heading text-lg font-extrabold tabular-nums txt-debito">{money(total)}</span>}

@@ -1,12 +1,13 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { BadgeDollarSign, Camera, Copy, Trash2, PaintBrush, Plus, Repeat, Settings2, Shapes, Sparkles, Users } from '@/components/fin/icons'
+import { BadgeDollarSign, Camera, Copy, IdCard, Trash2, PaintBrush, Plus, Repeat, Settings2, Shapes, Sparkles, Users } from '@/components/fin/icons'
 import { CREST_EMBLEMS, CREST_PALETTES, CREST_PATTERNS, CREST_PRESETS, CREST_SHAPES, Crest, CrestBackdrop, CrestLockup, LEAGUE_STYLES, crestTheme, type CrestConfig, resolveCrest } from '@/components/fin/crest'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { AVATAR_COUNT, ToonFace } from '@/components/fin/player-toon'
+import { usePlayerSheet } from '@/components/fin/player-sheet'
 import { useFinance, type FinMember, type FinRecurring } from '@/components/fin/finance-provider'
 import { Avatar, Chip, Field, useOrigin, Medal, categoryIcon, FilterChips, LoadingPage, Modal, NativeSelect, PageTitle, Panel, parseAmount } from '@/components/fin/ui'
 import { EXPENSE_CATEGORY_LABELS, MEMBER_TYPE_LABELS, type Month, type PriceKind, addMonths, monthName, money, pricePeriods, toMonth } from '@/lib/finance/core'
@@ -350,6 +351,7 @@ function MemberForm({ member, onClose }: { member: FinMember | null; onClose: ()
   const kit = crestTheme(d.group.name, d.group.crest)
   const avatarOptions = Array.from({ length: AVATAR_COUNT }, (_, i) => i + 1)
   if (member?.avatar && member.avatar > AVATAR_COUNT) avatarOptions.unshift(member.avatar)
+  const openPlayer = usePlayerSheet()
   const { busy, run } = useRun()
 
   useEffect(() => () => { if (preview?.startsWith('blob:')) URL.revokeObjectURL(preview) }, [preview])
@@ -450,6 +452,9 @@ function MemberForm({ member, onClose }: { member: FinMember | null; onClose: ()
           <Field label="Primeira mensalidade" hint="Quem entra no meio do mês costuma começar no mês seguinte.">
             <Input type="month" value={start} onChange={e => setStart(e.target.value)} required />
           </Field>
+        )}
+        {member && (
+          <Button type="button" variant="outline" className="h-11" onClick={() => { onClose(); openPlayer(member.id) }}><IdCard className="size-4" />Ver ficha do jogador</Button>
         )}
         {member && (
           <label className="flex min-h-11 items-center gap-3 text-base">
