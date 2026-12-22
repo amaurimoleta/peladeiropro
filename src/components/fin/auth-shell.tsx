@@ -14,7 +14,7 @@ export function AuthShell({ title, subtitle, children, footer }: { title: string
           <p className="text-balance font-heading text-4xl font-extrabold leading-[1.1] tracking-tight">A tesouraria da pelada, sem planilha e sem climão.</p>
           <p className="mt-4 text-lg text-white/75">Mensalidades, avulsos, despesas e prestação de contas do grupo num lugar só.</p>
         </div>
-        <p className="hidden text-sm text-white/60 lg:block">Grátis. Jogador não precisa de conta.</p>
+        <p className="hidden text-sm text-white/60 lg:block">Teste grátis, sem cartão. Jogador não precisa de conta.</p>
       </aside>
 
       <main className="flex items-start justify-center px-4 py-10 sm:items-center sm:px-6">

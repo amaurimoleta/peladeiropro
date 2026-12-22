@@ -12,7 +12,7 @@ import { AuthShell } from '@/components/fin/auth-shell'
 
 function authMessage(msg: string) {
   if (/already registered|already exists/i.test(msg)) return 'Já existe uma conta com este e-mail. Entre com ela ou use outro e-mail.'
-  if (/password/i.test(msg) && /6|short|weak/i.test(msg)) return 'A senha precisa ter pelo menos 6 caracteres.'
+  if (/password/i.test(msg) && /6|short|weak/i.test(msg)) return 'Senha fraca: use pelo menos 8 caracteres, misturando letras e números.'
   if (/network|fetch/i.test(msg)) return 'Sem conexão com o servidor. Verifique a internet e tente de novo.'
   return msg
 }
@@ -27,7 +27,7 @@ export default function RegisterPage() {
 
   async function handleRegister(e: React.FormEvent) {
     e.preventDefault()
-    if (password.length < 6) return setError('A senha precisa ter pelo menos 6 caracteres.')
+    if (password.length < 8) return setError('A senha precisa ter pelo menos 8 caracteres.')
     setLoading(true)
     setError(null)
     const { error } = await createClient().auth.signUp({ email: email.trim(), password, options: { data: { full_name: fullName.trim() } } })
@@ -57,13 +57,14 @@ export default function RegisterPage() {
         </div>
         <div className="grid gap-2">
           <Label htmlFor="password" className="text-base font-semibold">Senha</Label>
-          <Input id="password" type="password" autoComplete="new-password" minLength={6} aria-describedby="pw-hint" value={password} onChange={e => setPassword(e.target.value)} required />
-          <p id="pw-hint" className="text-sm text-muted-foreground">Pelo menos 6 caracteres.</p>
+          <Input id="password" type="password" autoComplete="new-password" minLength={8} aria-describedby="pw-hint" value={password} onChange={e => setPassword(e.target.value)} required />
+          <p id="pw-hint" className="text-sm text-muted-foreground">Pelo menos 8 caracteres. Evite senhas que você já usa em outros sites.</p>
         </div>
         {error && <p role="alert" className="rounded-xl bg-debito/10 px-4 py-3 text-base txt-debito">{error}</p>}
         <Button type="submit" disabled={loading} className="btn-modern-green h-12 text-base text-brand-navy">
           {loading ? 'Criando…' : <>Criar conta <ArrowRight className="size-5" /></>}
         </Button>
+        <p className="text-sm text-muted-foreground">Ao criar a conta, você concorda com os <Link href="/termos" className="font-semibold txt-gramado underline-offset-4 hover:underline">Termos de uso</Link> e a <Link href="/privacidade" className="font-semibold txt-gramado underline-offset-4 hover:underline">Política de privacidade</Link>.</p>
       </form>
     </AuthShell>
   )

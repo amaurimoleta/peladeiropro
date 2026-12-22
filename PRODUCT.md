@@ -41,7 +41,7 @@ Foco exclusivo no financeiro da pelada, sem gestão de jogos. O lançamento é f
 ## Brand Commitments
 
 - Nome: PeladeiroPro. Logo oficial em `public/logo.svg` (fundo claro) e `public/logo-white.svg` (fundo escuro); componente `src/components/shared/logo.tsx`.
-- Produto aberto e gratuito: qualquer organizador pode criar conta e grupo. O site promete “Grátis para sempre. Sem cartão de crédito.”
+- Produto aberto, vendido por assinatura (SaaS): qualquer organizador cria conta e grupo, testa grátis por um período e depois assina o plano mensal ou anual por grupo, pago por PIX. Sem assinatura em dia, o grupo fica só para consulta; nada é apagado. Preços, teste e carência são definidos no painel do master.
 - Idioma: português do Brasil.
 - Tom com os jogadores: resenha leve, linguagem de boleiro e descontraída, mas sempre clara e exata nos números.
 

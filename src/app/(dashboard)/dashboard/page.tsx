@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
-import { ChevronRight, Users } from '@/components/fin/icons'
+import { ChevronRight, Crown, Users } from '@/components/fin/icons'
 import { createClient } from '@/lib/supabase/server'
 import { CreateGroupDialog } from '@/components/dashboard/create-group-dialog'
 import { LogoutButton } from '@/components/fin/logout-button'
@@ -64,6 +64,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         <div className="mx-auto flex h-16 max-w-3xl items-center justify-between gap-2 px-4">
           <Logo size="sm" variant="white" />
           <div className="flex items-center gap-1">
+            {isMaster && <Link href="/dashboard/admin" aria-label="Painel da plataforma" className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl px-2 text-sm font-semibold text-white/85 hover:bg-white/10 hover:text-white sm:px-3"><Crown className="size-5" /><span className="hidden sm:inline">Painel</span></Link>}
             {groups.length > 0 && <CreateGroupDialog />}
             <LogoutButton />
           </div>

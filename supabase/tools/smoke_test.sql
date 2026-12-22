@@ -12,6 +12,21 @@ reset role;
 select 'perfil criado: ' || (select full_name from public.profiles where id = '00000000-0000-0000-0000-000000000001');
 select 'slug gerado: ' || ((select public_slug from public.groups) is not null);
 select 'atrasadas marcadas: ' || public.mark_overdue_fees();
+-- Assinatura: grupo novo começa em teste; vencida bloqueia gravação.
+select 'teste gratis criado: ' || ((select status from public.subscriptions where group_id = '10000000-0000-0000-0000-000000000001') = 'trial');
+update public.subscriptions set trial_ends_at = now() - interval '1 day' where group_id = '10000000-0000-0000-0000-000000000001';
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
+set local role authenticated;
+do $$ begin
+  begin
+    insert into public.expenses (group_id, category, amount, expense_date) values ('10000000-0000-0000-0000-000000000001', 'outros', 10, current_date);
+    raise notice 'BLOQUEIO FALHOU';
+  exception when sqlstate 'P0001' then raise notice 'bloqueio ok';
+  end;
+end $$;
+select 'vencida pode ler: ' || ((select count(*) from public.monthly_fees) = 1);
+reset role;
+select 'bloqueio vencida: ' || (not public.subscription_ok('10000000-0000-0000-0000-000000000001'));
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000002","role":"authenticated"}', true);
 set local role authenticated;
 select 'outro usuario ve grupos: ' || (select count(*) from public.groups);
