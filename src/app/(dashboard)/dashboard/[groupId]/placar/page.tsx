@@ -18,7 +18,7 @@ export default function PlacarPage() {
   const [month, setMonth] = useState<Month>(thisMonth)
   const [making, setMaking] = useState(false)
   const today = paidDate(new Date().toISOString())
-  const members = useMemo(() => (data?.members || []).filter(m => m.member_type !== 'isento').map(m => ({ id: m.id, name: m.name.trim() })), [data])
+  const members = useMemo(() => (data?.members || []).filter(m => m.member_type === 'mensalista').map(m => ({ id: m.id, name: m.name.trim() })), [data])
   if (error) return <p className="txt-debito">Erro ao carregar: {error}</p>
   if (!data) return <LoadingPage />
 

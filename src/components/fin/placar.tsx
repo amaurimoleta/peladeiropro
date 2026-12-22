@@ -187,7 +187,7 @@ export function RankingBoard({ fees, members, today, group, looks }: { fees: Pla
           ))}
         </div>
       </div>
-      <p className="relative mt-1.5 text-[0.75rem] text-[#A3A8CC]">Ordem pela nota (40 a 99): aproveitamento dos meses que contam, em dia 3 pts · até {SCORE_LATE_DAYS} dias 1 pt · depois 0. DM, viagem e dispensas não contam; erros com mais de 12 meses pesam metade; +1 a cada 6 meses de casa. Quem empata em tudo divide a posição.</p>
+      <p className="relative mt-1.5 text-[0.75rem] text-[#A3A8CC]">Só mensalistas. Ordem pela nota (40 a 99): 60% pontualidade (em dia 3 pts · até {SCORE_LATE_DAYS} dias 1 pt · depois 0), 30% presença (meses pagos sobre os meses no grupo; DM e viagem não geram dívida, mas contam como ausência) e 10% antecedência (pagar antes do vencimento). Erros com mais de 12 meses pesam metade; +1 a cada 6 meses de casa. Quem empata em tudo divide a posição.</p>
 
       {ranked.length === 0 ? (
         <p className="relative mt-6 text-center text-[0.9375rem] text-[#A3A8CC]">Sem pagamentos neste período.</p>
